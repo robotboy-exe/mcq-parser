@@ -32,9 +32,17 @@ remains recoverable at `ee3aafa:src/bookmarklets/key/bookmarklet.js`.
 At close, the owner confirmed the installed bookmarklet for ordinary MCQ
 saves and image saves. The owner deferred PC03's remaining `(see C.)` option
 split to **Parenthetical option references** in the next parser cycle; the
-reviewed `BLOCK-3` A-boundary fix remains closed. Gate 1 passed and the owner
-gave `go` for the [docs-only handoff](README.md#cycle-close-handoff).
-`Commit: deferred`. The map remains active pending a separate archive decision.
+reviewed `BLOCK-3` A-boundary fix remains closed. The cycle-close handoff was
+committed at `a17e767` and fast-forwarded onto `owner-tool-integration` (with
+`main` held at `94a7593` until the upcoming post-convergence cycle completes).
+The owner also deferred a newly observed `regressedBug.txt` Q8–11 regression
+(`I. HIV/AIDS` classified into `sectionInstruction` instead of `constantText`)
+to that next cycle.
+
+Archived 2026-11-28: the phase map is preserved unchanged at
+`docs/plan/prompts/cycles/parser-convergence-2026-11.md` and must not be edited.
+No cycle is active; new product scope starts a new cycle under
+`prompts/cycles/README.md` after the owner confirms it.
 
 ## Parser Evidence Cycle — P01-P09
 

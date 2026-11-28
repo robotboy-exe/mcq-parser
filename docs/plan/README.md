@@ -8,18 +8,18 @@ Last updated: 2026-11-28.
 
 ## Current state
 
-- Active cycle: `parser-convergence-2026-11` (created 2026-11-24 after explicit
-  owner approval to archive `math-editor-2026-11`, amended 2026-11-26 for
-  Phase 7 `PC07` stimulus-first convergence onto one supported bookmarklet plus
-  the deployed manual helper). Phase 8 (`PC08`) is the owner's separate
-  cleanup of the temporary key-only comparator.
-- Frozen cycle base: `793cb8f`. Local scratch integration tip: `161e774` on
-  `scratch/parser-convergence-cycle`. Each package is implemented on a
-  short-lived `scratch/pcNN-*` branch and pushed for independent review.
-- Real branches are read-only cycle-wide: `main`, `owner-tool-integration`,
-  `experiments`, and `experiments-alt`. A settled package may merge only into
-  the scratch cycle line. Real-branch integration needs a final cycle-wide review
-  and a separate owner authorization.
+- Active cycle: none. `parser-convergence-2026-11` was archived on 2026-11-28
+  after cycle close (`a17e767`) was pushed to `scratch/parser-convergence-cycle`
+  and fast-forwarded onto `owner-tool-integration` (`main` stays held at
+  `94a7593` until the next cycle settles); its immutable map is preserved at
+  [`prompts/cycles/parser-convergence-2026-11.md`](prompts/cycles/parser-convergence-2026-11.md).
+  The cycle converged on one supported stimulus-first bookmarklet plus the
+  deployed manual helper, with PC08 retiring the temporary key-only comparator.
+- Frozen cycle base: `793cb8f`. Integrated cycle-close commit: `a17e767` on
+  `owner-tool-integration` and `scratch/parser-convergence-cycle`. Each package
+  is implemented on a short-lived branch and pushed for independent review.
+- `main` (`94a7593`), `experiments`, and `experiments-alt` remain read-only until
+  the next cycle settles and a separate owner authorization merges into `main`.
 - Preserved evidence: `scratch/stimulus-followups` at `f3f5957`; the old clean
   stimulus baseline `d5a62f0`; donor working snapshot `ed96b11` (`ed14323` PC04
   candidate cross-checked); and the key/main scratch merge at `793cb8f`.
@@ -522,7 +522,7 @@ verifies the detail path with the rest of Release A.
 | phase 7 | PC07 stimulus-first convergence | rigorous | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` returned `PASS WITH ACCEPTED FINDINGS` (published `3647783`; `NOTE-1` open documentation, `NOTE-2` reconciled); fast-forward merged into `scratch/parser-convergence-cycle` |
 | cycle | PC01–PC03 and PC07 on `scratch/parser-convergence-cycle` | rigorous cycle-wide | done — [cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md) passed `b4aa9c6`, published and integrated at `ee3aafa` |
 | phase 8 | PC08 separate retirement diff from `ee3aafa` | rigorous | done — [Phase 8 re-review](reviews/parser-convergence-2026-11-phase-8-re-review.md) of `3db358d` returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-45` (published `161e774`); non-blocking `NOTE-10` reconciled in the integration handoff |
-| cycle close | Scratch handoff at `161e774`, owner device acceptance and residual disposition | Gate 1 and owner `go` | done — [handoff recorded](#cycle-close-handoff); documentation commit deferred, cycle active |
+| cycle close | Scratch handoff at `161e774`, owner device acceptance and residual disposition | Gate 1 and owner `go` | done — committed at `a17e767`, fast-forwarded into `owner-tool-integration`, and archived 2026-11-28 (`main` stays at `94a7593`) |
 
 ## Current path to cycle close
 
@@ -549,23 +549,30 @@ verifies the detail path with the rest of Release A.
 5. **Key-only retirement** — `done`: Phase 8 re-review closed `BLOCK-45`, and
    PC08 was fast-forwarded locally into `scratch/parser-convergence-cycle`
    from `ee3aafa` to `161e774`.
-6. **Cycle close** — Gate 1 passed and the owner gave `go` for the
-   [documentation handoff](#cycle-close-handoff). The cycle remains active.
+6. **Cycle close & archive** — committed at `a17e767`, pushed to
+   `scratch/parser-convergence-cycle`, fast-forwarded onto
+   `owner-tool-integration`, and archived 2026-11-28 (`main` stays at `94a7593`
+   pending the next cycle).
 
 ## Cycle-close handoff
 
-**2026-11-28 · `parser-convergence-2026-11` · `Commit: deferred`.** The reviewed
-local `scratch/parser-convergence-cycle` tip is `161e774`; the remote scratch
-cycle line is at `ee3aafa`. PC01–PC03, PC07, and PC08 are done. The owner-approved
-PC07 scope superseded PC04–PC06 and closed the carried findings. Cycle re-review
-4 passed `b4aa9c6` (published at `ee3aafa`), and the independent Phase 8 re-review
-closed `BLOCK-45` on the comparator retirement diff. No required finding is open
-for the approved close scope.
+**2026-11-28 · `parser-convergence-2026-11` · committed `a17e767` (archived).**
+The reviewed `scratch/parser-convergence-cycle` tip `161e774` and close commit
+`a17e767` are pushed on `scratch/parser-convergence-cycle` and fast-forwarded
+into `owner-tool-integration` (`main` stays at `94a7593`). PC01–PC03, PC07, and
+PC08 are done. The owner-approved PC07 scope superseded PC04–PC06 and closed the
+carried findings. Cycle re-review 4 passed `b4aa9c6` (published at `ee3aafa`),
+and the independent Phase 8 re-review closed `BLOCK-45` on the comparator
+retirement diff. No required finding is open for the approved close scope.
 
-- **PC07 owner check:** the owner confirmed installing the chosen stimulus
-  bookmarklet and checking ordinary MCQ saves and image saves. That confirmation
-  clears the [owner gate](parser-convergence/pc-07-stimulus-first.md#cycle-close-device-acceptance).
-  The retained `src/bookmarklet.js` is byte-identical at `ee3aafa` and `161e774`.
+- **PC07 owner check & next-cycle bug deferral:** the owner confirmed installing
+  the chosen stimulus bookmarklet and checking ordinary MCQ saves and image
+  saves. That confirmation clears the
+  [owner gate](parser-convergence/pc-07-stimulus-first.md#cycle-close-device-acceptance).
+  The retained `src/bookmarklet.js` is byte-identical at `ee3aafa` and
+  `161e774`. A newly observed `regressedBug.txt` Q8–11 regression (`I. HIV/AIDS`
+  placed in `sectionInstruction` instead of `constantText`) is deferred to the
+  next cycle (raw file saved outside the repo at `$HOME/tmp/regressedBug.txt`).
 - **PC03 `BLOCK-3` residual — owner decision: defer.** The reviewed fix restores
   the real A boundary; the `(see C.)` mention still splits the option text. The
   owner deferred that exact remaining case to **Parenthetical option

@@ -4,13 +4,17 @@ Last updated: 2026-11-28.
 
 ## Active cycle
 
-- Cycle: `parser-convergence-2026-11`; active map:
-  [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md).
-- The [cycle-close handoff](plan/README.md#cycle-close-handoff) is complete on
-  the reviewed scratch tip `161e774`. The owner confirmed the installed PC07
-  bookmarklet for ordinary MCQ saves and image saves. The PC03 `(see C.)`
-  option split is deferred to **Parenthetical option references** in the next
-  parser cycle. `Commit: deferred`; the current cycle remains active.
+- Cycle: none active. `parser-convergence-2026-11` was archived on 2026-11-28
+  after cycle close (`a17e767`) was pushed to `scratch/parser-convergence-cycle`
+  and fast-forwarded onto `owner-tool-integration` (`main` stays held at
+  `94a7593` until the next cycle settles). Its immutable map is preserved at
+  [`plan/prompts/cycles/parser-convergence-2026-11.md`](plan/prompts/cycles/parser-convergence-2026-11.md).
+- Active map: none. [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md)
+  declares no cycle until the owner confirms a new scope.
+- Deferred to next cycle: PC03 `(see C.)` parenthetical option split
+  (**Parenthetical option references**) and `regressedBug.txt` Q8–11
+  (`I. HIV/AIDS` → `sectionInstruction` instead of `constantText`, raw input
+  preserved outside the repo at `$HOME/tmp/regressedBug.txt`).
 - [PC08](plan/parser-convergence/pc-08-key-comparator-retirement.md) is `done`:
   `scratch/parser-convergence-cycle` fast-forwarded locally from `ee3aafa` to
   `161e774`. The [Phase 8 re-review](plan/reviews/parser-convergence-2026-11-phase-8-re-review.md)
