@@ -6,23 +6,26 @@ Last updated: 2026-11-28.
 
 - Cycle: `parser-convergence-2026-11`; active map:
   [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md).
-- `scratch/parser-convergence-cycle` is at `ee3aafa`, publishing the [cycle
-  re-review 4 PASS](plan/reviews/parser-convergence-2026-11-cycle-re-review-4.md)
-  of `b4aa9c6` that closed `BLOCK-44` and `FIX-7`. The
-  [PC08 candidate](plan/parser-convergence/pc-08-key-comparator-retirement.md)
-  (`4b2ad53` on `scratch/pc08-key-comparator-retirement`) removes the temporary
-  key comparator while keeping the chosen stimulus bookmarklet byte-identical to
-  `ee3aafa` (Git rollback preserved at `ee3aafa:src/bookmarklets/key/bookmarklet.js`).
-  Its [Phase 8 review](plan/reviews/parser-convergence-2026-11-phase-8.md)
-  (`af585c7`) passed all executable and byte-preservation checks and raised
-  documentation blocker `BLOCK-45` (plus non-blocking `NOTE-10`). The
-  `BLOCK-45` fix and workflow summary refresh are applied uncommitted (`Commit:
-  deferred`), pending independent Phase 8 re-review.
-- Settled scratch cycle line: `scratch/parser-convergence-cycle` (`PC01`,
-  `PC02`, `PC03`, and `PC07` are `done` and review-settled; `PC07` fast-forward
-  merged from `scratch/pc07-stimulus-first` over prior cycle tip `9afe4f8`, with
+- The [cycle-close handoff](plan/README.md#cycle-close-handoff) is complete on
+  the reviewed scratch tip `161e774`. The owner confirmed the installed PC07
+  bookmarklet for ordinary MCQ saves and image saves. The PC03 `(see C.)`
+  option split is deferred to **Parenthetical option references** in the next
+  parser cycle. `Commit: deferred`; the current cycle remains active.
+- [PC08](plan/parser-convergence/pc-08-key-comparator-retirement.md) is `done`:
+  `scratch/parser-convergence-cycle` fast-forwarded locally from `ee3aafa` to
+  `161e774`. The [Phase 8 re-review](plan/reviews/parser-convergence-2026-11-phase-8-re-review.md)
+  of `3db358d`, published at `161e774`, returned `PASS WITH ACCEPTED FINDINGS`
+  and closed `BLOCK-45` with no new `BLOCK` or `FIX`. This handoff reconciles
+  `NOTE-10`. The temporary key comparator is retired; the chosen stimulus
+  bookmarklet is byte-identical to `ee3aafa`, and the Git rollback is
+  `ee3aafa:src/bookmarklets/key/bookmarklet.js`. The remote scratch cycle line
+  remains at `ee3aafa`, which published [cycle re-review 4](plan/reviews/parser-convergence-2026-11-cycle-re-review-4.md)
+  closing `BLOCK-44` and `FIX-7`.
+- Earlier settled packages: `PC01`, `PC02`, `PC03`, and `PC07` are `done` and
+  review-settled. `PC07` fast-forward merged from `scratch/pc07-stimulus-first`
+  into the scratch cycle line over prior tip `9afe4f8`, with
   `src/`, `ocr_helper.js`, `deployed/`, `fixtures/`, and `tests/`
-  byte-identical to reviewed candidate `984b2f0`). Unfinished `PC04`–`PC06` are
+  byte-identical to reviewed candidate `984b2f0`. Unfinished `PC04`–`PC06` are
   superseded by Phase 7 (`PC07`, approved at Gate 1 on 2026-11-26); carried
   `PC04` findings `BLOCK-10` and `BLOCK-11` are **closed** by Phase 7 review
   (`5711f96`).

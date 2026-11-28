@@ -7,7 +7,7 @@
 - **Implementation branch:** `scratch/pc07-stimulus-first` (isolated worktree `/data/data/com.termux/files/home/projects/ocr-parser-pc07`)
 - **Donor snapshot ref:** `ed96b11` (owner-confirmed `D1` 2026-11-26: tracked/rebuilt `ed96b11:src/bookmarklet.js` is `119,555 B` LF SHA-256 `dcde1c25172a59506281d46d3d21d0d0d8750bd8b646f8bc453d5a1dc061c1cc`, `119,554 B` URL without LF `3d8d4ca47917fdc1ece5e2845125e0715de143e6825c610149300a76d9fb3632`, superseding the stale `4fa7d907…` prefix; plus `ed14323` cross-verified PC04 candidate)
 - **Rollback reference:** `9afe4f8:src/bookmarklets/key/bookmarklet.js` (also retained built on this branch at `src/bookmarklets/key/bookmarklet.js` until desktop + owner Brave/Android verification and a separate reviewed retirement diff)
-- **External gate:** desktop + owner Brave/Android check of installed `src/bookmarklet.js` before any key-only retirement diff
+- **External gate:** [owner acceptance recorded at cycle close](#cycle-close-device-acceptance): installed `src/bookmarklet.js` checked with ordinary MCQ and image saves
 - **Start:** [scratch session prompt](../prompts/stimulus-convergence-scratch.md)
 
 ## Approved cycle amendment and row mapping
@@ -798,4 +798,20 @@ key-only retirement gate, and any actual deployment (separately authorized).
 release-evidence defect, so the frozen matrix must be re-verified before any
 merge into `scratch/parser-convergence-cycle`.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review 3 fixes (BLOCK-44, FIX-7) on scratch/cycle-review-fixes
+That [re-review](../reviews/parser-convergence-2026-11-cycle-re-review-4.md)
+passed `b4aa9c6`, closed both findings, and was published at `ee3aafa`.
+
+## Cycle-close device acceptance
+
+**2026-11-28 · Owner confirmation.** The owner confirmed they installed the
+chosen PC07 stimulus bookmarklet and checked ordinary MCQ saves and image saves.
+Cycle close accepts the owner's installed-bookmarklet check. That is owner
+evidence; no new agent device run or platform-specific result is claimed. The
+independent [Phase 8 review](../reviews/parser-convergence-2026-11-phase-8.md)
+verified the retained `src/bookmarklet.js` bytes, and Gate 1 verified the same
+bytes at `161e774` and `ee3aafa` (181,588 bytes including the final LF,
+SHA-256 `b1ac149c70f380baca55bdd0eeeaad7afae9e20b26ac8836375274202e81fd3f`).
+
+PC08's separately reviewed retirement is integrated on the local scratch line.
+The [cycle-close handoff](../README.md#cycle-close-handoff) records the owner
+acceptance and the final review checkpoint.

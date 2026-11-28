@@ -20,6 +20,22 @@ owner's VM on short-lived scratch branches, then this environment independently
 reviews the exact pushed refs. Real branches remain read-only until the final
 cycle-wide review and a separate owner authorization.
 
+## Parser Convergence Cycle — close handoff 2026-11-28
+
+The cycle converged on the deployed manual helper and the stimulus-first
+bookmarklet over one parser. PC07 superseded PC04–PC06. The cycle re-review
+passed `b4aa9c6` and was published at `ee3aafa`; PC08 then retired the key
+comparator in a separately reviewed diff, integrated locally at `161e774`.
+The chosen bookmarklet bytes stayed identical and the retired comparator
+remains recoverable at `ee3aafa:src/bookmarklets/key/bookmarklet.js`.
+
+At close, the owner confirmed the installed bookmarklet for ordinary MCQ
+saves and image saves. The owner deferred PC03's remaining `(see C.)` option
+split to **Parenthetical option references** in the next parser cycle; the
+reviewed `BLOCK-3` A-boundary fix remains closed. Gate 1 passed and the owner
+gave `go` for the [docs-only handoff](README.md#cycle-close-handoff).
+`Commit: deferred`. The map remains active pending a separate archive decision.
+
 ## Parser Evidence Cycle — P01-P09
 
 Completed on 2026-10-24 and documented through 2026-10-30.

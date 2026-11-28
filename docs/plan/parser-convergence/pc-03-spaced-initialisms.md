@@ -323,3 +323,23 @@ review-evidence file was changed.
 **Next package.** PC04 (marker-adjacent range extraction) is `not started` and
 ready to open on `scratch/pc04-marker-range`; Gate 1 has not begun. No deploy or
 live action is authorized.
+
+## Cycle-close disposition
+
+**2026-11-28 · `BLOCK-3` residual · Owner decision: defer to the next parser
+cycle.** The [frozen Phase 3 checklist](../reviews/parser-convergence-2026-11-phase-3-re-review.md#L119-L122)
+names Option A as `70` for the `A. 70 (see C.)` vector. The
+[passing re-review](../reviews/parser-convergence-2026-11-phase-3-re-review-2.md#L32-L34)
+closed `BLOCK-3` on the real A boundary: `A. D.` remains part of the stem and
+Option A starts at `70`. Gate 1 reproduced the accepted `70 (see` value through
+the reviewed core at `69934bf` and the current core, exported manual adapter,
+and generated stimulus artifact's parser at `161e774`. The manual adapter also
+returned `B = 80 C. 90`, `C = )`, and `D = 100` for the literal paste. The
+in-text `C.` still displaces the real C boundary.
+
+The next-cycle follow-up is **Parenthetical option references**: preserve
+`70 (see C.)` together in A and recognize the real `C. 90` line, with `80` in B
+and `100` in D. The owner deferred this separate option-text problem; PC03
+remains done on the independently checked A-boundary scope. The full-field
+behavior is still pending and does not hold this cycle close. The decision is
+also recorded in the [coordinator](../README.md#cycle-close-handoff).

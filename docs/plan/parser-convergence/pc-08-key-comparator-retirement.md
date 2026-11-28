@@ -1,6 +1,7 @@
 # PC08 — Key Comparator Retirement
 
-- **Status:** done (`BLOCK-45` fix applied; independent Phase 8 re-review pending, `Commit: deferred`).
+- **Status:** done (review-settled and fast-forwarded locally into
+  `scratch/parser-convergence-cycle` at `161e774`).
 - **Phase:** 8.
 - **Package base:** `ee3aafa09d2377f620053f39e16e42b241f5c566` on
   `scratch/parser-convergence-cycle`.
@@ -10,6 +11,9 @@
 - **Phase 8 review:** [Phase 8 review](../reviews/parser-convergence-2026-11-phase-8.md)
   (`af585c7` over candidate `4b2ad53`) passed all executable and byte-preservation
   checks and recorded `BLOCK-45` (round 1) plus non-blocking `NOTE-10`.
+- **Phase 8 re-review:** [Phase 8 re-review](../reviews/parser-convergence-2026-11-phase-8-re-review.md)
+  of `3db358d`, published at `161e774`, returned `PASS WITH ACCEPTED FINDINGS`.
+  `BLOCK-45` closed in round 2 with no new `BLOCK` or `FIX`.
 
 ## Owner decision and scope
 
@@ -23,10 +27,10 @@ reinstall; the owner's confirmation is recorded here without claiming a new
 device run.
 
 The cleanup touches no supported runtime, cache token, fixture, server contract,
-or deployment file. The cycle line keeps its comparator until the independently
-reviewed PC08 diff is separately authorized for scratch integration.
+or deployment file. The cycle line kept the comparator until the owner
+separately authorized integration of the reviewed PC08 diff.
 
-## Handoff — 2026-11-28
+## Implementation handoff — 2026-11-28
 
 | Removed file | Base LF lines / bytes | Additions / deletions | Final lines / bytes | Responsibility and direct evidence |
 |---|---:|---:|---:|---|
@@ -60,11 +64,10 @@ fixtures. The current build, behavior and workflow references are updated in
 | Real stimulus build and Load | `node src/build/build.js --check` passes; one LF line, stripped `node --check` passes, no CR or `%HH`. Both new built-artifact groups pass all four Load vectors with zero POSTs. |
 | Node baseline | 86 parser fixtures (0 fail/pending/orphan), 214 unit, 46 manual helper, 10 single-source, 10 underline, 7 preview, 26 math tool, 69 JS renderer; all 7 bank slice hashes. |
 | PHP baseline | PHP 8.3.32 and 8.5.12: 33 renderer, 8 store, 14 ordering checks, 7/7 lint. The prior exact-runtime CBT staging check is cited in cycle re-review 4; no new HTTP or browser run here. |
-| Rollback and diff boundary | Base comparator hash verified directly from Git. `git diff --check ee3aafa` passes. The cycle line is still at the exact base. |
+| Rollback and diff boundary | Base comparator hash verified directly from Git. `git diff --check ee3aafa` passed. The cycle line was at the exact base at this checkpoint. |
 
-**Commit: deferred.** Publish only the PC08 candidate on owner authorization;
-then use `@docs/plan/prompts/review-session.md review phase 8` in a separate
-session for its exact pushed ref.
+The implementation was subsequently published at `4b2ad53` and reviewed at
+`af585c7`.
 
 ## Fix handoff — `BLOCK-45` (2026-11-28)
 
@@ -116,7 +119,33 @@ session for its exact pushed ref.
 passes, `git diff --check ee3aafa` passes, and `NOTE-10`'s pre-publication
 workflow wording is refreshed in the current-facing plan/status docs.
 
-**Commit: deferred.** Re-review required for fixed `BLOCK-45` after publishing
-to `scratch/pc08-key-comparator-retirement`.
+The fix was published at `3db358d` on `scratch/pc08-key-comparator-retirement`
+and independently re-reviewed before integration.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 8 BLOCK-45
+## Scratch integration handoff — 2026-11-28
+
+The owner authorized the fast-forward of `scratch/parser-convergence-cycle`
+from `ee3aafa09d2377f620053f39e16e42b241f5c566` to
+`161e774b7388b2a911323d76161661c92b9592d9`. The local branch was clean, the
+start ref was an ancestor of the published package tip, and
+`git merge --ff-only 161e774` advanced it by four commits to the exact target.
+`161e774` adds only the re-review record to reviewed commit `3db358d`. The
+remote scratch cycle line is still at `ee3aafa`.
+
+- **Post-integration checks:** `node src/build/build.js --check` matched the
+  tracked artifact; `node tests/single-source.js` passed 10 checks and
+  `node tests/unit.js` passed 214, including all four built Load cases.
+- **Retirement boundary:** Git confirmed the comparator files and
+  `tests/key-bookmarklet.js` are absent. The supported source, deployment
+  files and manifest, fixtures, tools, and archives match `ee3aafa` outside the
+  comparator deletion; live-origin additions remain zero. The stimulus artifact
+  matched `ee3aafa:src/bookmarklet.js` with `cmp`, and the comparator rollback
+  at `ee3aafa:src/bookmarklets/key/bookmarklet.js` matched the SHA-256 above.
+- **Workflow:** `NOTE-10` is reconciled in the handoff, coordinator, active
+  map, status page, landing page, and project instructions. The
+  [cycle-close handoff](../README.md#cycle-close-handoff) is complete, including
+  the owner acceptance of the retained bookmarklet. The cycle remains active.
+
+**Commit: deferred.** The handoff edits are in the local worktree.
+
+NEXT COMMAND: Commit only the cycle-close documentation listed in docs/plan/README.md on scratch/parser-convergence-cycle.

@@ -125,13 +125,14 @@ environment reviews exact pushed candidates. Real branches remain read-only
 until the final cycle review and a separate owner authorization.
 `PC01`–`PC03` and `PC07` (and the cycle-wide review through `ee3aafa`) are
 settled on `scratch/parser-convergence-cycle`.
-[PC08](docs/plan/parser-convergence/pc-08-key-comparator-retirement.md) retires
-the temporary key-only comparator on `scratch/pc08-key-comparator-retirement`
-(Git rollback preserved at `ee3aafa:src/bookmarklets/key/bookmarklet.js`); its
-[Phase 8 review](docs/plan/reviews/parser-convergence-2026-11-phase-8.md)
-cleared all executable/byte-preservation checks and raised documentation blocker
-`BLOCK-45`, so scratch-cycle integration stays on hold pending this fix and
-re-review.
+[PC08](docs/plan/parser-convergence/pc-08-key-comparator-retirement.md) retired
+the temporary key-only comparator and was fast-forwarded locally into the
+scratch cycle line at `161e774` after the
+[Phase 8 re-review](docs/plan/reviews/parser-convergence-2026-11-phase-8-re-review.md)
+closed `BLOCK-45`. The Git rollback remains at
+`ee3aafa:src/bookmarklets/key/bookmarklet.js`.
+The [cycle-close handoff](docs/plan/README.md#cycle-close-handoff) is complete;
+the documentation commit is deferred and the cycle remains active.
 
 ### Archived math-editor release history
 
