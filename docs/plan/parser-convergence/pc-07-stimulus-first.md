@@ -426,4 +426,143 @@ untracked files under `fixtures/`.
   cycle-wide review must verify this frozen matrix and the failing-first record
   before any commit or merge.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review fixes (BLOCK-26 to BLOCK-37, FIX-5, FIX-6) on scratch/parser-convergence-cycle
+## Cycle re-review 1 fix session (`BLOCK-27`, `BLOCK-29`, `BLOCK-38`–`BLOCK-41`, 2026-11-28)
+
+- **Authority:** cycle re-review 1
+  ([`../reviews/parser-convergence-2026-11-cycle-re-review.md`](../reviews/parser-convergence-2026-11-cycle-re-review.md))
+  kept `BLOCK-27`/`BLOCK-29` open in round 2 and opened `BLOCK-38`–`BLOCK-41` in
+  round 1, each with a recommended fix. Gate 1 restated the six frozen
+  contracts and passed with owner command `go, approve d1 d2` plus an explicit
+  commit/push request. No finding was `NOT REPRODUCED`; no contract was widened.
+- **Target / line:** reviewed candidate `c5bbbf0` on `scratch/cycle-review-fixes`,
+  worked in the cloud review worktree (HEAD `372bd43` is that commit plus the
+  published re-review record; `git diff c5bbbf0..HEAD` touched only the review
+  record). The fix is committed and pushed on `scratch/cycle-review-fixes` only;
+  `Commit: committed on the fix branch`, merge deferred to re-review.
+
+### Gate 1 owner decisions
+
+- `D1`: add failing-first regressions (four UI tests, helper/key/BLOCK-40 vectors)
+  and one new frozen fixture pair (`wrapped-option-d-repeat`, `input_origin: doc`).
+  No existing assertion was weakened.
+- `D2`: rotate the deployment tokens to `src/parser/core.js?v=2.5.10`
+  (`PARSER_VERSION = '2.5.10'`) and `ocr_helper.js?v=2.4.13`
+  (`EXPECTED_CORE_VERSION = '2.5.10'`, retained key comparator pin included) and
+  rebuild both generated bookmarklets.
+
+### Failing-first reproduction (unfixed `c5bbbf0`)
+
+- `BLOCK-27`: `node tests/unit.js` → `UI BLOCK-27: a cross-tab key correction needs
+  renewed confirmation before posting` failed (`Start stays disabled until the
+  correction is confirmed` = `false`).
+- `BLOCK-29`: `node tests/ocr-helper.js` → `manual Load reports the leading-caption
+  missing-text advisory` failed with `flags: []` where the core already reports
+  `['[missing text] placeholder']`.
+- `BLOCK-38`: `node tests/unit.js` → both new `BLOCK-38` tests failed (the stale
+  `tab B` Save posted Q1 against the advanced pointer).
+- `BLOCK-39`: `node tests/unit.js` failed `the save control is released` (the
+  already-saved short-circuit threw before `isCurrentGen`/`flight` existed, so
+  `saveInProgress` and the disabled button were never released).
+- `BLOCK-40`: `node tests/runner.js` → `[FAIL] wrapped-option-d-repeat` with
+  `Q.c "Seventy D) The notation"` / `Q.d "stays in Option D"`; the helper and
+  key-comparator vectors failed with the same fields.
+- `BLOCK-41`: `node tests/unit.js` → `the replacement list keeps i=0` failed
+  (equal text at book number 2 was accepted as the same item).
+
+### Closure mapping
+
+- `BLOCK-27`: `src/ui/ui.js` `adoptStoredProgress` now detects a replaced key or
+  conflict list and calls `clearConfirm()`, exactly like the same-tab path; the
+  corrected answer posts only after a renewed confirmation.
+- `BLOCK-29`: `ocr_helper.js` `parseAll` composes the canonical core calls
+  (`applyStimulusFlags(splitQuestions(...).map(parseQuestion), extractLeadingStimuli(...))`),
+  so the leading-caption `[missing text]` advisory reaches `#ocr_status` with the
+  fields clean and `constant_text` untouched. No parser logic lives in the adapter.
+- `BLOCK-38`: `adoptStoredProgress` refreshes the visible form to the adopted
+  item, clears confirmation, and returns whether this call moved the pointer;
+  `save-flight.js` refuses a manual save that discovers that move before POST
+  (`This tab was showing an earlier question...`). The next click is a fresh
+  action on the correct item; only its payload advances the queue.
+- `BLOCK-39`: `save-flight.js` declares the flight, `owner.inFlight` and
+  `isCurrentGen` before any branch and moves the already-saved short-circuit
+  inside the existing `try/finally`, so a zero-POST settlement releases
+  `saveInProgress`, shows `Saved as question #N.`, advances the pointer and
+  leaves Save/Skip usable.
+- `BLOCK-40`: `src/parser/core.js` `preferPhysicalOptionLines` keeps an inline
+  label that continues the previous selected boundary on the same physical line;
+  only a mention before its predecessor (the `BLOCK-36` geometry) still yields to
+  the later physical line.
+- `BLOCK-41`: `save-flight.js` adds the printed-number comparison to the
+  unbatched identity check, keeping `BLOCK-37`'s same-number/different-text
+  refusal and the unchanged-list advance.
+
+### Per-file additions/deletions from `c5bbbf0`
+
+| File | +/- | Final L / B / SHA-256 | Responsibility | Deployed | Direct production-path test |
+| --- | --- | --- | --- | --- | --- |
+| `src/parser/core.js` | +8/−2 | 2,432 / 91,574 / `19ea08ce…` | option-boundary choice, version `2.5.10` | site `src/` | runner 85, helper, key comparator, both real Loads |
+| `src/ui/ui.js` | +19/−2 | 1,323 / 56,002 / `7ac89aee…` | shared-progress adoption, confirmation reset, manual-save gating | via `src/bookmarklet.js` | unit 209, real two-tab runs |
+| `src/bookmarklets/stimulus/save-flight.js` | +44/−31 | 416 / 18,647 / `cdb3d467…` | flight lifetime, stale-save refusal, item identity | via `src/bookmarklet.js` | unit (`built: true`), real held POSTs |
+| `ocr_helper.js` | +6/−2 | 131 / 5,221 / `090a7e22…` | canonical advisory composition + pin `2.5.10` | site root | helper 45, real manual Load |
+| `src/bookmarklets/key/entry.js` | +1/−1 | 613 / 25,500 / `bbf84622…` | version pin only | key comparator build | key 45, real comparator Load |
+| `deployed/admin_questions.php` | +2/−2 | 1,057 / 62,879 / `4a44c6ea…` | tokens only (`core.js?v=2.5.10`, `ocr_helper.js?v=2.4.13`) | site root | `php -l`, served-token check |
+| `tests/unit.js` | +183/−0 | — | four new regressions plus the refusal case | no | unit 209 |
+| `tests/ocr-helper.js` | +28/−0 | — | `BLOCK-29`/`BLOCK-40` vectors | no | helper 45 |
+| `tests/key-bookmarklet.js` | +13/−0 | — | `BLOCK-40` vector | no | key 45 |
+| `fixtures/{inputs,expected}/wrapped-option-d-repeat.*` | new | — | `BLOCK-40` frozen evidence | no | runner 85 |
+| `src/bookmarklet.js` | +1/−1 | 1 L / 179,171 B / `cbc3d8e0…` | rebuilt stimulus artifact | distributed | real browser runs |
+| `src/bookmarklets/key/bookmarklet.js` | +1/−1 | 1 L / 97,403 B / `56be7edb…` | rebuilt comparator artifact | distributed | key 45, real Load |
+
+Cumulative from cycle base `793cb8f`: `core.js` +764/−65, `ui.js` +385/−493,
+`save-flight.js` 416/0 (new module), `key/entry.js` 613/0 (new module).
+Live-origin caps hold: `ocr_helper.js` **55/45** and `admin_questions.php`
+**96/85** additions from their dated live snapshots (cap 100). Generated
+artifacts are excluded from line accounting and reported separately above.
+
+### Baseline after the fixes
+
+- Node: `runner.js` **85 PASS** (0 fail/0 pending, new fixture included),
+  `unit.js` **209 PASS**, `ocr-helper.js` 45, `key-bookmarklet.js` 45,
+  `single-source.js` 15, `underline-toolbar.js` 10, `question-preview.js` 7,
+  `math-tool.js` 26, `render-markup.js` 69; `extract-bank.js --check` OK (7 hashes).
+- Builders: both `--check` runs current, `wc -l` 1 each, stripped-body
+  `node --check` passes, no CR and no `%HH` escapes.
+- PHP 8.3.32 (provisioned in this cloud VM): `php -l deployed/*.php` 7/7,
+  `php-render.php` 33, `admin-question-store.php` 8, `cbt-question-order.php` 14.
+
+### Real staging and browser evidence
+
+- Disposable PHP/SQLite phone staging on `127.0.0.1:18161`
+  (`OCR_PHONE_STAGING_TMP=$HOME/tmp/gate2`), real login, real deployed admin
+  page, both rebuilt artifacts injected as bookmarklets, Chromium 141 headless
+  via Playwright 1.56.0. Served `src/parser/core.js?v=2.5.10` before
+  `ocr_helper.js?v=2.4.13`.
+- `BLOCK-27` (year 2076): after the cross-tab key-only correction to D and a
+  hand-ticked D, Start was disabled (`confirm:false`), the click sent **0 POSTs**;
+  after renewed Draft confirmation exactly one POST carried
+  `correct_option=3` with no `is_active` → `#102`-class draft row (year 2076,
+  option 3, inactive).
+- `BLOCK-29`: manual Load of the two literal captions shows
+  `Check this one: [missing text] placeholder` in `#ocr_status` with clean fields
+  and `#constant_text` empty.
+- `BLOCK-38` (year 2077): tab A saved Q1 (one row/log, shared `i=1`); tab B still
+  showed Q1, its Save **refused with 0 POSTs** and refreshed the form to Q2; the
+  next click posted **Q2 only** → rows `#112` Q1/A and `#113` Q2/C, log `[1,2]`.
+- `BLOCK-39` (year 2078): Q1 saved once, **Go to** 1 then native Save sent
+  **0 POSTs**, left `Saved as question #114.`, pointer `1`, form Q2, Save enabled
+  with no page error; the next Save posted Q2 once → `#114`/`#115`, log `[1,2]`.
+- `BLOCK-40`: core (`2.5.10`), manual helper, key comparator and stimulus
+  artifacts all return A `Ninety`, B `Eighty`, C `Seventy`,
+  D `The notation D ) stays in Option D`, no flags.
+- `BLOCK-41` (unbatched): A's held POST settled Q1 only (`#116`, year 2085); the
+  equal-text Q2/2084 replacement stayed at `i=0` with one log entry.
+- SQLite check: exactly six rows for the run's marker salt (`#111`–`#116`), no
+  duplicates; zero page errors in every scenario.
+- Not verified here: desktop bookmark installation, owner Brave/Android
+  acceptance, and the deferred key-only retirement gate.
+
+- **Re-review required:** every finding above is a fixed `BLOCK`, so the
+  cycle-wide review must verify this frozen matrix and the failing-first record
+  before any merge into `scratch/parser-convergence-cycle`.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review 1 fixes (BLOCK-27, BLOCK-29, BLOCK-38 to BLOCK-41) on scratch/cycle-review-fixes

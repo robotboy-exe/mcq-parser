@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "input_origin": "doc",
+  "id": "wrapped-option-d-repeat",
+  "source": [
+    "docs/plan/reviews/parser-convergence-2026-11-cycle-re-review.md BLOCK-40 reproduction, 2026-11-27",
+    "INTENT.md 94-97: a later label-like occurrence of an already selected option letter remains option text"
+  ],
+  "provenance": "A wrapped Option A whose physical lines select C and D inline, followed by a literal `D )` repeat, transcribed from the named review vector.",
+  "status": "CONFIRMED",
+  "input_file": "fixtures/inputs/wrapped-option-d-repeat.txt",
+  "kind": "question",
+  "parse_num": 19,
+  "expected": {
+    "question": "19. Which word order is correct?",
+    "a": "Ninety",
+    "b": "Eighty",
+    "c": "Seventy",
+    "d": "The notation D ) stays in Option D",
+    "e": "",
+    "f": "",
+    "flags": [],
+    "forbidden_flags": [
+      "option D missing",
+      "a letter appears twice (merged questions?)"
+    ]
+  },
+  "must_not": [
+    "Option C absorbs `D) The notation`",
+    "Option D becomes `stays in Option D`"
+  ],
+  "notes": [
+    "The inline `D)` after `Seventy` is the real boundary; the later physical `D )` line is that option's text."
+  ],
+  "discrepancies": []
+}

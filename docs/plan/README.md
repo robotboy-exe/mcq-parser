@@ -50,7 +50,14 @@ Last updated: 2026-11-27.
   tokens to `2.5.9` / `2.4.12`, and passed the full baseline plus **15 of 15**
   real staging/browser checks. That work is uncommitted on the cloud review
   worktree (`3adf0fe`, parent `ed2d071`) with `Commit: deferred`, and re-review
-  of the frozen matrix is the unblocked next step. `src/bookmarklets/key/*` stays
+  of the frozen matrix was the next step. Cycle re-review 1 of `c5bbbf0`
+  (`reviews/parser-convergence-2026-11-cycle-re-review.md`) closed twelve of the
+  fourteen frozen findings, kept `BLOCK-27` and `BLOCK-29` open in round 2, and
+  opened `BLOCK-38`–`BLOCK-41`; its fix session (2026-11-28, `go, approve d1 d2`)
+  reproduced all six failing-first, fixed only those contracts, rotated the
+  tokens to `2.5.10` / `2.4.13`, and passed 85 runner / 209 unit plus six real
+  browser checks, committed on `scratch/cycle-review-fixes`. Re-review of that
+  matrix is the unblocked next step. `src/bookmarklets/key/*` stays
   retained as comparator and rollback reference until desktop + owner
   Brave/Android acceptance and a separate reviewed retirement diff.
 - Prior settled packages (`PC01`–`PC03`): `PC01` separated the deployed manual

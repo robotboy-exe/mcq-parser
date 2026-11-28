@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.9
+// Version: 2.5.10
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.9";
+const PARSER_VERSION = "2.5.10";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -602,6 +602,12 @@ function preferPhysicalOptionLines(raw, picked, matches) {
     if (isOptionLineStart(raw, chosen[i])) continue;
     const prev = i > 0 ? chosen[i - 1] : null;
     const next = i + 1 < chosen.length ? chosen[i + 1] : null;
+    // BLOCK-40: a label that continues the same physical line as the previous
+    // selected boundary is that option set's real boundary, so a later
+    // line-start repeat of the letter stays in the option's text. A mention
+    // that sits before its predecessor (BLOCK-36) is unaffected.
+    if (prev && chosen[i].start > prev.end
+      && !/[\r\n]/.test(String(raw).slice(prev.end, chosen[i].start))) continue;
     const replacement = matches.find(m => m.letter === chosen[i].letter
       && isOptionLineStart(raw, m)
       && (!prev || m.start > prev.start)

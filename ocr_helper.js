@@ -1,7 +1,7 @@
 (function () {
   // Production adapter over the canonical parser core in src/parser/core.js.
   // The admin page loads the core first; Node tests resolve it through require.
-  const EXPECTED_CORE_VERSION = '2.5.9';
+  const EXPECTED_CORE_VERSION = '2.5.10';
   const isNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
   const core = isNode
     ? require('./src/parser/core.js')
@@ -18,7 +18,11 @@
   }
 
   function parseAll(text) {
-    return splitQuestions(applyFixes(String(text == null ? '' : text))).map(parseQuestion);
+    const fixed = applyFixes(String(text == null ? '' : text));
+    // BLOCK-29: the manual adapter keeps the canonical leading-stimulus
+    // diagnostic so a leading caption's [missing text] reaches the advisory
+    // line. The core owns the rule; nothing is reimplemented here.
+    return core.applyStimulusFlags(splitQuestions(fixed).map(parseQuestion), core.extractLeadingStimuli(fixed));
   }
 
   if (isNode) {

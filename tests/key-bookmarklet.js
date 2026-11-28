@@ -1126,6 +1126,19 @@ test('key comparator Load reproduces frozen PC04 and PC05 stimulus ranges cleanl
   assert.deepStrictEqual(wrapQ.items.filter(item => item.needsImage).map(item => item.num), [20, 21, 22]);
 });
 
+test('key comparator Load keeps the inline D boundary ahead of a wrapped repeat (BLOCK-40)', () => {
+  const result = keyBookmarklet();
+  loadPaste(result, fs.readFileSync(path.join(__dirname, '../fixtures/inputs/wrapped-option-d-repeat.txt'), 'utf8'));
+  const queue = JSON.parse(result.storage.get('ocrQueue'));
+  assert.strictEqual(queue.items.length, 1);
+  assert.strictEqual(result.field('question_text').value, 'Which word order is correct?');
+  assert.strictEqual(result.field('option_a').value, 'Ninety');
+  assert.strictEqual(result.field('option_b').value, 'Eighty');
+  assert.strictEqual(result.field('option_c').value, 'Seventy');
+  assert.strictEqual(result.field('option_d').value, 'The notation D ) stays in Option D');
+  assert.deepStrictEqual(queue.items[0].flags, [], 'no duplicate-letter advisory');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

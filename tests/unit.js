@@ -3655,6 +3655,189 @@ testAsync('UI completion heading keeps the finished batch metadata (FIX-5)', asy
   eq(history[0].year, '2021', 'the history keeps the real year');
 });
 
+// BLOCK-27 (round 2): the corrected cross-tab key must not reuse the batch
+// confirmation that was given for the old answer.
+testAsync('UI BLOCK-27: a cross-tab key correction needs renewed confirmation before posting', async () => {
+  const shared = uiHarness.sharedStorageMap(uiHarness.sampleStorage('batch-key-renew'));
+  const tab = uiHarness.createUI({ storageMap: shared });
+  const start = tab.doc.getElementById('ocr_auto_start');
+  const confirmTick = () => tab.doc.getElementById('ocr_confirm_tick');
+  eq(start.disabled, false, 'the tab starts with its confirmed answer');
+
+  shared.set('ansKey', JSON.stringify({ 1: 'D' }));
+  tab.doc.visibilityListeners.forEach(fn => fn());
+  await tab.flush();
+  tab.doc.radios.forEach(radio => { radio.checked = false; });
+  tab.doc.radios[3].checked = true;
+  eq(confirmTick().checked, false, 'adopting the corrected key clears the stale confirmation');
+  eq(start.disabled, true, 'Start waits for a renewed confirmation');
+  await tab.click('ocr_auto_start');
+  await tab.flush();
+  eq(tab.posts.length, 0, 'the old confirmation cannot authorize the corrected answer');
+
+  confirmTick().checked = true;
+  confirmTick().onchange();
+  eq(start.disabled, false, 'Start is enabled after the correction is confirmed');
+  await tab.click('ocr_auto_start');
+  await waitFor(() => tab.posts.length === 1, 'the corrected answer posts once');
+  eq(tab.posts[0].body.get('correct_option'), '3', 'the POST carries the corrected Option D');
+});
+
+// BLOCK-38: tab B must not post its stale visible question against the shared
+// pointer that tab A already advanced.
+testAsync('UI BLOCK-38: a stale native Save in tab B cannot consume the next shared item', async () => {
+  const q1 = {
+    num: 1,
+    question: 'CR27First First question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const q2 = {
+    num: 2,
+    question: 'CR27Second Second question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const shared = uiHarness.sharedStorageMap({
+    ocrQueue: { items: [q1, q2], i: 0, batchId: 'batch-stale-save' },
+    ansKey: { 1: 'A', 2: 'C' },
+    ansKeyBatch: 'batch-stale-save',
+    ansKeyConflicts: [],
+    ocrMeta: { subject_id: '1', exam_category_id: '2', exam_year: '2077' },
+    ocrSavedLog: []
+  });
+  let nextId = 900;
+  const reply = () => ({ redirected: true, text: 'Question saved successfully (Question ID: ' + (++nextId) + ')' });
+  const tabA = uiHarness.createUI({ storageMap: shared, reply });
+  const tabB = uiHarness.createUI({ storageMap: shared, reply });
+
+  await tabA.submit();
+  eq(tabA.posts.length, 1, 'tab A saves Q1 once');
+  eq(tabA.posts[0].body.get('question_text'), q1.question, 'tab A posts Q1');
+  eq(JSON.parse(shared.get('ocrQueue')).i, 1, 'the shared pointer is at Q2');
+  eq(tabB.form.elements.question_text.value, q1.question, 'tab B still displays Q1');
+
+  tabB.doc.visibilityListeners.forEach(fn => fn());
+  await tabB.flush();
+  eq(tabB.form.elements.question_text.value, q2.question, 'tab B refreshes to the pending Q2');
+  await tabB.submit();
+  eq(tabB.posts.length, 1, 'tab B sends one request');
+  eq(tabB.posts[0].body.get('question_text'), q2.question, 'tab B posts the Q2 payload, never Q1 again');
+  const log = JSON.parse(shared.get('ocrSavedLog'));
+  eq(log.map(entry => entry.num), [1, 2], 'Q1 keeps one row and Q2 is logged once');
+  eq(JSON.parse(shared.get('ocrQueue')).i, 2, 'only the Q2 payload advanced the queue');
+});
+
+// BLOCK-38: without a visibility event the save itself discovers the shared
+// advance; that same click must be refused, not repurposed for the new item.
+testAsync('UI BLOCK-38: a Save that discovers the shared advance refuses before posting', async () => {
+  const q1 = {
+    num: 1,
+    question: 'CR27First First question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const q2 = {
+    num: 2,
+    question: 'CR27Second Second question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const shared = uiHarness.sharedStorageMap({
+    ocrQueue: { items: [q1, q2], i: 0, batchId: 'batch-stale-refusal' },
+    ansKey: { 1: 'A', 2: 'C' },
+    ansKeyBatch: 'batch-stale-refusal',
+    ansKeyConflicts: [],
+    ocrMeta: { subject_id: '1', exam_category_id: '2', exam_year: '2077' },
+    ocrSavedLog: []
+  });
+  let nextId = 920;
+  const reply = () => ({ redirected: true, text: 'Question saved successfully (Question ID: ' + (++nextId) + ')' });
+  const tabA = uiHarness.createUI({ storageMap: shared, reply });
+  const tabB = uiHarness.createUI({ storageMap: shared, reply });
+  await tabA.submit();
+  eq(tabA.posts.length, 1, 'tab A saves Q1 once');
+
+  await tabB.submit();
+  eq(tabB.posts.length, 0, 'the stale click sends no POST');
+  eq(tabB.form.elements.question_text.value, q2.question, 'the form refreshes to the pending Q2');
+  assert(/moved on/.test(tabB.doc.getElementById('ans_res').textContent),
+    tabB.doc.getElementById('ans_res').textContent);
+  eq(JSON.parse(shared.get('ocrQueue')).i, 1, 'the pointer stays on Q2');
+
+  await tabB.submit();
+  eq(tabB.posts.length, 1, 'a fresh action posts Q2 once');
+  eq(tabB.posts[0].body.get('question_text'), q2.question, 'the fresh action posts the Q2 payload');
+  eq(JSON.parse(shared.get('ocrSavedLog')).map(entry => entry.num), [1, 2], 'Q1 keeps one row and Q2 is logged once');
+});
+
+// BLOCK-39: revisiting a saved number must not leave a permanent busy state.
+testAsync('UI BLOCK-39: revisiting an already-saved number does not lock the save controls', async () => {
+  const q1 = {
+    num: 1,
+    question: 'CR27Saved First question of the keyed queue?',
+    a: 'One', b: 'Two', c: 'Three', d: 'Four', flags: []
+  };
+  const q2 = {
+    num: 2,
+    question: 'CR27Pending Second question of the keyed queue?',
+    a: 'One', b: 'Two', c: 'Three', d: 'Four', flags: []
+  };
+  const ui = uiHarness.createUI({
+    storage: {
+      ocrQueue: { items: [q1, q2], i: 1, batchId: 'batch-go-to' },
+      ansKey: { 1: 'A', 2: 'C' },
+      ansKeyBatch: 'batch-go-to',
+      ansKeyConflicts: [],
+      ocrMeta: { subject_id: '1', exam_category_id: '2', exam_year: '2078' },
+      ocrSavedLog: [{ num: 1, id: 301, mode: 'draft', inactive: true, batchId: 'batch-go-to' }]
+    }
+  });
+  eq(ui.form.elements.question_text.value, q2.question, 'the tab opens on the pending Q2');
+
+  ui.sandbox.prompt = () => '1';
+  await ui.click('ocr_goto');
+  eq(ui.storage.get('ocrQueue').i, 0, 'Go to selects the saved number');
+  eq(ui.form.elements.question_text.value, q1.question, 'the saved Q1 is displayed');
+  await ui.submit();
+  eq(ui.posts.length, 0, 'the recorded item is not posted again');
+  eq(ui.storage.get('ocrQueue').i, 1, 'the pointer moves past the recorded item');
+  eq(ui.doc.submitButton.disabled, false, 'the save control is released');
+  assert(/Saved as question #301\./.test(ui.doc.getElementById('ans_res').textContent),
+    ui.doc.getElementById('ans_res').textContent);
+  eq(ui.form.elements.question_text.value, q2.question, 'the pending Q2 is shown without a reload');
+
+  await ui.submit();
+  eq(ui.posts.length, 1, 'Q2 saves once without a reload');
+  eq(ui.posts[0].body.get('question_text'), q2.question, 'the Q2 payload posts');
+  eq(ui.storage.get('ocrSavedLog').filter(entry => entry.num === 2).length, 1, 'Q2 is logged once');
+});
+
+// BLOCK-41: an equal-text unbatched replacement at a different printed number
+// is a different item and must keep its own pointer.
+testAsync('UI BLOCK-41: an equal-text replacement at a different number keeps its own pointer', async () => {
+  const oldItem = {
+    num: 1,
+    question: 'CR27Foreign Which voucher belongs in this separate list?',
+    a: 'One', b: 'Two', c: 'Three', d: 'Four', flags: []
+  };
+  const newItem = Object.assign({}, oldItem, { num: 2 });
+  const shared = uiHarness.sharedStorageMap({
+    ocrQueue: { items: [oldItem], i: 0 },
+    ocrMeta: { subject_id: '1', exam_category_id: '2', exam_year: '2085' },
+    ocrSavedLog: []
+  });
+  const tabA = uiHarness.createUI({
+    storageMap: shared,
+    reply: () => {
+      shared.set('ocrQueue', JSON.stringify({ items: [newItem], i: 0 }));
+      return { redirected: true, text: 'Question saved successfully (Question ID: 131)' };
+    }
+  });
+  await tabA.submit();
+  eq(tabA.posts.length, 1, 'only the old question posts');
+  const stored = JSON.parse(shared.get('ocrQueue'));
+  eq(stored.i, 0, 'the replacement list keeps i=0');
+  eq(stored.items[0].num, 2, 'the replacement printed number is untouched');
+  eq(JSON.parse(shared.get('ocrSavedLog')).map(entry => entry.id), [131], 'only the posted row is logged');
+});
+
 (async () => {
   for (const item of asyncTests) {
     try {

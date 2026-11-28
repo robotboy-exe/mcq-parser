@@ -782,6 +782,34 @@ test('Load handles PC04 V9, V9-ctrl, V6, V10, V11, V11-ctrl, adv-bank, and PC05 
   assert.strictEqual(stemRes.document.getElementById('constant_text').value, '', 'BLOCK-16 manual still leaves constant_text empty');
 });
 
+test('manual Load reports the leading-caption missing-text advisory (BLOCK-29)', () => {
+  const core = require('../src/parser/core.js');
+  const text = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/leading-caption-missing-text.txt'), 'utf8');
+  const items = helper.parseAll(text);
+  assert.strictEqual(items.length, 2);
+  for (const item of items) {
+    assert.deepStrictEqual(item.flags, [core.MISSING_TEXT_FLAG], 'book number ' + item.num + ' flags');
+    assert.strictEqual(item.a, 'Cost insurance and freight');
+    assert.strictEqual(item.d, 'Freight only');
+  }
+});
+
+test('manual Load keeps the inline D boundary ahead of a wrapped repeat (BLOCK-40)', () => {
+  const text = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/wrapped-option-d-repeat.txt'), 'utf8');
+  const item = helper.parseAll(text)[0];
+  assert.deepStrictEqual(
+    { question: item.question, a: item.a, b: item.b, c: item.c, d: item.d },
+    {
+      question: 'Which word order is correct?',
+      a: 'Ninety',
+      b: 'Eighty',
+      c: 'Seventy',
+      d: 'The notation D ) stays in Option D'
+    }
+  );
+  assert.deepStrictEqual(item.flags, [], 'no duplicate-letter advisory');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

@@ -110,41 +110,14 @@ function createStimulusSaveFlight(opts) {
     saveInProgress = true;
     try { store.del('ocrSubmitted'); } catch (e) {}
     // BLOCK-26: re-read the shared queue/log before deciding what to post.
-    syncSharedState();
+    // BLOCK-38: a manual save that itself discovers a shared advance must not
+    // post the newly shown item from the same stale-looking click.
+    const advancedNow = syncSharedState();
     const startQueue = getQueue();
     const q = startQueue.items[startQueue.i];
     const num = q ? q.num : null;
     const savedBatchId = startQueue.batchId || null;
     const savedIndex = startQueue.i;
-    if (q && num != null) {
-      // BLOCK-28: a question already in this batch's saved log must never be
-      // posted again, even if the surface still shows it.
-      let priorLog = [];
-      try {
-        const rawPrior = store.get('ocrSavedLog');
-        if (Array.isArray(rawPrior)) priorLog = rawPrior;
-      } catch (e) {}
-      if (logHasSaved(priorLog, savedBatchId, num)) {
-        const priorEntry = priorLog.filter(entry => entry && entry.num === num
-          && (entry.batchId || null) === savedBatchId).pop();
-        const priorQueue = readQueueFromStorage();
-        if (priorQueue && priorQueue.i === savedIndex && priorQueue.items[savedIndex]
-          && priorQueue.items[savedIndex].num === num) {
-          const nextQueue = Object.assign({}, priorQueue, { i: priorQueue.i + 1 });
-          store.set('ocrQueue', nextQueue);
-          if (isCurrentGen()) setQueue(nextQueue);
-        }
-        const priorText = 'Saved as question #' + (priorEntry && priorEntry.id != null ? priorEntry.id : '?') + '.';
-        flight.outcome = { kind: 'saved', auto, resultText: priorText, danger: false, diag: '', clearFields: true };
-        if (isCurrentGen()) {
-          clearFormTransientFields();
-          saveMeta();
-          showOCR(auto);
-          setResult(priorText, false);
-        }
-        return { kind: 'saved', id: priorEntry ? priorEntry.id : null, entry: priorEntry };
-      }
-    }
     let resolveInFlight;
     const inFlightDone = new Promise(resolve => { resolveInFlight = resolve; });
     const flight = { gen: owner.gen, settled: false, promise: inFlightDone, outcome: null };
@@ -153,6 +126,43 @@ function createStimulusSaveFlight(opts) {
     let priorSaving = null;
     let ctl = null, timer = null;
     try {
+      if (!auto && advancedNow) {
+        const staleMsg = 'This tab was showing an earlier question. The list moved on; check the question now shown, then save it again.';
+        flight.outcome = { kind: 'rejected', auto, resultText: staleMsg, danger: true, diag: '', clearFields: false };
+        if (isCurrentGen()) setResult(staleMsg, true);
+        return { kind: 'rejected', reason: 'stale-form', message: staleMsg };
+      }
+      if (q && num != null) {
+        // BLOCK-28: a question already in this batch's saved log must never be
+        // posted again, even if the surface still shows it.
+        let priorLog = [];
+        try {
+          const rawPrior = store.get('ocrSavedLog');
+          if (Array.isArray(rawPrior)) priorLog = rawPrior;
+        } catch (e) {}
+        if (logHasSaved(priorLog, savedBatchId, num)) {
+          // BLOCK-39: this zero-POST settlement runs inside the same try/finally
+          // as a real save, so the busy flag and the flight are always released.
+          const priorEntry = priorLog.filter(entry => entry && entry.num === num
+            && (entry.batchId || null) === savedBatchId).pop();
+          const priorQueue = readQueueFromStorage();
+          if (priorQueue && priorQueue.i === savedIndex && priorQueue.items[savedIndex]
+            && priorQueue.items[savedIndex].num === num) {
+            const nextQueue = Object.assign({}, priorQueue, { i: priorQueue.i + 1 });
+            store.set('ocrQueue', nextQueue);
+            if (isCurrentGen()) setQueue(nextQueue);
+          }
+          const priorText = 'Saved as question #' + (priorEntry && priorEntry.id != null ? priorEntry.id : '?') + '.';
+          flight.outcome = { kind: 'saved', auto, resultText: priorText, danger: false, diag: '', clearFields: true };
+          if (isCurrentGen()) {
+            clearFormTransientFields();
+            saveMeta();
+            showOCR(auto);
+            setResult(priorText, false);
+          }
+          return { kind: 'saved', id: priorEntry ? priorEntry.id : null, entry: priorEntry };
+        }
+      }
       try { priorSaving = store.get('ocrSaving'); } catch (e) {}
       try {
         const markerMeta = currentMeta();
@@ -278,10 +288,13 @@ function createStimulusSaveFlight(opts) {
       const liveQ = readQueueFromStorage() || getQueue();
       // BLOCK-37: with no batch identity, the same index and printed number do
       // not prove the same item. A replacement list must keep its own pointer.
+      // BLOCK-41: without a batch identity the printed number is part of the
+      // item's identity; equal text at a different number is another list.
       const sameQueue = Boolean(q && liveQ && liveQ.i === savedIndex
         && liveQ.items[savedIndex]
         && (liveQ.batchId || null) === savedBatchId
-        && (savedBatchId !== null || sameItemText(liveQ.items[savedIndex], q)));
+        && (savedBatchId !== null || (sameItemText(liveQ.items[savedIndex], q)
+          && liveQ.items[savedIndex].num === q.num)));
       const committed = commitSave({
         read: () => store.get('ocrSavedLog') || [],
         current: getSavedLog(),

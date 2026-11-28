@@ -45,6 +45,25 @@ Last updated: 2026-11-27.
   `BLOCK-26`–`BLOCK-37`, `FIX-5`, and `FIX-6`. Re-review of the frozen matrix is
   required before any commit or merge; the work is uncommitted on the cloud
   review worktree (`3adf0fe`, parent `ed2d071`).
+- Cycle re-review 1 fix session (`BLOCK-27`, `BLOCK-29`, `BLOCK-38`–`BLOCK-41`,
+  2026-11-28, target `c5bbbf0`, Gate 1 `go, approve d1 d2`): every finding was
+  reproduced failing-first (runner 84/1, unit 204/5, helper and key-vector
+  failures on the unfixed tree). Parser work is in `src/parser/core.js`
+  (`2,432 L / 91,574 B`, `19ea08ce…`, version `2.5.10`); the save/UI work is in
+  `src/ui/ui.js` (`1,323 L / 56,002 B`, `7ac89aee…`) and
+  `src/bookmarklets/stimulus/save-flight.js` (`416 L / 18,647 B`, `cdb3d467…`),
+  with `ocr_helper.js` (`131 L / 5,221 B`, `090a7e22…`, pin `2.5.10`) and the
+  tokens `src/parser/core.js?v=2.5.10` / `ocr_helper.js?v=2.4.13` in
+  `deployed/admin_questions.php` (`1,057 L / 62,879 B`, `4a44c6ea…`). Both
+  artifacts were rebuilt (`src/bookmarklet.js` `1 L / 179,171 B`, `cbc3d8e0…`;
+  `src/bookmarklets/key/bookmarklet.js` `1 L / 97,403 B`, `56be7edb…`). Baseline:
+  85 runner, 209 unit, 45 helper, 45 key comparator, 15 single-source, 10
+  underline, 7 preview, 26 math-tool, 69 JS + 33 PHP marker, 8 store, 14
+  ordering, 7/7 lint, 7 bank hashes. Disposable Chromium + PHP/SQLite staging
+  passed all six real browser checks (`BLOCK-27`, `BLOCK-29`, `BLOCK-38`–
+  `BLOCK-41`) with exactly six rows and zero page errors. Re-review of the frozen
+  matrix is required before any merge; the fix is committed and pushed on
+  `scratch/cycle-review-fixes` only.
 - PC07 Phase 7 fix session 3 (`BLOCK-24`, `BLOCK-25`, 2026-11-27, package base
   `9afe4f8`, branch `scratch/pc07-stimulus-first`, Gate 1 `go, approve D1 D2`,
   commit `d65177b`): Phase 7 re-review 2 (`9585eb6`) closed `BLOCK-15`,

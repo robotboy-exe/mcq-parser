@@ -34,7 +34,15 @@ stay intact as evidence. The cycle-wide rigorous review on
 reproduced every finding failing-first, fixed only the frozen contracts, rotated
 the tokens to `2.5.9` / `2.4.12`, and passed the full baseline plus 15 of 15 real
 staging/browser checks. That work is uncommitted (`Commit: deferred`) and
-re-review of the frozen matrix is now the unblocked next step, while
+re-review of the frozen matrix was the next step. Cycle re-review 1 of
+`c5bbbf0` closed twelve of fourteen frozen findings, kept `BLOCK-27`/`BLOCK-29`
+open in round 2, and opened `BLOCK-38`–`BLOCK-41`; its fix session (2026-11-28,
+`go, approve d1 d2`) reproduced all six failing-first, fixed only those
+contracts in `src/parser/core.js` (`2.5.10`), `src/ui/ui.js`, and
+`src/bookmarklets/stimulus/save-flight.js`, rotated the helper to `2.4.13`, and
+passed 85 runner / 209 unit plus six real browser checks on
+`scratch/cycle-review-fixes`. Re-review of that matrix is the unblocked next
+step, while
 `src/bookmarklets/key/*` stays retained as comparator and rollback reference
 until desktop + owner Brave/Android acceptance and a separate reviewed key-only
 retirement diff. No real-branch integration, deploy, or live action is

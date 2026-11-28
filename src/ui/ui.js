@@ -244,6 +244,9 @@ function runOCRBookmarklet() {
     // BLOCK-26 & BLOCK-27: the queue, saved log and answer key are shared across
     // tabs, so every gate decision re-reads them instead of trusting this tab's
     // cached copy. It only ever moves forward, and only over the same batch.
+    // BLOCK-38: it reports whether this call moved the pointer, so a manual save
+    // that discovers the move refuses instead of posting the refreshed item.
+    let advancedNow = false;
     try {
       const fresh = normalizeStoredQueue(store.get('ocrQueue'));
       if (fresh.items.length && queue.items.length) {
@@ -255,6 +258,11 @@ function runOCRBookmarklet() {
         if (sameBatch && sameItems && fresh.i > queue.i) {
           queue = fresh;
           last = queue.i;
+          // BLOCK-38: the visible form must follow the shared pointer. The
+          // settled question is never posted again at the new index.
+          if (queue.items[queue.i]) fillForm(queue.items[queue.i]);
+          clearConfirm();
+          advancedNow = true;
         }
       }
     } catch (e) {}
@@ -265,9 +273,18 @@ function runOCRBookmarklet() {
       let storedConflicts = null;
       try { storedKey = store.get('ansKey'); } catch (e) {}
       try { storedConflicts = store.get('ansKeyConflicts'); } catch (e) {}
-      if (isPlainObject(storedKey)) key = storedKey;
-      if (Array.isArray(storedConflicts)) keyConflicts = storedConflicts;
+      if (isPlainObject(storedKey)) {
+        // BLOCK-27: a key corrected in another tab invalidates the confirmation
+        // that was given for the old answer, like the same-tab correction.
+        const keyChanged = JSON.stringify(key) !== JSON.stringify(storedKey);
+        const conflictsChanged = Array.isArray(storedConflicts)
+          && JSON.stringify(keyConflicts) !== JSON.stringify(storedConflicts);
+        key = storedKey;
+        if (Array.isArray(storedConflicts)) keyConflicts = storedConflicts;
+        if (keyChanged || conflictsChanged) clearConfirm();
+      }
     }
+    return advancedNow;
   }
   function gateState(useQueue) {
     adoptStoredProgress();
