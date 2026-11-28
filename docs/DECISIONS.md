@@ -1961,7 +1961,7 @@ built and tested as a frozen comparator and rollback reference
 (`9afe4f8:src/bookmarklets/key/bookmarklet.js`) until the owner accepts the
 replacement on desktop and Brave/Android and a separate reviewed diff retires it.
 
-## D-113 — A finished list cannot resave its last question, and native media belongs to its item
+## D-114 — A finished list cannot resave its last question, and native media belongs to its item
 
 **Choice.** Two product rules in the stimulus bookmarklet
 (`src/bookmarklet.js`), both review-required by cycle re-review 2:
