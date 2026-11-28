@@ -2521,6 +2521,30 @@ test('PC04 BLOCK-1 to BLOCK-11: exact frozen vectors and controls', () => {
   eq(r1.items[1].sectionInstruction, 'Answer questions 20, 22 and 24.', 'R1 Q20 sectionInstruction');
 });
 
+testAsync('stimulus artifact Load keeps the frozen V10 and V11 image targets', async () => {
+  const options = 'A. one\nB. two\nC. three\nD. four';
+  const suffix = [20, 21, 22, 23, 24, 25, 26]
+    .map(n => n + '. Which of the following is correct here?\n' + options)
+    .join('\n\n');
+  for (const [label, ending, nums] of [
+    ['V10', '25 in the table is the cash deposit.', [20, 21, 22]],
+    ['V11', '25 in the same section.', [20, 21, 22, 25]]
+  ]) {
+    const ui = uiHarness.createUI({ built: true });
+    ui.setPaste('19. Which statement is correct?\n' + options + '\n\n' +
+      'Use the diagram below to answer questions 20 to 22, ' + ending + '\n[image]\n\n' + suffix);
+    await ui.click('ocr_load');
+    await ui.flush();
+    const { items } = ui.storage.get('ocrQueue');
+    eq(ui.form.elements.question_text.value, 'Which statement is correct?', label + ' Q19 stem');
+    eq(ui.form.elements.option_d.value, 'four', label + ' Q19.D');
+    eq(items[0].flags, [], label + ' Q19 flags');
+    eq(items[0].stimuli[0].nums, nums, label + ' image targets');
+    eq(items.filter(item => item.needsImage).map(item => item.num), nums, label + ' flagged items');
+    eq(ui.posts.length, 0, label + ' Load does not POST');
+  }
+});
+
 test('PC05 and PC07 parser additions: constantText, [diagram], leading stimuli, gap recovery, [missing text], and wrap safety', () => {
   const interText = fs.readFileSync(path.join(INPUT_DIR, 'new-edge-inter-question-text.txt'), 'utf8');
   const parsedText = parser.parsePaste(interText);
@@ -3906,6 +3930,24 @@ test('parseQuestion keeps a bracketed option mention as text (BLOCK-42)', () => 
     text: '19. What was agreed in A. D.\nA.\nNinety\nD. Sixty\nB. Eighty\nC. Seventy (see D. note)'
   });
   eq([outOfOrder.a, outOfOrder.b, outOfOrder.c, outOfOrder.d], ['Ninety', 'Eighty', 'Seventy (see D. note)', 'Sixty'], 'the out-of-order physical control');
+});
+
+testAsync('stimulus artifact Load keeps the BLOCK-40 and BLOCK-42 option boundaries', async () => {
+  for (const [label, file, expected] of [
+    ['BLOCK-40', 'wrapped-option-d-repeat.txt', ['Which word order is correct?', 'Ninety', 'Eighty', 'Seventy', 'The notation D ) stays in Option D']],
+    ['BLOCK-42', 'wrapped-option-c-mention.txt', ['What was agreed in A. D.', 'Ninety', 'Eighty', 'Seventy (see D. note)', 'Sixty']]
+  ]) {
+    const ui = uiHarness.createUI({ built: true });
+    ui.setPaste(fs.readFileSync(path.join(INPUT_DIR, file), 'utf8'));
+    await ui.click('ocr_load');
+    await ui.flush();
+    const { items } = ui.storage.get('ocrQueue');
+    const fields = ['question_text', 'option_a', 'option_b', 'option_c', 'option_d'];
+    eq(items.length, 1, label + ' one question');
+    eq(fields.map(field => ui.form.elements[field].value), expected, label + ' native form fields');
+    eq(items[0].flags, [], label + ' no duplicate-letter advisory');
+    eq(ui.posts.length, 0, label + ' Load does not POST');
+  }
 });
 
 // BLOCK-43: a finished single-item list must not leave the saved question in

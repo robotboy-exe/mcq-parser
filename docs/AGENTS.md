@@ -13,7 +13,7 @@ features.
 ## Canonical parser core
 
 The pure, canonical parser implementation lives in `src/parser/core.js` (API
-version `2.4.0`). It contains the pure comprehension and cloze engines,
+version `2.5.11`). It contains the pure comprehension and cloze engines,
 including scoped `(a)`-`(d)` parsing, gap/table detection, column inference, and
 synthesized cloze items. Node resolves this module through `require` for the
 historical parser suite, and `deployed/admin_questions.php` loads it from
@@ -27,8 +27,8 @@ the same implementation. It exports:
 `src/parser/parser.js` is a thin Node compatibility facade: it exports the exact
 core identities plus the named stimulus autosave helpers from
 `src/bookmarklets/stimulus/autosave.js`, and defines no parser logic. The
-stimulus bookmarklet inlines the canonical core, that autosave module, and
-`src/ui/ui.js`; the facade is never inlined into a generated product.
+stimulus bookmarklet inlines the canonical core, the autosave, image-plan and
+save-flight modules, and `src/ui/ui.js`; the facade is never inlined.
 
 Root `ocr_helper.js` is a thin adapter: Node resolves the core through
 `require`, the browser reads `window.OCRParser`, and the adapter owns only
@@ -37,14 +37,13 @@ parser logic back to it.
 
 The deployed helper and the converged bookmarklet are separate products.
 `ocr_helper.js` is the deployed manual product and keeps only manual Load,
-form fill, and manual POST (`EXPECTED_CORE_VERSION = '2.5.8'`); it must never
+form fill, and manual POST (`EXPECTED_CORE_VERSION = '2.5.11'`); it must never
 regain answer-key load, dry run, autosave, in-place save, image plan, batch
 history, Constant Text writes, or a bookmarklet title. Under D-113 (`PC07`),
 `src/bookmarklet.js` (`core.js` + `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js` +
-`src/ui/ui.js`) is the single supported bookmarklet product, while
-`src/bookmarklets/key/entry.js` (`src/bookmarklets/key/bookmarklet.js`) stays
-retained strictly as a comparator and rollback reference until owner desktop +
-Brave/Android verification and a separate reviewed retirement diff.
+`src/ui/ui.js`) is the single supported bookmarklet. See
+[`docs/BUILD.md`](BUILD.md#retired-key-comparator) for the former comparator's
+Git rollback reference.
 
 ### Region model (RM01)
 
@@ -77,21 +76,13 @@ marker is written on submit and deleted on the next load. Do not change those ke
 names or shapes. The deployed helper holds no answer key, no autosave, no dry
 run, no `fetch`, and no session paste state.
 
-`src/bookmarklets/key/` is the key/autosave product: `boot.js` removes the
-deployed page's panel and error banner, `entry.js` owns key load/fill, dry run,
-autosave, Stop settlement, and in-place save, and `build.js` generates the
-bookmarklet. `entry.js` replaces its capture submit listener on a second click so
-a second bookmarklet click does not stack handlers. It uses `ansKey`, the shared
-`ocrQueue`/`ocrMeta` shapes, and `ocrPaste` in `sessionStorage`; it never writes
-`constant_text` and never touches the deployed helper. It deletes the deployed
-helper's stale `ocrSubmitted` marker before and after an in-place save so the
-next page load cannot advance the queue twice; it never writes that key, and no
-other new module may read or write it. It must never read that marker at startup:
-a marker already present when the bookmarklet is injected is not evidence that
-this product saved the current question, so it must not advance, rewrite, or
-refill the queue. A queue's key provenance is its `how` string, which only the key
-product writes; a key-only paste that confirms a page-helper list sets
-`how: 'key-paste'`. Without a `how` string a retained `ansKey` stays inert.
+`src/ui/ui.js` owns the stimulus bookmarklet panel and form fill, including
+Constant Text. Reinjecting removes its previous listeners. It uses `ansKey`
+with the shared `ocrQueue`/`ocrMeta` shapes. A batched key must match the batch;
+an unbatched page-helper list needs a deliberate key-only paste (`how: 'key-paste'`).
+`src/bookmarklets/stimulus/save-flight.js` owns in-place save and deletes the
+helper's `ocrSubmitted` marker before and after that save so a later reload
+cannot advance twice. A pre-existing marker is never evidence of a bookmarklet save.
 
 `src/underline-toolbar.js` adds the runtime Underline button for Constant Text,
 question text, and options A–D. `src/owner-tool/render.js` remains the browser
@@ -150,9 +141,7 @@ repeat of that letter stays in the option text. The review-settled phase-1
 implementation has direct regression evidence for that boundary rule.
 
 The shared-text/context subsystem is archived under
-`archive/owner-tool-2026-11/` and is not loaded. The bookmarklet sections below
-describe the legacy artifact, retained as evidence and not a production
-deliverable.
+`archive/owner-tool-2026-11/` and is not loaded.
 
 ## Ground rules
 
@@ -182,17 +171,15 @@ deliverable.
    and `ocrSubmitted` are legacy key names shared with old helpers; do not
    rename or reshape them. Auto-Save
    adds `batchId`, `ansKeyBatch`, `ansKeyConflicts`, `ocrSaving`, `ocrSavedLog`,
-   `ocrBatchHistory`, and `autoLock` for the archived bookmarklet; `ocrQueue`
+    `ocrBatchHistory`, and `autoLock` for the stimulus bookmarklet; `ocrQueue`
    items may add `stimuli`/`needsImage` (D-59/D-60). Additions are allowed,
    existing shapes must stay compatible (D-30, D-32, D-36, D-57). Reset Queue
    keeps `ocrBatchHistory`; it is display-only and must never block a save.
-5. **Edit modules, not the build output.** `src/bookmarklet.js` and
-   `src/bookmarklets/key/bookmarklet.js` are generated. Change
-   `src/parser/core.js` + `src/bookmarklets/stimulus/autosave.js` +
-   `src/ui/ui.js`, or `src/bookmarklets/key/boot.js` + `entry.js`, then rebuild
-   the matching artifact. `src/parser/parser.js` is only a Node facade and is
-   never inlined. `src/bookmarklet.min.js` is an untracked local artifact; do not
-   edit, rely on, or rebuild it.
+5. **Edit modules, not the build output.** `src/bookmarklet.js` is generated
+   from `src/parser/core.js`, the focused stimulus modules, and `src/ui/ui.js`.
+   `src/parser/parser.js` is only a Node facade and is never inlined.
+   `src/bookmarklet.min.js` is an untracked local artifact; do not edit, rely on,
+   or rebuild it.
 6. **The bookmarklet is a single line with no comments and no `%HH`.** Full-line
    `//` comments are allowed in the modules and stripped by `build.js`; inline
    `//` comments remain forbidden (INV-05). The build fails if the output
@@ -309,9 +296,9 @@ helper never surfaces them (D-109; INV-154, INV-155).
   the unit/mock evidence for the lock reason.
 - Treating this bookmarklet as part of the PHP Bulk Import plan; no link
   between them was decided (claude §8 issue 10).
-- Reading, writing, deleting, or relying on `ocrSubmitted` in the bookmarklet;
-  it is deliberately self-contained (INV-40; D-27). Root `ocr_helper.js` is the
-  one exception: it keeps the legacy submit-write/boot-delete for live parity.
+- Reading or setting `ocrSubmitted` in the bookmarklet or relying on it as save
+  evidence. Root `ocr_helper.js` keeps the legacy submit-write/boot-delete;
+  the stimulus save path only clears the stale marker around its saves (D-113).
 - Submitting a live delete form directly, selecting the first
   `delete_question` form, or treating "clean up the test rows" as part of a
   browser check. Cleanup is owner-only; see `docs/LIVE-SAFETY.md`.
@@ -331,7 +318,6 @@ Commands:
 node tests/runner.js
 node tests/unit.js
 node tests/ocr-helper.js
-node tests/key-bookmarklet.js
 node tests/underline-toolbar.js
 node tests/question-preview.js
 node tests/math-tool.js
@@ -343,9 +329,9 @@ php tests/cbt-question-order.php
 ```
 
 The fixture harness is parser-only; it does not execute DOM, storage,
-`fillForm`, `tick`, or save behavior. `tests/unit.js` covers the legacy pure
-auto-save helpers. `tests/ocr-helper.js` covers the deployed root helper;
-`tests/key-bookmarklet.js` runs the real generated key bookmarklet artifact;
+`fillForm`, `tick`, or save behavior. `tests/unit.js` covers the pure auto-save
+helpers and exercises the generated stimulus bookmarklet.
+`tests/ocr-helper.js` covers the deployed root helper;
 `tests/underline-toolbar.js` covers the pure wrap/unwrap logic;
 `tests/question-preview.js` covers read-only preview mounting and refresh;
 `tests/math-tool.js` covers the palette helpers, mount contracts, and byte
@@ -392,15 +378,11 @@ node -e "const p=require('./src/parser/parser.js'); console.log(p.splitQuestions
 
 ```sh
 node src/build/build.js
-node src/bookmarklets/key/build.js
 ```
 
-The first reads `src/parser/core.js`, `src/bookmarklets/stimulus/autosave.js`,
-and `src/ui/ui.js` and writes `src/bookmarklet.js`, the stimulus bookmarklet. The second reads
-`src/parser/core.js`, `src/bookmarklets/key/boot.js`, and
-`src/bookmarklets/key/entry.js` and writes
-`src/bookmarklets/key/bookmarklet.js`, the key/autosave bookmarklet. Both wrap
-the flattened body in a single `javascript:` IIFE. Do not add `--min`;
+The builder reads `src/parser/core.js`, the stimulus autosave, image-plan and
+save-flight modules, and `src/ui/ui.js`. It writes `src/bookmarklet.js` as a
+single `javascript:` IIFE. Do not add `--min`;
 `src/bookmarklet.min.js` is an untracked local artifact outside the workspace
 contract. See `docs/BUILD.md`.
 

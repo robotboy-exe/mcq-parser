@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// PC02 guards: one parser source, a thin Node facade, and current generated
-// bookmarklets. Static and executable evidence only; no DOM or network.
+// PC02 guards: one parser source, a thin Node facade, and a current generated
+// stimulus bookmarklet. Static and executable evidence only; no DOM or network.
 
 const assert = require('assert');
 const fs = require('fs');
@@ -17,9 +17,7 @@ const AUTOSAVE_FILE = path.join(ROOT, 'src', 'bookmarklets', 'stimulus', 'autosa
 const IMAGE_PLAN_FILE = path.join(ROOT, 'src', 'bookmarklets', 'stimulus', 'image-plan.js');
 const SAVE_FLIGHT_FILE = path.join(ROOT, 'src', 'bookmarklets', 'stimulus', 'save-flight.js');
 const STIMULUS_BUILD = path.join(ROOT, 'src', 'build', 'build.js');
-const KEY_BUILD = path.join(ROOT, 'src', 'bookmarklets', 'key', 'build.js');
 const STIMULUS_OUT = path.join(ROOT, 'src', 'bookmarklet.js');
-const KEY_OUT = path.join(ROOT, 'src', 'bookmarklets', 'key', 'bookmarklet.js');
 
 const core = require(CORE_FILE);
 const facade = require(FACADE_FILE);
@@ -47,7 +45,7 @@ const CORE_API_PATTERNS = [
   [/\bfunction\s+extractStimulusIntros\s*\(/, 'extractStimulusIntros']
 ];
 
-const GENERATED = new Set([STIMULUS_OUT, KEY_OUT, path.join(ROOT, 'src', 'bookmarklet.min.js')]);
+const GENERATED = new Set([STIMULUS_OUT, path.join(ROOT, 'src', 'bookmarklet.min.js')]);
 
 let passed = 0;
 
@@ -146,33 +144,24 @@ test('stimulus build inlines the current core and the focused stimulus modules',
   assert.ok(body.indexOf(flatten(fs.readFileSync(FACADE_FILE, 'utf8'))) === -1, 'stimulus artifact must not inline the facade');
 });
 
-test('key build inlines the current core', () => {
-  const body = artifactBody(KEY_OUT);
-  assert.ok(body.indexOf(flatten(fs.readFileSync(CORE_FILE, 'utf8'))) !== -1, 'key artifact must inline core.js');
+test('stimulus artifact is one line, syntax-valid, and carries one current core', () => {
+  const raw = fs.readFileSync(STIMULUS_OUT, 'utf8');
+  assert.ok(raw.endsWith('\n'), 'stimulus artifact must end with one newline');
+  const content = raw.slice(0, -1);
+  assert.ok(content.indexOf('\n') === -1, 'stimulus artifact must be one line');
+  assert.ok(content.startsWith('javascript:(function(){try{'), 'stimulus artifact must keep the wrapper');
+  const body = content.replace(/^javascript:/, '');
+  assert.doesNotThrow(() => new Function(body), 'stimulus artifact body must parse');
+  const versions = body.match(/PARSER_VERSION\s*=\s*"([^"]+)"/g) || [];
+  assert.strictEqual(versions.length, 1, 'stimulus artifact must carry exactly one parser version');
+  assert.strictEqual(versions[0], 'PARSER_VERSION = "' + core.version + '"', 'stimulus artifact must carry the current version');
+  assert.strictEqual((body.match(/\bconst OPTION\s*=/g) || []).length, 1, 'stimulus artifact must carry exactly one OPTION regex');
 });
 
-for (const [label, file] of [['stimulus', STIMULUS_OUT], ['key', KEY_OUT]]) {
-  test(label + ' artifact is one line, syntax-valid, and carries one current core', () => {
-    const raw = fs.readFileSync(file, 'utf8');
-    assert.ok(raw.endsWith('\n'), label + ' artifact must end with one newline');
-    const content = raw.slice(0, -1);
-    assert.ok(content.indexOf('\n') === -1, label + ' artifact must be one line');
-    assert.ok(content.startsWith('javascript:(function(){try{'), label + ' artifact must keep the wrapper');
-    const body = content.replace(/^javascript:/, '');
-    assert.doesNotThrow(() => new Function(body), label + ' artifact body must parse');
-    const versions = body.match(/PARSER_VERSION\s*=\s*"([^"]+)"/g) || [];
-    assert.strictEqual(versions.length, 1, label + ' artifact must carry exactly one parser version');
-    assert.strictEqual(versions[0], 'PARSER_VERSION = "' + core.version + '"', label + ' artifact must carry the current version');
-    assert.strictEqual((body.match(/\bconst OPTION\s*=/g) || []).length, 1, label + ' artifact must carry exactly one OPTION regex');
-  });
-}
-
-for (const [label, file] of [['stimulus', STIMULUS_OUT], ['key', KEY_OUT]]) {
-  test(label + ' artifact has no percent-escape', () => {
-    const body = artifactBody(file);
-    assert.ok(!/%[0-9A-Fa-f]{2}/.test(body), label + ' artifact must not contain a %HH escape');
-  });
-}
+test('stimulus artifact has no percent-escape', () => {
+  const body = artifactBody(STIMULUS_OUT);
+  assert.ok(!/%[0-9A-Fa-f]{2}/.test(body), 'stimulus artifact must not contain a %HH escape');
+});
 
 const PARITY_FIXTURES = [
   'bank-2021.txt',
@@ -185,8 +174,8 @@ const PARITY_FIXTURES = [
   .map(name => fs.readFileSync(path.join(ROOT, 'fixtures', 'inputs', name), 'utf8'))
   .concat([
     // A real option line after a trailing stem initial, and a trailing spaced
-    // initialism before a real option line, must parse identically in both
-    // generated artifacts and the canonical core.
+    // initialism before a real option line, must parse identically in the
+    // stimulus artifact and the canonical core.
     '1. Who is John F.\nA. Kennedy\nB. Adams (option A. wrong)\nC. Smith\nD. Doe',
     '1. Who is John F.\nA.\nKennedy\nB. Adams (option A. wrong)\nC. Smith\nD. Doe',
     '1. This happened in A. D. A. 70 B. 80 C. 90 D. 100',
@@ -200,44 +189,40 @@ const PARITY_FIXTURES = [
     '33. Q33?\nA. a\nB. b\nC. c\nD. d\n\nUse the dialogue below to answer questions 34 to 35.\nA: Hello\nB: World\n\nFirst unnumbered\nA. a\nB. b\nC. c\nD. d\n\nSecond unnumbered\nA. a\nB. b\nC. c\nD. [Option missing]\n\n36. Final?\nA. a\nB. b\nC. c\nD. d'
   ]);
 
-for (const [label, file] of [['stimulus', STIMULUS_OUT], ['key', KEY_OUT]]) {
-  test(label + ' artifact parses exactly like core.js', () => {
-    const sandbox = {
-      document: {
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        getElementById: () => null,
-        createElement: () => {
-          const node = { style: {}, classList: { add() {}, remove() {} }, appendChild() {}, before() {}, remove() {} };
-          return node;
-        }
-      },
-      location: { search: '', href: 'https://example.invalid/admin_questions.php' },
-      alert: () => {},
-      localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-      sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-      console
-    };
-    sandbox.window = sandbox;
-    vm.createContext(sandbox);
-    vm.runInContext(artifactBody(file).replace(/^javascript:/, ''), sandbox);
-    assert.ok(sandbox.OCRParser, label + ' artifact must expose the inlined core');
-    assert.strictEqual(sandbox.OCRParser.version, core.version);
-    for (const fixture of PARITY_FIXTURES) {
-      assert.strictEqual(
-        JSON.stringify(sandbox.OCRParser.parsePaste(fixture)),
-        JSON.stringify(core.parsePaste(fixture)),
-        label + ' artifact must parse every parity fixture exactly like core.js'
-      );
-    }
-  });
-}
+test('stimulus artifact parses exactly like core.js', () => {
+  const sandbox = {
+    document: {
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      createElement: () => {
+        const node = { style: {}, classList: { add() {}, remove() {} }, appendChild() {}, before() {}, remove() {} };
+        return node;
+      }
+    },
+    location: { search: '', href: 'https://example.invalid/admin_questions.php' },
+    alert: () => {},
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    console
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(artifactBody(STIMULUS_OUT), sandbox);
+  assert.ok(sandbox.OCRParser, 'stimulus artifact must expose the inlined core');
+  assert.strictEqual(sandbox.OCRParser.version, core.version);
+  for (const fixture of PARITY_FIXTURES) {
+    assert.strictEqual(
+      JSON.stringify(sandbox.OCRParser.parsePaste(fixture)),
+      JSON.stringify(core.parsePaste(fixture)),
+      'stimulus artifact must parse every parity fixture exactly like core.js'
+    );
+  }
+});
 
-for (const [label, script] of [['stimulus', STIMULUS_BUILD], ['key', KEY_BUILD]]) {
-  test(label + ' generated output matches its sources', () => {
-    const out = execFileSync(process.execPath, [script, '--check'], { cwd: ROOT, encoding: 'utf8' });
-    assert.ok(/matches its sources/.test(out), label + ' build --check must confirm current output');
-  });
-}
+test('stimulus generated output matches its sources', () => {
+  const out = execFileSync(process.execPath, [STIMULUS_BUILD, '--check'], { cwd: ROOT, encoding: 'utf8' });
+  assert.ok(/matches its sources/.test(out), 'stimulus build --check must confirm current output');
+});
 
 console.log('\nPASS: ' + passed + ' single-source checks');

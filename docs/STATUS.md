@@ -1,11 +1,18 @@
 # Current Status
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-28.
 
 ## Active cycle
 
 - Cycle: `parser-convergence-2026-11`; active map:
   [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md).
+- `scratch/parser-convergence-cycle` is at `ee3aafa`, publishing the [cycle
+  re-review 4 PASS](plan/reviews/parser-convergence-2026-11-cycle-re-review-4.md)
+  of `b4aa9c6` that closed `BLOCK-44` and `FIX-7`. The
+  [PC08 candidate](plan/parser-convergence/pc-08-key-comparator-retirement.md)
+  removes the temporary key comparator on its own scratch branch. The owner
+  chose the stimulus bookmarklet, which matches `ee3aafa` byte-for-byte. The
+  old build remains available in Git at that base. PC08 review is pending.
 - Settled scratch cycle line: `scratch/parser-convergence-cycle` (`PC01`,
   `PC02`, `PC03`, and `PC07` are `done` and review-settled; `PC07` fast-forward
   merged from `scratch/pc07-stimulus-first` over prior cycle tip `9afe4f8`, with
@@ -19,11 +26,9 @@ Last updated: 2026-11-27.
   Active) and `BLOCK-25` (idle same-page re-activation re-armed it) are
   **closed**, with no new `BLOCK`/`FIX` (`BLOCK-10`–`BLOCK-25` all closed).
   `NOTE-1` remains open as documentation and `NOTE-2` (stale workflow
-  summaries) is reconciled; `PC07` is reconciled to `done` and merged into
-  `scratch/parser-convergence-cycle`. Cycle-wide rigorous review on
-  `scratch/parser-convergence-cycle` is now the unblocked next step, while
-  desktop + owner Brave/Android acceptance and a separately reviewed key-only
-  retirement diff remain external/deferred gates.
+  summaries) is reconciled; `PC07` is `done` and merged into
+  `scratch/parser-convergence-cycle`. The separately reviewed key-only
+  retirement is tracked in PC08.
 - Cycle-wide review fix session (`BLOCK-26`–`BLOCK-37`, `FIX-5`, `FIX-6`,
   2026-11-27, target `ed2d071`, Gate 1 `go, approve D1 D2 D3 D4`,
   `Commit: deferred`): the cycle-wide rigorous review returned `FIX` with 12
@@ -273,11 +278,10 @@ Last updated: 2026-11-27.
   branches and is pushed to GitHub. This environment performs independent
   reviews of the exact pushed refs before any package joins the scratch cycle
   line.
-- Products stay separate: deployed manual helper, key/autosave bookmarklet, and
-  stimulus/image bookmarklet. All must consume one canonical parser source.
+- The deployed manual helper and stimulus bookmarklet share one canonical parser.
 - `main`, `owner-tool-integration`, `experiments`, and `experiments-alt` are
-  read-only until PC07 (plus any separate key-only retirement diff) and the
-  cycle-wide review settle and the owner separately authorizes integration.
+  read-only until PC08 and the cycle-wide review settle and the owner separately
+  authorizes integration.
 - Preserved evidence: `scratch/stimulus-followups` at `f3f5957`. Quarantined,
   non-evidence exploration: dirty `scratch/single-core-port` plus its external
   patch/archive. Neither is a cherry-pick source.

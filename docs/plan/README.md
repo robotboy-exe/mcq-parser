@@ -11,8 +11,8 @@ Last updated: 2026-11-28.
 - Active cycle: `parser-convergence-2026-11` (created 2026-11-24 after explicit
   owner approval to archive `math-editor-2026-11`, amended 2026-11-26 for
   Phase 7 `PC07` stimulus-first convergence onto one supported bookmarklet plus
-  the deployed manual helper; key-only retained only through comparator/rollback
-  checks until owner acceptance and a separate reviewed retirement diff).
+  the deployed manual helper). Phase 8 (`PC08`) is the owner's separate
+  cleanup of the temporary key-only comparator.
 - Frozen cycle base: `793cb8f`. Settled scratch integration tip through PC03:
   `9afe4f8` on `scratch/parser-convergence-cycle`. Each package is implemented on
   a short-lived `scratch/pcNN-*` branch and pushed for independent review.
@@ -25,7 +25,7 @@ Last updated: 2026-11-28.
   candidate cross-checked); and the key/main scratch merge at `793cb8f`.
   The pre-package `scratch/single-core-port` diff and its external backup are
   quarantined exploration, not package evidence or a cherry-pick source.
-- Current package: `PC01`, `PC02`, `PC03`, and `PC07` are `done` and merged on
+- Settled packages: `PC01`, `PC02`, `PC03`, and `PC07` are `done` and merged on
   `scratch/parser-convergence-cycle` (`PC07` fast-forward merged from
   `scratch/pc07-stimulus-first` over prior cycle base `9afe4f8`, with `src/`,
   `ocr_helper.js`, `deployed/`, `fixtures/`, and `tests/` byte-identical to
@@ -71,10 +71,15 @@ Last updated: 2026-11-28.
   5 (2026-11-28, `go, approve D1`) reproduced both failing-first, made the panel
   labels follow the adopted item, reconciled all 20 manifest rows and the token
   checks, and passed 86 runner / 212 unit, 25/25 held-POST browser checks and
-  `cbt-staging` 7/7, committed on `scratch/cycle-review-fixes`. Re-review of that
-  matrix is the unblocked next step. `src/bookmarklets/key/*` stays
-  retained as comparator and rollback reference until desktop + owner
-  Brave/Android acceptance and a separate reviewed retirement diff.
+  `cbt-staging` 7/7, committed on `scratch/cycle-review-fixes`.
+  [Cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md)
+  passed `b4aa9c6`, closing `BLOCK-44` and `FIX-7` with no new findings. The
+  review was published at `ee3aafa` on `scratch/parser-convergence-cycle`.
+- [PC08](parser-convergence/pc-08-key-comparator-retirement.md) is implemented
+  on `scratch/pc08-key-comparator-retirement` from `ee3aafa` at the owner's
+  direction. It removes the key comparator, keeps the chosen stimulus
+  bookmarklet byte-identical, and preserves the old build in Git at
+  `ee3aafa:src/bookmarklets/key/bookmarklet.js`. Independent review is pending.
 - Prior settled packages (`PC01`–`PC03`): `PC01` separated the deployed manual
   helper and key bookmarklet products (`done`, merged at `e6f34f8`); `PC02`
   removed the second parser source and moved stimulus helpers to
@@ -283,12 +288,11 @@ Last updated: 2026-11-28.
 
 ## Product direction
 
-- Keep three distinct products: the manually saved deployed helper, the
-  key/autosave bookmarklet, and the stimulus/image bookmarklet. Do not merge the
-  bookmarklets in this cycle.
-- All three consume the exact canonical `src/parser/core.js`; only generated
-  bookmarklet artifacts may inline it. Product UI, storage policy, and save
-  policy remain outside the core and may differ.
+- Keep two supported products: the deployed manual helper and the stimulus
+  bookmarklet. PC08 retires the temporary key-only build.
+- Both consume the exact canonical `src/parser/core.js`; only the generated
+  bookmarklet may inline it. Product UI, storage policy, and save policy remain
+  outside the core.
 - The new cycle does not reopen the review-settled RM01 structural-heading and
   instruction fixes. PC04/PC05 extend coverage only for separately reproduced
   marker-adjacent and anchored shared-stimulus tails.
@@ -430,7 +434,8 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | 4 | PC04 | [Marker-Adjacent Range Extraction](parser-convergence/pc-04-marker-range.md) | PC03 rigorous review settled | superseded by PC07 (Gate 1 approved 2026-11-26; `BLOCK-10` & `BLOCK-11` carried **open** into Phase 7) | preserved as history/evidence |
 | 5 | PC05 | [Inter-Question Stimulus Boundaries](parser-convergence/pc-05-stimulus-boundaries.md) | PC04 rigorous review settled | superseded by PC07 (anchored blocks, leading stimuli, gap recovery, & `[missing text]` implemented in Phase 7) | preserved as history/evidence |
 | 6 | PC06 | [Bookmarklet Policy and Scratch Release](parser-convergence/pc-06-bookmarklet-policy-release.md) | PC05 rigorous review settled | superseded by PC07 (key-only retirement deferred to separate reviewed diff after owner acceptance) | desktop + Brave/Android acceptance for `src/bookmarklet.js` |
-| 7 | PC07 | [Stimulus-First Convergence](parser-convergence/pc-07-stimulus-first.md) | PC01–PC03 settled & Gate 1 `go` | done — `BLOCK-10`–`BLOCK-25` closed; independent Phase 7 re-review 3 of `984b2f0` returned `PASS WITH ACCEPTED FINDINGS` (published `3647783`, no new `BLOCK`/`FIX`; `NOTE-1` open documentation, `NOTE-2` reconciled); fast-forward merged from `scratch/pc07-stimulus-first` into `scratch/parser-convergence-cycle` over `9afe4f8` (product/test/fixture tree matching `984b2f0`); the cycle-wide review returned `FIX` (`BLOCK-26`–`BLOCK-37`, `FIX-5`, `FIX-6`) and its fix session (2026-11-27) is uncommitted on the cloud review worktree pending re-review | desktop + owner Brave/Android acceptance and separate reviewed key-only retirement diff |
+| 7 | PC07 | [Stimulus-First Convergence](parser-convergence/pc-07-stimulus-first.md) | PC01–PC03 settled & Gate 1 `go` | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` passed with accepted findings (published `3647783`); merged into `scratch/parser-convergence-cycle` over `9afe4f8`; subsequent cycle re-reviews settled through `ee3aafa` | key-only retirement tracked separately in PC08 |
+| 8 | PC08 | [Key Comparator Retirement](parser-convergence/pc-08-key-comparator-retirement.md) | PC07 and cycle review settled at `ee3aafa`; owner selected the working stimulus bookmarklet and authorized the cleanup | done — implementation and acceptance checks pass on `scratch/pc08-key-comparator-retirement`; commit deferred | independent review of the exact candidate before scratch integration |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
@@ -489,9 +494,8 @@ verifies the detail path with the rest of Release A.
   scratch cycle line on a separate explicit owner request. Delete the phase
   branch only after the merge is verified and reachable.
 - `main`, `owner-tool-integration`, `experiments`, and `experiments-alt` remain
-  read-only until PC07 (plus any separate key-only retirement diff) and the
-  cycle-wide review settle. Any real-branch integration is a later
-  owner-authorized operation with its own preflight and rollback plan.
+  read-only until PC08 and the cycle-wide review settle. Real-branch
+  integration needs separate owner authorization, preflight, and rollback.
 - `scratch/stimulus-followups` (`f3f5957`) is preserved evidence. The dirty
   `scratch/single-core-port` worktree and its external patch/archive are
   quarantined pre-package exploration. Neither is merged or cherry-picked.
@@ -509,7 +513,8 @@ verifies the detail path with the rest of Release A.
 | phase 5 | PC05 anchored stimulus boundaries and missing classification | rigorous | superseded by PC07 |
 | phase 6 | PC06 bookmarklet policy and scratch release | rigorous | superseded by PC07; key-only retirement deferred to separate reviewed diff after owner acceptance |
 | phase 7 | PC07 stimulus-first convergence | rigorous | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` returned `PASS WITH ACCEPTED FINDINGS` (published `3647783`; `NOTE-1` open documentation, `NOTE-2` reconciled); fast-forward merged into `scratch/parser-convergence-cycle` |
-| cycle | settled phases on `scratch/parser-convergence-cycle` | rigorous cycle-wide | ready — PC01–PC03 and PC07 are `done`, settled, and merged on `scratch/parser-convergence-cycle`; cycle-wide rigorous review is now the unblocked next step (desktop + owner Brave/Android acceptance and separate reviewed key-only retirement diff remain external/deferred gates) |
+| cycle | PC01–PC03 and PC07 on `scratch/parser-convergence-cycle` | rigorous cycle-wide | done — [cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md) passed `b4aa9c6`, published and integrated at `ee3aafa` |
+| phase 8 | PC08 separate retirement diff from `ee3aafa` | rigorous | pending publication and independent review of the exact candidate |
 
 ## Current path to cycle close
 
@@ -523,34 +528,24 @@ verifies the detail path with the rest of Release A.
    (`ocr_helper.js` `?v=2.4.11` manual helper + `src/bookmarklet.js`
    stimulus-first bookmarklet over `src/parser/core.js` `2.5.8` and focused
    `image-plan.js`/`save-flight.js` modules), with `BLOCK-10`–`BLOCK-25`
-   closed; `src/bookmarklets/key/` remains retained as comparator/rollback
-   reference.
+    closed; the old key bookmarklet was retained as a comparator through review.
 3. **Phase 7 rigorous re-review & scratch merge** — `done`: re-review 3 of
    `984b2f0` (`docs/plan/reviews/parser-convergence-2026-11-phase-7-re-review-3.md`,
    published `3647783`) returned `PASS WITH ACCEPTED FINDINGS`, closing
    `BLOCK-24`/`BLOCK-25` (`NOTE-1` open documentation, `NOTE-2` reconciled), and
    `scratch/pc07-stimulus-first` was fast-forward merged into
    `scratch/parser-convergence-cycle`.
-4. **Cycle-wide rigorous review** — unblocked next step on
-   `scratch/parser-convergence-cycle` (covering settled phases 1–3 and 7).
-5. **Owner device checks & key-only retirement** — remaining external/deferred
-   gates: owner verifies the installed replacement bookmarklet on desktop and
-   Brave/Android, then a separate reviewed diff retires `src/bookmarklets/key/`.
-6. **Owner decision after cycle-wide review & external gates** — only after
-   every finding, rigorous cycle-wide review, and deferred gates settle, decide
-   whether and how to integrate the reviewed scratch cycle into real branches.
+4. **Cycle-wide rigorous review** — settled at `ee3aafa` on
+   `scratch/parser-convergence-cycle`; the supported asset tokens are now
+   `src/parser/core.js?v=2.5.11` and `ocr_helper.js?v=2.4.14`.
+5. **Key-only retirement** — PC08 implementation is complete. Publish its
+   separate candidate on owner authorization, review the exact ref, then
+   request authorization to integrate it into the scratch cycle line.
+6. **Owner decision at cycle close** — after the remaining review and gates
+   settle, decide whether and how to integrate into real branches.
 
-Current workflow stop: `PC07` is reconciled to `done` and fast-forward merged
-from `scratch/pc07-stimulus-first` into `scratch/parser-convergence-cycle` over
-`9afe4f8`, with `src/`, `ocr_helper.js`, `deployed/`, `fixtures/`, and `tests/`
-byte-identical to reviewed candidate `984b2f0` (Phase 7 re-review 3 published
-at `3647783`, `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-24` and `BLOCK-25`;
-all `BLOCK-10`–`BLOCK-25` closed, `NOTE-1` open documentation, and `NOTE-2`
-reconciled). The cycle-wide rigorous review on
-`scratch/parser-convergence-cycle` is now the unblocked next step; desktop +
-owner Brave/Android acceptance and a separately reviewed key-only retirement
-diff remain external/deferred gates. No real-branch integration, deploy, or live
-action is authorized.
+Current workflow stop: PC08 is uncommitted on `scratch/pc08-key-comparator-retirement`.
+`scratch/parser-convergence-cycle` remains at `ee3aafa` pending PC08 review.
 
 ## Archived `math-editor-2026-11` close path
 
@@ -729,7 +724,7 @@ summary and final counts live in [`history.md`](history.md).
 
 ## Cycle close
 
-After PC07 (and any follow-up key-only retirement delta) plus the rigorous
-cycle-wide review settle, use [`prompts/cycle-close.md`](prompts/cycle-close.md).
+After PC08 and the rigorous cycle-wide review settle, use
+[`prompts/cycle-close.md`](prompts/cycle-close.md).
 Cycle close executes no package, commits only with explicit authorization, and
 leaves the cycle active until the owner separately confirms archival.

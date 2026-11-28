@@ -1956,10 +1956,15 @@ supported runtime products over canonical `src/parser/core.js` (`2.5.8`):
 working stimulus features the owner relies on, without relaxing manual-helper
 isolation or server contracts.
 
-**Risk.** `src/bookmarklets/key/` (`bookmarklet.js` pinned to `2.5.8`) stays
-built and tested as a frozen comparator and rollback reference
-(`9afe4f8:src/bookmarklets/key/bookmarklet.js`) until the owner accepts the
-replacement on desktop and Brave/Android and a separate reviewed diff retires it.
+**Risk at PC07.** `src/bookmarklets/key/` (`bookmarklet.js` pinned to `2.5.8`)
+was retained as a built and tested comparator and rollback reference
+(`9afe4f8:src/bookmarklets/key/bookmarklet.js`). The plan called for owner
+desktop and Brave/Android acceptance before a separate reviewed retirement diff.
+
+**PC08 follow-up (2026-11-28).** The owner confirmed the convergence bookmarklet
+works, selected it, and requested retiring the key-only stopgap in a separate
+diff. The chosen bookmarklet must stay byte-identical to `ee3aafa`; the final
+key comparator is recoverable at `ee3aafa:src/bookmarklets/key/bookmarklet.js`.
 
 ## D-114 — A finished list cannot resave its last question, and native media belongs to its item
 

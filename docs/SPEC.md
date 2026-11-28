@@ -200,11 +200,11 @@ The production root helper uses:
 is written on form submit and, on the next page load, deleted while the queue
 advances (live-helper parity). The helper reads or writes no other key: not
 `ansKey`, not `cbtOwnerTool:v1`, and no Auto-Save key. The remaining state below
-is the legacy bookmarklet contract.
+is the stimulus bookmarklet contract.
 
 - `localStorage.ansKey`: the parsed key map.
-- `localStorage.ocrSubmitted`: the legacy marker described above. The dedicated
-  key product never reads it at startup and never writes it; it deletes it only
+- `localStorage.ocrSubmitted`: the legacy marker described above. The stimulus
+  bookmarklet never reads or sets it; it deletes it only
   immediately before and after its own in-place save, so an intercepted native
   submit cannot advance the deployed helper's queue twice. A marker that is
   already present when the bookmarklet is injected is not save evidence.

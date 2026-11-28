@@ -4,8 +4,8 @@ Approved: 2026-11-14; owner-amended 2026-11-15 (D-91), 2026-11-17
 (EL01, D-103, D-104), 2026-11-18 (D-105, D-106), and 2026-11-19
 (D-108), 2026-11-24 (one parser source, scratch-only cycle workflow), and
 2026-11-26 (PC07 two-surface convergence: deployed manual helper plus one
-supported stimulus-first bookmarklet; key-only retained only through
-comparator/rollback checks until a separate reviewed retirement diff). Supersedes
+supported stimulus-first bookmarklet) and 2026-11-28 (PC08 retirement of the
+temporary key-only comparator in a separate reviewed diff). Supersedes
 the `owner-tool-2026-11` product intent while preserving every review-settled
 shipped behavior below.
 
@@ -44,15 +44,15 @@ this file, stop and ask instead of silently changing the product direction.
      answer-key loading, dry run, autosave, batch history, Constant Text
      writing, or image-plan behavior;
   2. one supported stimulus-first bookmarklet (`src/bookmarklet.js`, built from
-     `src/parser/core.js` + `src/bookmarklets/stimulus/autosave.js` +
+      `src/parser/core.js` + `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js` +
      `src/ui/ui.js`) combining answer-key load/fill, dry run, autosave, image
      plan (RAM-cached upload + ready-image autosave within range + pause when
      uncovered/unranged), Constant Text routing/clearing, `[missing text]`
      blocking, and PC01 concurrency/storage/provenance hardening.
-- Retain `src/bookmarklets/key/` (`src/bookmarklets/key/bookmarklet.js`) only as
-  a frozen comparator during verification and as a rollback reference through
-  desktop + owner Brave/Android acceptance; retire it only in a separate,
-  owner-authorized, reviewed diff.
+- Retire the old key-only comparator in the separate
+  [PC08 diff](docs/plan/parser-convergence/pc-08-key-comparator-retirement.md).
+  The owner chose the working stimulus bookmarklet; the old comparator stays
+  available in Git at `ee3aafa:src/bookmarklets/key/bookmarklet.js` for rollback.
 - Product-specific behavior belongs in focused surface modules and entry points.
   Do not fork the parser to obtain product differences.
 - A generated bookmarklet may inline the canonical parser; generated copies are
@@ -96,13 +96,13 @@ this file, stop and ask instead of silently changing the product direction.
   keeps `The notation A ) stays in option A` as Option A and raises no
   duplicate-letter warning solely for the internal `A )`.
 - `src/parser/core.js` is the only parser implementation and the exact parser
-  used by all three products. No adapter, helper, entry point, or bookmarklet
+  used by both supported products. No adapter, helper, entry point, or bookmarklet
   source may carry a second implementation of its regexes or split logic.
 - Shared text-boundary correctness and parser metadata belong in the canonical
   core. What a product does with metadata (manual review, key fill, image pause,
   autosave, or display) belongs outside the core.
 - Parser changes require failing-first, manually transcribed evidence and parity
-  through the deployed helper and both real bookmarklet build paths.
+  through the deployed helper and the real stimulus bookmarklet.
 - P20-P23 are not accepted by preservation alone. The old stimulus worktree is
   evidence of problems and attempted solutions; each active package must
   revalidate its raw samples and address the prior review findings independently.
