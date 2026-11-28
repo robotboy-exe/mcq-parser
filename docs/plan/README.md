@@ -75,11 +75,15 @@ Last updated: 2026-11-28.
   [Cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md)
   passed `b4aa9c6`, closing `BLOCK-44` and `FIX-7` with no new findings. The
   review was published at `ee3aafa` on `scratch/parser-convergence-cycle`.
-- [PC08](parser-convergence/pc-08-key-comparator-retirement.md) is implemented
-  on `scratch/pc08-key-comparator-retirement` from `ee3aafa` at the owner's
-  direction. It removes the key comparator, keeps the chosen stimulus
+- [PC08](parser-convergence/pc-08-key-comparator-retirement.md) was pushed on
+  `scratch/pc08-key-comparator-retirement` (`4b2ad53` from `ee3aafa`) at the
+  owner's direction. It removes the key comparator, keeps the chosen stimulus
   bookmarklet byte-identical, and preserves the old build in Git at
-  `ee3aafa:src/bookmarklets/key/bookmarklet.js`. Independent review is pending.
+  `ee3aafa:src/bookmarklets/key/bookmarklet.js`. The [Phase 8 review](reviews/parser-convergence-2026-11-phase-8.md)
+  (`af585c7`) passed all executable and byte-preservation checks and raised
+  documentation blocker `BLOCK-45` (round 1) plus non-blocking `NOTE-10`. The
+  `BLOCK-45` fix and workflow-summary refresh are applied uncommitted (`Commit:
+  deferred`), pending independent Phase 8 re-review.
 - Prior settled packages (`PC01`–`PC03`): `PC01` separated the deployed manual
   helper and key bookmarklet products (`done`, merged at `e6f34f8`); `PC02`
   removed the second parser source and moved stimulus helpers to
@@ -435,7 +439,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | 5 | PC05 | [Inter-Question Stimulus Boundaries](parser-convergence/pc-05-stimulus-boundaries.md) | PC04 rigorous review settled | superseded by PC07 (anchored blocks, leading stimuli, gap recovery, & `[missing text]` implemented in Phase 7) | preserved as history/evidence |
 | 6 | PC06 | [Bookmarklet Policy and Scratch Release](parser-convergence/pc-06-bookmarklet-policy-release.md) | PC05 rigorous review settled | superseded by PC07 (key-only retirement deferred to separate reviewed diff after owner acceptance) | desktop + Brave/Android acceptance for `src/bookmarklet.js` |
 | 7 | PC07 | [Stimulus-First Convergence](parser-convergence/pc-07-stimulus-first.md) | PC01–PC03 settled & Gate 1 `go` | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` passed with accepted findings (published `3647783`); merged into `scratch/parser-convergence-cycle` over `9afe4f8`; subsequent cycle re-reviews settled through `ee3aafa` | key-only retirement tracked separately in PC08 |
-| 8 | PC08 | [Key Comparator Retirement](parser-convergence/pc-08-key-comparator-retirement.md) | PC07 and cycle review settled at `ee3aafa`; owner selected the working stimulus bookmarklet and authorized the cleanup | done — implementation and acceptance checks pass on `scratch/pc08-key-comparator-retirement`; commit deferred | independent review of the exact candidate before scratch integration |
+| 8 | PC08 | [Key Comparator Retirement](parser-convergence/pc-08-key-comparator-retirement.md) | PC07 and cycle review settled at `ee3aafa`; owner selected the working stimulus bookmarklet and authorized the cleanup | in progress — Phase 8 review (`af585c7`) passed executable checks and recorded `BLOCK-45` (docs); fix applied uncommitted (`Commit: deferred`) | independent Phase 8 re-review of `BLOCK-45` before scratch integration |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
@@ -514,7 +518,7 @@ verifies the detail path with the rest of Release A.
 | phase 6 | PC06 bookmarklet policy and scratch release | rigorous | superseded by PC07; key-only retirement deferred to separate reviewed diff after owner acceptance |
 | phase 7 | PC07 stimulus-first convergence | rigorous | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` returned `PASS WITH ACCEPTED FINDINGS` (published `3647783`; `NOTE-1` open documentation, `NOTE-2` reconciled); fast-forward merged into `scratch/parser-convergence-cycle` |
 | cycle | PC01–PC03 and PC07 on `scratch/parser-convergence-cycle` | rigorous cycle-wide | done — [cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md) passed `b4aa9c6`, published and integrated at `ee3aafa` |
-| phase 8 | PC08 separate retirement diff from `ee3aafa` | rigorous | pending publication and independent review of the exact candidate |
+| phase 8 | PC08 separate retirement diff from `ee3aafa` | rigorous | in progress — Phase 8 review (`af585c7`) raised `BLOCK-45` (`NOTE-10` non-blocking); fix applied uncommitted pending re-review |
 
 ## Current path to cycle close
 
@@ -538,14 +542,19 @@ verifies the detail path with the rest of Release A.
 4. **Cycle-wide rigorous review** — settled at `ee3aafa` on
    `scratch/parser-convergence-cycle`; the supported asset tokens are now
    `src/parser/core.js?v=2.5.11` and `ocr_helper.js?v=2.4.14`.
-5. **Key-only retirement** — PC08 implementation is complete. Publish its
-   separate candidate on owner authorization, review the exact ref, then
-   request authorization to integrate it into the scratch cycle line.
+5. **Key-only retirement** — PC08 candidate `4b2ad53` was pushed and reviewed in
+   `af585c7`, passing all executable/byte-preservation checks with documentation
+   blocker `BLOCK-45` (`NOTE-10` non-blocking). The `BLOCK-45` fix is applied
+   uncommitted on `scratch/pc08-key-comparator-retirement`; publish it on owner
+   authorization and run `@docs/plan/prompts/review-session.md re-review phase 8 BLOCK-45`
+   before integrating into the scratch cycle line.
 6. **Owner decision at cycle close** — after the remaining review and gates
    settle, decide whether and how to integrate into real branches.
 
-Current workflow stop: PC08 is uncommitted on `scratch/pc08-key-comparator-retirement`.
-`scratch/parser-convergence-cycle` remains at `ee3aafa` pending PC08 review.
+Current workflow stop: `BLOCK-45` fix is applied uncommitted (`Commit: deferred`)
+on `scratch/pc08-key-comparator-retirement` over `af585c7`.
+`scratch/parser-convergence-cycle` remains at `ee3aafa` pending Phase 8
+re-review.
 
 ## Archived `math-editor-2026-11` close path
 

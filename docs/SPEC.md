@@ -1,11 +1,14 @@
 # Parser Specification
 
 Evidence base: root `ocr_helper.js`, `src/parser/core.js`,
-`deployed/admin_questions.php`, `deployed/cbt.php`,
-`deployed/answer_details.php`, and the archived migration docs
-(`archive/migration-docs/`). This describes the current production path;
-`src/parser/core.js` is the shipped canonical parser (RM01), and only the legacy
-bookmarklet sections below stay historical.
+`src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js`,
+`src/ui/ui.js`, `src/bookmarklet.js`, `deployed/admin_questions.php`,
+`deployed/cbt.php`, `deployed/answer_details.php`, and the archived migration
+docs (`archive/migration-docs/`). This describes the two supported products over
+one canonical parser (`src/parser/core.js`): the deployed manual helper
+(`ocr_helper.js`) and the one supported stimulus-first bookmarklet
+(`src/bookmarklet.js`). The temporary key-only comparator is retired (Git
+rollback at `ee3aafa:src/bookmarklets/key/bookmarklet.js`).
 
 ## 1. Scope
 
@@ -25,16 +28,19 @@ The admin page also loads `src/underline-toolbar.js`, which adds one runtime
 Underline button for Constant Text, question text, and options A–D, and
 `src/question-preview.js`, which renders a read-only Constant Text/Question
 preview through `src/owner-tool/render.js`. The shared-text/context subsystem
-and the legacy bookmarklet are not loaded.
+is archived and not loaded, and the retired key-only comparator is no longer
+shipped.
 
 Root `ocr_helper.js` has no reference to `constant_text` and cannot populate it.
 A passage/cloze-shaped paste may still be interpreted as ordinary question text
-and options by the legacy fallback and carry advisory flags; it is never
-extracted or routed into Constant Text.
+and options by the ordinary-question fallback and carry advisory flags; it is
+never extracted or routed into Constant Text.
 
-The legacy bookmarklet, Auto-Save, and comprehension/cloze orchestration below
-are historical evidence from `src/parser/core.js`, `src/parser/parser.js`, and
-`src/ui/ui.js`; they are not part of the current production path.
+The Auto-Save, image-plan, answer-key, and comprehension/cloze sections below
+describe the supported stimulus bookmarklet (`src/bookmarklet.js`, built from
+`src/parser/core.js`, `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js`,
+and `src/ui/ui.js`); they are separate from the deployed manual helper
+(`ocr_helper.js`) and are not shipped on `admin_questions.php`.
 
 ### 1.1 Production root-helper option labels
 
@@ -614,9 +620,12 @@ All flags are advisory. They are rendered as `Check this one: ...` in
 `#ocr_save_flag` under the submit button (after `#ans_res`). They never block
 loading, queueing, or saving.
 
-The production root helper implements the first four rows below plus the
-duplicate-letter warning; it does not parse answer keys and therefore never
-emits numbering-gap or E/F rows. Those rows describe the legacy bookmarklet.
+The deployed manual helper (`ocr_helper.js`) implements the first four rows below
+plus the duplicate-letter warning; it does not parse answer keys and therefore
+never emits numbering-gap or E/F rows. Those rows — together with the stimulus
+bookmarklet's `[missing text]` and Constant Text checks — apply to the supported
+stimulus bookmarklet (`src/bookmarklet.js`), kept separate from the deployed
+helper.
 
 | Flag | Trigger |
 |---|---|
@@ -684,12 +693,14 @@ fail even though the bookmarklet and PHP agree.
 
 ## 7. Auto-Save (opt-in)
 
-Legacy bookmarklet only; not shipped in the current production path.
+Supported stimulus bookmarklet (`src/bookmarklet.js`) only; separate from and
+not shipped in the deployed manual helper (`ocr_helper.js`).
 
 Auto-Save is a separate, click-started loop over the existing queue. It never
 starts on page load, never auto-resumes after a reload, and does not change the
-manual path. The feature source of truth is `docs/Auto-Save-Spec.md`; this
-section records the contract as implemented.
+deployed manual helper path. The feature source of truth is
+`docs/Auto-Save-Spec.md` as converged under PC07; this section records the
+stimulus bookmarklet contract as implemented.
 
 ### 7.1 Storage
 

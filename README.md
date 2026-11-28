@@ -3,11 +3,15 @@
 Tools and pure parsing engines for importing OCR exam questions into the CBT
 admin "Add a New Question" interface.
 
-> **Architecture:** Root `ocr_helper.js` is the shipping OCR helper loaded by
-> `admin_questions.php`. The shared-text/context subsystem is archived under
-> `archive/owner-tool-2026-11/` and is not loaded. `src/parser/core.js` remains
-> the pure canonical parser and is retained for historical parser tests; the
-> legacy bookmarklet is evidence, not a production deliverable.
+> **Architecture:** Two supported products share the canonical pure parser in
+> `src/parser/core.js`: the deployed manual helper (`ocr_helper.js`, loaded by
+> `admin_questions.php`) and the one supported stimulus-first bookmarklet
+> (`src/bookmarklet.js`, built from `src/parser/core.js`,
+> `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js`, and
+> `src/ui/ui.js`). The shared-text/context subsystem is archived under
+> `archive/owner-tool-2026-11/` and is not loaded; the former key-only
+> comparator is retired (Git rollback at
+> `ee3aafa:src/bookmarklets/key/bookmarklet.js`).
 
 The parser core is kept strictly pure and free of DOM, storage, or network code
 so it can be tested without a browser and reused across browser and server
@@ -46,12 +50,15 @@ deployed/
   render.php             server exact-<u> renderer
   sql/                   Constant Text schema and rollback
 src/
-  parser/core.js         canonical pure parser (historical parser tests)
+  parser/core.js         canonical pure parser (shared by helper and bookmarklet)
+  bookmarklets/stimulus/ stimulus autosave, image-plan, and save-flight modules
+  ui/ui.js               stimulus bookmarklet UI and form fill
+  build/build.js         stimulus bookmarklet builder
   owner-tool/render.js   browser exact-<u> renderer used by cbt.php
   underline-toolbar.js   runtime Underline button for the admin form
   question-preview.js    read-only Constant Text/question preview
   question-preview.css   preview layout and multiline rendering
-  bookmarklet.js         legacy generated bookmarklet artifact
+  bookmarklet.js         only supported generated bookmarklet (stimulus-first)
 tools/
   extract-bank.js        deterministic bank slicer and verifier
   start-phone-staging.sh disposable phone-staging server
@@ -110,18 +117,21 @@ Full details: `docs/SPEC.md`. Rationale and risks: `docs/DECISIONS.md`.
 Current test counts and live-test state are in [`docs/STATUS.md`](docs/STATUS.md).
 Current work state, package gates, and branch strategy are in
 [`docs/plan/README.md`](docs/plan/README.md). The active cycle is
-`parser-convergence-2026-11`: three separate products share one canonical parser
-source, implementations run on the owner's VM on short-lived scratch branches,
-and this environment reviews exact pushed candidates. Real branches remain
-read-only until the final cycle review and a separate owner authorization.
-`PC01` is `in progress`: its 2026-11-25 re-review closed `BLOCK-1`, `BLOCK-3`,
-`BLOCK-4`, `FIX-1`, and `FIX-2`, while `BLOCK-2` stayed open after two review
-rounds and received an owner `fix` disposition the same day. That fix and the
-first-round `FIX-3` are applied: the key bookmarklet keeps one shared in-flight
-save record on the form, settles it exactly once, never lets a discarded list
-settle the current one, and blocks Save Question while that question's save is
-still outstanding. `BLOCK-2` and `FIX-3` remain open until independent
-re-review, so commit, scratch-cycle merge, and the next package stay blocked.
+`parser-convergence-2026-11`: two supported products — the deployed manual
+helper (`ocr_helper.js`) and the one supported stimulus-first bookmarklet
+(`src/bookmarklet.js`) — share one canonical parser source (`src/parser/core.js`),
+implementations run on the owner's VM on short-lived scratch branches, and this
+environment reviews exact pushed candidates. Real branches remain read-only
+until the final cycle review and a separate owner authorization.
+`PC01`–`PC03` and `PC07` (and the cycle-wide review through `ee3aafa`) are
+settled on `scratch/parser-convergence-cycle`.
+[PC08](docs/plan/parser-convergence/pc-08-key-comparator-retirement.md) retires
+the temporary key-only comparator on `scratch/pc08-key-comparator-retirement`
+(Git rollback preserved at `ee3aafa:src/bookmarklets/key/bookmarklet.js`); its
+[Phase 8 review](docs/plan/reviews/parser-convergence-2026-11-phase-8.md)
+cleared all executable/byte-preservation checks and raised documentation blocker
+`BLOCK-45`, so scratch-cycle integration stays on hold pending this fix and
+re-review.
 
 ### Archived math-editor release history
 

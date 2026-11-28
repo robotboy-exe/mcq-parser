@@ -10,9 +10,14 @@ Last updated: 2026-11-28.
   re-review 4 PASS](plan/reviews/parser-convergence-2026-11-cycle-re-review-4.md)
   of `b4aa9c6` that closed `BLOCK-44` and `FIX-7`. The
   [PC08 candidate](plan/parser-convergence/pc-08-key-comparator-retirement.md)
-  removes the temporary key comparator on its own scratch branch. The owner
-  chose the stimulus bookmarklet, which matches `ee3aafa` byte-for-byte. The
-  old build remains available in Git at that base. PC08 review is pending.
+  (`4b2ad53` on `scratch/pc08-key-comparator-retirement`) removes the temporary
+  key comparator while keeping the chosen stimulus bookmarklet byte-identical to
+  `ee3aafa` (Git rollback preserved at `ee3aafa:src/bookmarklets/key/bookmarklet.js`).
+  Its [Phase 8 review](plan/reviews/parser-convergence-2026-11-phase-8.md)
+  (`af585c7`) passed all executable and byte-preservation checks and raised
+  documentation blocker `BLOCK-45` (plus non-blocking `NOTE-10`). The
+  `BLOCK-45` fix and workflow summary refresh are applied uncommitted (`Commit:
+  deferred`), pending independent Phase 8 re-review.
 - Settled scratch cycle line: `scratch/parser-convergence-cycle` (`PC01`,
   `PC02`, `PC03`, and `PC07` are `done` and review-settled; `PC07` fast-forward
   merged from `scratch/pc07-stimulus-first` over prior cycle tip `9afe4f8`, with
