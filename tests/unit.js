@@ -3968,7 +3968,16 @@ testAsync('UI BLOCK-44: adopting the next item clears stale native media (built 
     ocrSavedLog: []
   });
   let nextId = 3020;
-  const reply = () => ({ redirected: true, text: 'Question saved successfully (Question ID: ' + (++nextId) + ')' });
+  // BLOCK-44 (round 2): the next Q2 request can be held so the visible item
+  // status is observable while that POST is in flight, as in the real replay.
+  let holdNext = false;
+  let releaseHeld = null;
+  const reply = () => {
+    const text = 'Question saved successfully (Question ID: ' + (++nextId) + ')';
+    if (!holdNext) return { redirected: true, text };
+    holdNext = false;
+    return new Promise(resolve => { releaseHeld = () => resolve({ redirected: true, text }); });
+  };
   const tabA = uiHarness.createUI({ built: true, storageMap: shared, reply });
   const tabB = uiHarness.createUI({ built: true, storageMap: shared, reply });
   tabB.form.elements.question_image.value = 'rr2-q1-only.png';
@@ -3985,9 +3994,19 @@ testAsync('UI BLOCK-44: adopting the next item clears stale native media (built 
   eq(tabB.form.elements.question_text.value, q2.question, 'tab B now shows Q2');
   eq(tabB.form.elements.question_image.value, '', 'the Q1 upload is not carried to Q2');
   eq(tabB.form.elements.answer_explanation.value, '', 'the Q1 explanation is not carried to Q2');
+  eq(tabB.doc.getElementById('ocr_status').innerHTML, 'Question 2 of 2 (book number 2)', 'the adopted heading names the pending question');
+  assert(/^Question 2: /.test(tabB.doc.getElementById('ans_msg').textContent), tabB.doc.getElementById('ans_msg').textContent);
 
+  holdNext = true;
   await tabB.submit();
   eq(tabB.posts.length, 1, 'the next action posts Q2 once');
+  eq(tabB.form.elements.question_text.value, q2.question, 'the pending Q2 stem stays on screen');
+  eq(tabB.doc.getElementById('ocr_status').innerHTML, 'Question 2 of 2 (book number 2)', 'the heading names Q2 while its request is held');
+  assert(/^Question 2: /.test(tabB.doc.getElementById('ans_msg').textContent), tabB.doc.getElementById('ans_msg').textContent);
+  assert(/Saving/.test(tabB.doc.getElementById('ans_res').textContent), tabB.doc.getElementById('ans_res').textContent);
+  eq(JSON.parse(shared.get('ocrSaving')).num, 2, 'the in-flight marker names Q2');
+  releaseHeld();
+  await tabB.flush();
   eq(tabB.posts[0].body.get('question_text'), q2.question, 'the Q2 payload posts');
   eq(tabB.posts[0].body.get('question_image'), '', 'the Q2 POST carries no stale upload');
   eq(tabB.posts[0].body.get('answer_explanation'), '', 'the Q2 POST carries no stale explanation');

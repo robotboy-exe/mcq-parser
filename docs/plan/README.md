@@ -64,8 +64,15 @@ Last updated: 2026-11-28.
   `go, approve D1 D2 D3`) reproduced all three failing-first, fixed only those
   contracts, rotated the tokens to `2.5.11` / `2.4.14`, and passed 86 runner /
   212 unit plus 33/33 real browser checks, committed on
-  `scratch/cycle-review-fixes`. Re-review of that matrix is the unblocked next
-  step. `src/bookmarklets/key/*` stays
+  `scratch/cycle-review-fixes`. Cycle re-review 3 of `dd3c39a` closed `BLOCK-42`
+  and `BLOCK-43`, kept `BLOCK-44` open (the stale tab's heading and answer line
+  still named Q1 while Q2 was displayed and posting) and raised `FIX-7` (the
+  deployment manifest still recorded the previous bytes and tokens); fix session
+  5 (2026-11-28, `go, approve D1`) reproduced both failing-first, made the panel
+  labels follow the adopted item, reconciled all 20 manifest rows and the token
+  checks, and passed 86 runner / 212 unit, 25/25 held-POST browser checks and
+  `cbt-staging` 7/7, committed on `scratch/cycle-review-fixes`. Re-review of that
+  matrix is the unblocked next step. `src/bookmarklets/key/*` stays
   retained as comparator and rollback reference until desktop + owner
   Brave/Android acceptance and a separate reviewed retirement diff.
 - Prior settled packages (`PC01`–`PC03`): `PC01` separated the deployed manual

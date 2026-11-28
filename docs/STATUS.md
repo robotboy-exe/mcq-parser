@@ -64,6 +64,25 @@ Last updated: 2026-11-27.
   `BLOCK-41`) with exactly six rows and zero page errors. Re-review of the frozen
   matrix is required before any merge; the fix is committed and pushed on
   `scratch/cycle-review-fixes` only.
+- Cycle re-review 3 fix session (`BLOCK-44` round 2, `FIX-7`, 2026-11-28, target
+  `dd3c39a`, Gate 1 `go, approve D1`): both reproduced failing-first — the
+  generated-artifact test read `Question 1 of 2 (book number 1)` while Q2 was
+  displayed (211/1), and the real two-tab replay failed the same two label checks
+  (23/25). `src/ui/ui.js` (`1,372 L / 58,294 B`, `41907dc2…`) now refreshes
+  `#ocr_status` and `#ans_msg` when `adoptStoredProgress` adopts the next shared
+  item; the rebuilt stimulus artifact is `1 L / 181,588 B` (`b1ac149c…`) and the
+  comparator artifact is unchanged. `docs/DEPLOYMENT.md` now records the
+  candidate bytes and tokens (`ce42ee62…`, `e5ba62b4…`, `2451 / 92511`
+  `97cf35f5…`, `?v=2.5.11` / `?v=2.4.14`), with stale-token ranges moved to
+  helper `?v=2.4.5`–`?v=2.4.13` and core `?v=2.5.0`–`?v=2.5.10`. Baseline: 86
+  runner, 212 unit, 46 helper, 46 comparator, 15 single-source, 10 underline, 7
+  preview, 26 math-tool, 69 JS + 33 PHP marker, 8 store, 14 ordering
+  (0 fail), 7/7 lint, 7 bank hashes, `cbt-staging` 7/7. Real Chromium staging on
+  the fixed tree passed 25/25 checks, including the held Q2 POST whose labels,
+  stem and marker all name Q2 while the Q1 media and explanation stay out of the
+  payload; all 20 manifest rows and the served include order match. Re-review of
+  the frozen matrix is required before any merge; committed and pushed on
+  `scratch/cycle-review-fixes` only.
 - Cycle re-review 2 fix session (`BLOCK-42`–`BLOCK-44`, 2026-11-28, target
   `7f9c4a5`, Gate 1 `go, approve D1 D2 D3`): all three reproduced failing-first
   (runner 85/1, unit 209/3, helper and key vector failures on the unfixed tree).

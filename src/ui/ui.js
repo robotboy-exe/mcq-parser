@@ -288,6 +288,10 @@ function runOCRBookmarklet() {
           // settled question is never posted again at the new index.
           if (queue.items[queue.i]) fillForm(queue.items[queue.i]);
           clearConfirm();
+          // BLOCK-44: the panel labels belong to the item this tab now shows, so
+          // the heading and answer line follow the same adoption as the form.
+          renderOCR();
+          tick();
           advancedNow = true;
         }
       }

@@ -47,8 +47,14 @@ opened `BLOCK-42`–`BLOCK-44`; its fix session (2026-11-28,
 contracts in `src/parser/core.js` (`2.5.11`), `src/ui/ui.js`, and
 `src/bookmarklets/stimulus/save-flight.js`, rotated the helper to `2.4.14`, and
 passed 86 runner / 212 unit plus 33/33 real browser checks on
-`scratch/cycle-review-fixes`. Re-review of that matrix is the unblocked next
-step, while
+`scratch/cycle-review-fixes`. Cycle re-review 3 of `dd3c39a` closed `BLOCK-42`
+and `BLOCK-43`, kept `BLOCK-44` open on the visible item status and raised
+`FIX-7` on the stale deployment manifest; fix session 5 (2026-11-28,
+`go, approve D1`) reproduced both failing-first, made `adoptStoredProgress`
+refresh the heading and answer line, corrected all 20 manifest rows and the
+token checks to `2.5.11` / `2.4.14`, and passed 86 runner / 212 unit plus 25/25
+held-POST browser checks on `scratch/cycle-review-fixes`. Re-review of that
+matrix is the unblocked next step, while
 `src/bookmarklets/key/*` stays retained as comparator and rollback reference
 until desktop + owner Brave/Android acceptance and a separate reviewed key-only
 retirement diff. No real-branch integration, deploy, or live action is

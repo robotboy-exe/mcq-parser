@@ -688,4 +688,114 @@ via `playwright-core` 1.65.1. **33/33 checks pass.**
 matrix and the failing-first record must be verified before any merge into
 `scratch/parser-convergence-cycle`.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review 2 fixes (BLOCK-42, BLOCK-43, BLOCK-44) on scratch/cycle-review-fixes
+## Fix session 5 — cycle re-review 3 (`BLOCK-44`, `FIX-7`)
+
+2026-11-28 · target `dd3c39a` on `scratch/cycle-review-fixes` (local HEAD is
+`d5beaaa` = that target + the published re-review 3 record; the product/test tree
+is byte-identical to `dd3c39a`) · Gate 1 `go, approve D1` · **Commit:** deferred
+at handoff, then committed and pushed on the owner's explicit request on the
+same package branch.
+
+### Failing-first reproduction
+
+- `BLOCK-44` (round 2, remaining criterion): the generated-artifact test
+  (`tests/unit.js`, `built: true`, two tabs on one storage map) failed
+  `the adopted heading names the pending question` with
+  `actual='Question 1 of 2 (book number 1)'`,
+  `expected='Question 2 of 2 (book number 2)'` — **211 PASS / 1 FAIL**.
+- Same defect on the real page: the two-tab Chromium replay failed
+  `adopted status names Q2` and `held status names Q2`, both reading
+  `Question 1 of 2 (book number 1)` while the Q2 stem was displayed and its POST
+  was held — **23/25 checks**, the two failures being exactly the frozen label
+  check.
+- `FIX-7`: the manifest parity script reported **3 stale rows of 20** (admin,
+  root helper, core) and the token scan found `?v=2.5.10` / `?v=2.4.13` in four
+  current-facing places.
+
+### Closure mapping
+
+- `BLOCK-44`: `src/ui/ui.js` `adoptStoredProgress` adopts the shared pointer,
+  sets `last` and fills the form; it now also calls `renderOCR()` and `tick()`,
+  so `#ocr_status` and `#ans_msg` name the item the tab is showing at the same
+  moment the form does. The zero-POST stale refusal, the media/explanation
+  clearing, the row/log outcomes and the two-item `BLOCK-39` control are
+  unchanged; no message text, storage shape or server contract changed.
+- `FIX-7`: `docs/DEPLOYMENT.md` now records the candidate bytes and the current
+  tokens for `deployed/admin_questions.php` (`ce42ee62…`), `ocr_helper.js`
+  (`e5ba62b4…`, requires `2.5.11`) and `src/parser/core.js`
+  (`2451 / 92511`, `97cf35f5…`, version `2.5.11`), with `?v=2.5.11` /
+  `?v=2.4.14` in the manifest notes, upload/cache step, Tokens smoke row
+  (stale ranges moved to helper `?v=2.4.5`–`?v=2.4.13` and core
+  `?v=2.4.0`/`?v=2.5.0`–`?v=2.5.10`) and the stop conditions. The amendment date
+  says 2026-11-28. No application file was changed to match the old table.
+
+### Per-file additions/deletions from `dd3c39a`
+
+| File | +/- | Final L / B / SHA-256 | Responsibility | Deployed | Direct production-path test |
+| --- | --- | --- | --- | --- | --- |
+| `src/ui/ui.js` | +4/−0 | 1,372 / 58,294 / `41907dc2…` | panel labels follow the adopted item | via `src/bookmarklet.js` | unit 212 (`built: true`), real two-tab held-POST replay |
+| `tests/unit.js` | +20/−1 | 4,030 / 183,950 / `934f65cd…` | `BLOCK-44` heading/answer-line and held-request assertions | no | unit 212 |
+| `docs/DEPLOYMENT.md` | +9/−8 | 300 / 26,186 / `77f50e05…` | release manifest and token checks | documentation only | 20-row parity script, served include order |
+| `src/bookmarklet.js` | +1/−1 | 1 L / 181,588 B / `b1ac149c…` | rebuilt stimulus artifact | distributed | real two-tab replay |
+
+Cumulative from the cycle base `793cb8f`: `core.js` +783/−65, `ui.js`
+**435/494**, `ocr_helper.js` 22/318, `admin_questions.php` 2/2 — all live-origin
+caps hold (100 additions). From the PC07 base `9afe4f8`: core 661/65, ui 435/494,
+helper 6/2. No new module, no token rotation this round (core and helper are
+untouched), and the comparator artifact is unchanged (`669607bf…`).
+
+### Baseline after the fixes
+
+- Node v24.22.1: runner **86**, unit **212**, helper **46**, key comparator **46**,
+  single-source **15**, underline **10**, preview **7**, math-tool **26**,
+  render-markup **69**; `extract-bank --check` OK (7 hashes).
+- PHP 8.3.14 static: render **33**, store **8**, ordering **14/0 FAIL**, `php -l`
+  7/7; `cbt-staging` **7/7** on the disposable route.
+- Builders `--check` current (181,587-byte stimulus body, 97,963-byte key body),
+  one LF line each, stripped bodies pass `node --check`, no CR and no `%HH`,
+  `git diff --check` clean.
+
+### Real staging and browser evidence
+
+Disposable PHP/SQLite staging on `127.0.0.1:18161`, real login, the real admin
+page, both rebuilt artifacts injected, Chromium 157.0.8103.38 via
+`playwright-core` 1.65.1, two tabs in one context sharing `localStorage`.
+**25/25 checks pass** on the fixed tree:
+
+- Both tabs load `RR3B-Media` (keyed 1.A / 2.C) and show Q1/A with
+  `Question 1 of 2 (book number 1)`.
+- Tab B chooses the 73-byte Q1 PNG and `Only Q1 uses this explanation.`
+- Tab A's native Save posts Q1 once, shows `Saved as question #3004.` and moves
+  the shared pointer to 1.
+- Tab B's stale Save sends **0 POSTs**, reports `moved on`, shows the Q2 stem and
+  keyed C, clears both native transient fields, and now reports
+  `Question 2 of 2 (book number 2)` plus `Question 2: ticked Option C from the
+  answer key…`.
+- Tab B's next Save is held before PHP: while `#ans_res` reads `Saving...` and
+  `ocrSaving.num` is 2, `#ocr_status` still names Q2, the stem is Q2's, and the
+  held multipart carries neither the Q1 PNG nor the Q1 explanation. Released, it
+  saves `Saved as question #3006.` and the log is `[1, 2]`; settlement then reads
+  `All 2 questions done.`
+- Read-only SQLite: `#3004`/`#3005` Q1/A with `NULL` media and explanation,
+  `#3006` Q2/C with `question_image_path` and `answer_explanation` `NULL`.
+
+`FIX-7` evidence: all **20** manifest rows now match independent LF count, byte
+count and SHA-256; the logged-in staging page serves
+`src/parser/core.js?v=2.5.11` before `ocr_helper.js?v=2.4.14` exactly once, the
+served core/helper/preview/underline bytes equal their Git blobs, and the page
+contains no `?v=2.5.10` or `?v=2.4.13`.
+
+Not verified here: desktop bookmark installation, owner Brave/Android
+acceptance, simultaneous arbitration in separate processes, the deferred
+key-only retirement gate, and any actual deployment (separately authorized).
+
+### Owner decisions
+
+- `D1` (approved): append the generated-artifact heading/answer-line and
+  held-request assertions to the existing `BLOCK-44` unit test.
+
+**Re-review required:** `BLOCK-44` is a fixed `BLOCK` and `FIX-7` a corrected
+release-evidence defect, so the frozen matrix must be re-verified before any
+merge into `scratch/parser-convergence-cycle`.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review 3 fixes (BLOCK-44, FIX-7) on scratch/cycle-review-fixes

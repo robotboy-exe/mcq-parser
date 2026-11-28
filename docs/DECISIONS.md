@@ -1985,3 +1985,10 @@ not attach to another.
 
 **Risk.** A session that mixes a finished list with newly typed content needs
 `Reset Queue` or a new paste first; the refusal says so.
+
+**Review fix (2026-11-28, cycle re-review 3 `BLOCK-44`).** The rule above is
+about the displayed item, so the panel labels are part of it: when a tab adopts
+the next shared item, its `#ocr_status` heading and `#ans_msg` answer line name
+that item at the same moment the form does, instead of staying on the question
+the tab had been showing. `save-flight` transport, storage and refusal text are
+unchanged.
