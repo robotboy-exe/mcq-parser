@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.10
+// Version: 2.5.11
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.10";
+const PARSER_VERSION = "2.5.11";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -590,6 +590,22 @@ function optionCandidateFrom(matches, startIndex) {
   return picked;
 }
 
+function bracketedMention(raw, token) {
+  // BLOCK-42: a label inside same-line parentheses is an option-body mention
+  // (`(see D. note)`), so it neither hides the real physical line for that
+  // letter nor re-orders the set (DECISIONS.md D-111).
+  const text = String(raw == null ? '' : raw);
+  const lineStart = text.lastIndexOf('\n', token.start - 1) + 1;
+  let depth = 0;
+  for (let i = lineStart; i < token.start; i++) {
+    if (text.charAt(i) === '(') depth++;
+    else if (text.charAt(i) === ')' && depth > 0) depth--;
+  }
+  if (!depth) return false;
+  const lineEnd = text.indexOf('\n', token.end);
+  return text.slice(token.end, lineEnd === -1 ? text.length : lineEnd).indexOf(')') !== -1;
+}
+
 function preferPhysicalOptionLines(raw, picked, matches) {
   // BLOCK-36: inside a wrapped set (a bare `A.` label on its own line) a letter
   // mentioned in the option body (`(see D. note)`) is not the real boundary when
@@ -606,8 +622,11 @@ function preferPhysicalOptionLines(raw, picked, matches) {
     // selected boundary is that option set's real boundary, so a later
     // line-start repeat of the letter stays in the option's text. A mention
     // that sits before its predecessor (BLOCK-36) is unaffected.
-    if (prev && chosen[i].start > prev.end
-      && !/[\r\n]/.test(String(raw).slice(prev.end, chosen[i].start))) continue;
+    const sameLineAfterPrev = Boolean(prev && chosen[i].start > prev.end
+      && !/[\r\n]/.test(String(raw).slice(prev.end, chosen[i].start)));
+    // BLOCK-42: a bracketed same-line mention is text even there, so the real
+    // physical option line for that letter wins instead.
+    if (sameLineAfterPrev && !bracketedMention(raw, chosen[i])) continue;
     const replacement = matches.find(m => m.letter === chosen[i].letter
       && isOptionLineStart(raw, m)
       && (!prev || m.start > prev.start)

@@ -1139,6 +1139,19 @@ test('key comparator Load keeps the inline D boundary ahead of a wrapped repeat 
   assert.deepStrictEqual(queue.items[0].flags, [], 'no duplicate-letter advisory');
 });
 
+test('key comparator Load keeps a bracketed option mention as text (BLOCK-42)', () => {
+  const result = keyBookmarklet();
+  loadPaste(result, fs.readFileSync(path.join(__dirname, '../fixtures/inputs/wrapped-option-c-mention.txt'), 'utf8'));
+  const queue = JSON.parse(result.storage.get('ocrQueue'));
+  assert.strictEqual(queue.items.length, 1);
+  assert.strictEqual(result.field('question_text').value, 'What was agreed in A. D.');
+  assert.strictEqual(result.field('option_a').value, 'Ninety');
+  assert.strictEqual(result.field('option_b').value, 'Eighty');
+  assert.strictEqual(result.field('option_c').value, 'Seventy (see D. note)');
+  assert.strictEqual(result.field('option_d').value, 'Sixty');
+  assert.deepStrictEqual(queue.items[0].flags, [], 'no duplicate-letter advisory');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

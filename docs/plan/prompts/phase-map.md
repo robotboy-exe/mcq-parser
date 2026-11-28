@@ -41,6 +41,12 @@ open in round 2, and opened `BLOCK-38`–`BLOCK-41`; its fix session (2026-11-28
 contracts in `src/parser/core.js` (`2.5.10`), `src/ui/ui.js`, and
 `src/bookmarklets/stimulus/save-flight.js`, rotated the helper to `2.4.13`, and
 passed 85 runner / 209 unit plus six real browser checks on
+`scratch/cycle-review-fixes`. Cycle re-review 2 of `7f9c4a5` closed those six and
+opened `BLOCK-42`–`BLOCK-44`; its fix session (2026-11-28,
+`go, approve D1 D2 D3`) reproduced all three failing-first, fixed only those
+contracts in `src/parser/core.js` (`2.5.11`), `src/ui/ui.js`, and
+`src/bookmarklets/stimulus/save-flight.js`, rotated the helper to `2.4.14`, and
+passed 86 runner / 212 unit plus 33/33 real browser checks on
 `scratch/cycle-review-fixes`. Re-review of that matrix is the unblocked next
 step, while
 `src/bookmarklets/key/*` stays retained as comparator and rollback reference

@@ -565,4 +565,127 @@ artifacts are excluded from line accounting and reported separately above.
   cycle-wide review must verify this frozen matrix and the failing-first record
   before any merge into `scratch/parser-convergence-cycle`.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review 1 fixes (BLOCK-27, BLOCK-29, BLOCK-38 to BLOCK-41) on scratch/cycle-review-fixes
+## Fix session 4 — cycle re-review 2 (`BLOCK-42`, `BLOCK-43`, `BLOCK-44`)
+
+2026-11-28 · reviewed target `7f9c4a5` on `scratch/cycle-review-fixes` (the local
+checkout is `ac5f525` = `7f9c4a5` + the published re-review 2 record) · Gate 1
+`go, approve D1 D2 D3` · **Commit:** deferred at handoff, then committed and
+pushed on the owner's explicit request on the same package branch.
+
+### Failing-first reproduction
+
+Every finding reproduced on the unfixed tree before any product edit:
+
+- `BLOCK-42`: direct core probe of the literal Q19 paste returned
+  `c: 'Seventy (see'`, `d: 'note) D. Sixty'`, `flags: []`; the new
+  `wrapped-option-c-mention` fixture failed in the runner (**85 PASS / 1 FAIL**),
+  in the manual-helper vector and in the key-comparator vector.
+- `BLOCK-43`: the new built-artifact unit regression failed while the saved
+  single item stayed in the form (`posts.length` grew on the repeat press).
+- `BLOCK-44`: the new two-tab built-artifact regression failed with
+  `actual='rr2-q1-only.png'` — the Q1 upload survived adoption to Q2.
+
+### Closure mapping
+
+- `BLOCK-42`: `src/parser/core.js` `preferPhysicalOptionLines` keeps the
+  `BLOCK-40` same-line inline boundary, but a new `bracketedMention` test puts a
+  label inside same-line parentheses back in the option text, so the real
+  physical `D.` line wins. `BLOCK-36` (mention before its predecessor), the
+  no-mention, mention-after-D, out-of-order `A/D/B/C` and `BLOCK-40`
+  `D)`/`D )` controls all still pass.
+- `BLOCK-43`: `src/ui/ui.js` `showOCR` clears the item fields when a loaded list
+  has no current item, and a click-time refusal on the Save control states
+  `Every question in this list is done. Load a new paste or Reset Queue to add
+  another.` before native validation can swallow the click;
+  `save-flight.js` re-checks the exhausted queue at transport time so no request
+  is made. The retained form is never posted as a fresh manual question, and a
+  list-free page or Reset Queue keeps hand entry working.
+- `BLOCK-44`: `src/ui/ui.js` `fillForm` compares the displayed item's printed
+  number and stem and, on a change, clears `question_image`, `answer_video` and
+  `answer_explanation` through the shared save-flight clear, so a stale tab's
+  native upload and explanation never reach the adopted item. In-RAM image-plan
+  rows are untouched, and the current item's own upload still posts.
+
+### Per-file additions/deletions from `7f9c4a5`
+
+| File | +/- | Final L / B / SHA-256 | Responsibility | Deployed | Direct production-path test |
+| --- | --- | --- | --- | --- | --- |
+| `src/parser/core.js` | +23/−4 | 2,451 / 92,511 / `97cf35f5…` | wrapped-set mention boundary, version `2.5.11` | site `src/` | runner 86, helper 46, key 46, both real Loads |
+| `src/ui/ui.js` | +46/−1 | 1,368 / 58,092 / `81fcbc45…` | item-change transient clear, finished-list reset/refusal | via `src/bookmarklet.js` | unit 212 (`built: true`), real single-item and two-tab runs |
+| `src/bookmarklets/stimulus/save-flight.js` | +8/−0 | 424 / 19,200 / `0c9b172d…` | exhausted-queue transport refusal | via `src/bookmarklet.js` | unit (`built: true`), real Save replay |
+| `ocr_helper.js` | +1/−1 | 131 / 5,221 / `e5ba62b4…` | pin `2.5.11` only | site root | helper 46, real manual Load |
+| `src/bookmarklets/key/entry.js` | +1/−1 | 613 / 25,500 / `483fffc9…` | pin `2.5.11` only | key comparator build | key 46, real comparator Load |
+| `deployed/admin_questions.php` | +2/−2 | 1,057 / 62,879 / `ce42ee62…` | tokens only (`core.js?v=2.5.11`, `ocr_helper.js?v=2.4.14`) | site root | `php -l`, served-token check |
+| `tests/unit.js` | +156/−0 | — | `BLOCK-42` core/full-paste, `BLOCK-43`, `BLOCK-44` regressions | no | unit 212 |
+| `tests/ocr-helper.js` | +16/−0 | — | `BLOCK-42` manual vector | no | helper 46 |
+| `tests/key-bookmarklet.js` | +13/−0 | — | `BLOCK-42` comparator vector | no | key 46 |
+| `fixtures/{inputs,expected}/wrapped-option-c-mention.*` | new | — | `BLOCK-42` frozen evidence | no | runner 86 |
+| `src/bookmarklet.js` | +1/−1 | 1 L / 181,567 B / `a70238f6…` | rebuilt stimulus artifact | distributed | real browser runs |
+| `src/bookmarklets/key/bookmarklet.js` | +1/−1 | 1 L / 97,964 B / `669607bf…` | rebuilt comparator artifact | distributed | key 46, real Load |
+
+Cumulative from cycle base `793cb8f`: `core.js` +783/−65, `ui.js` +431/−494,
+`save-flight.js` 424/0 (new module), `key/entry.js` 613/0 (new module).
+Live-origin caps hold: `ocr_helper.js` **22/318** and `admin_questions.php`
+**2/2** additions against their dated live snapshots (cap 100). Generated
+artifacts are excluded from line accounting and listed separately above.
+
+### Baseline after the fixes
+
+- Node v24.22.1: `runner.js` **86 PASS** (0 fail/0 pending, new fixture
+  included), `unit.js` **212 PASS**, `ocr-helper.js` 46, `key-bookmarklet.js` 46,
+  `single-source.js` 15, `underline-toolbar.js` 10, `question-preview.js` 7,
+  `math-tool.js` 26, `render-markup.js` 69; `extract-bank.js --check` OK (7 hashes).
+- Builders: both `--check` runs current, `wc -l` 1 each, stripped-body
+  `node --check` passes, no CR and no `%HH` escapes, `git diff --check` clean.
+- PHP 8.3.14 static (provisioned in this cloud VM): `php -l deployed/*.php` 7/7,
+  `php-render.php` 33, `admin-question-store.php` 8, `cbt-question-order.php` 14,
+  `cbt-staging.php` 7/7 against the real disposable route.
+
+### Real staging and browser evidence
+
+Disposable `php -S`/SQLite phone staging on `127.0.0.1:18139`, real login, the
+real deployed admin page, both rebuilt artifacts injected, Chromium **157.0.8103.38**
+via `playwright-core` 1.65.1. **33/33 checks pass.**
+
+- `BLOCK-42`: the served page reports core `2.5.11`; manual Load and the
+  stimulus and comparator artifacts all show `What was agreed in A. D.`,
+  `Ninety` / `Eighty` / `Seventy (see D. note)` / `Sixty`, no advisory, and
+  `Question 1 of 3 (book number 19)`. The review's Q19 block includes no
+  leading head, so the `[20,21]` range is proven through the real helper module
+  (`helper.parseAll` → items 20/21 carry `stimuli[0].nums = [20, 21]`) and the
+  fixture, not by a browser control. Every native Load strips the printed `19.`
+  from `question_text`, exactly as the review noted for the prior round.
+- `BLOCK-43` (2089): one native Save → 1 POST, row `#114`, `i=1`, form cleared;
+  **Go to** book 1 refilled the saved item; Save sent **0 POSTs** (`Saved as
+  question #114.`, one log entry, form cleared); pressing Save again sent
+  **0 POSTs**, showed `Every question in this list is done…`, and left Save
+  enabled with no page error.
+- `BLOCK-44` (2088): tab A saved Q1 (`#115`, option A, active, no media); tab B
+  still visibly showed Q1 with `rr2-q1-only.png` and
+  `Only Q1 uses this explanation.` selected. Tab B's stale Save sent
+  **0 POSTs**, showed the `moved on` refusal, filled Q2, left the file input
+  with **0** files and the explanation empty; its next Save posted Q2 once
+  (`#116`, option C, active) with `question_image_path` **NULL** and
+  `answer_explanation` **NULL**.
+- Current-item manual upload control (2087): the same tab's own 73-byte PNG and
+  explanation posted together (`#117`, option B, active,
+  `uploads/question-images/….png`, SHA-256 `97a3a410…`), and both fields cleared
+  after the save.
+- Not verified here: desktop bookmark installation, owner Brave/Android
+  acceptance, simultaneous arbitration in separate processes, and the deferred
+  key-only retirement gate.
+
+### Owner decisions
+
+- `D1` (approved): one new fixture pair plus appended regressions in the unit,
+  helper and comparator suites.
+- `D2` (approved): version rotation to `2.5.11` / `2.4.14` and both artifact
+  rebuilds.
+- `D3` (approved): Save refuses while a loaded list is finished; a fresh paste or
+  Reset Queue restores hand entry.
+
+**Re-review required:** all three findings are fixed `BLOCK`s, so the frozen
+matrix and the failing-first record must be verified before any merge into
+`scratch/parser-convergence-cycle`.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review the cycle-review 2 fixes (BLOCK-42, BLOCK-43, BLOCK-44) on scratch/cycle-review-fixes

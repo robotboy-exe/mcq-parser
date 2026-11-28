@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "input_origin": "doc",
+  "id": "wrapped-option-c-mention",
+  "source": [
+    "docs/plan/reviews/parser-convergence-2026-11-cycle-re-review-2.md BLOCK-42 reproduction, 2026-11-28",
+    "docs/DECISIONS.md 1883-1891: an in-option letter mention neither hides the real boundary nor re-orders the set"
+  ],
+  "provenance": "A wrapped Option A whose Option C text mentions `(see D. note)`, transcribed from the named review vector.",
+  "status": "CONFIRMED",
+  "input_file": "fixtures/inputs/wrapped-option-c-mention.txt",
+  "kind": "question",
+  "parse_num": 19,
+  "expected": {
+    "question": "19. What was agreed in A. D.",
+    "a": "Ninety",
+    "b": "Eighty",
+    "c": "Seventy (see D. note)",
+    "d": "Sixty",
+    "e": "",
+    "f": "",
+    "flags": [],
+    "forbidden_flags": [
+      "option D missing",
+      "a letter appears twice (merged questions?)"
+    ]
+  },
+  "must_not": [
+    "Option C becomes `Seventy (see`",
+    "Option D becomes `note) D. Sixty`",
+    "Option D absorbs the bracketed mention"
+  ],
+  "notes": [
+    "The bracketed mention stays Option C text; the physical `D. Sixty` line is the real boundary."
+  ],
+  "discrepancies": []
+}

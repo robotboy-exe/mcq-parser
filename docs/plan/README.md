@@ -4,7 +4,7 @@ This is the operational source of truth for the active owner-tool cycle. Read
 this file, [`../../INTENT.md`](../../INTENT.md), the active
 [`phase-map.md`](prompts/phase-map.md), and the one package being executed.
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-28.
 
 ## Current state
 
@@ -56,8 +56,16 @@ Last updated: 2026-11-27.
   opened `BLOCK-38`–`BLOCK-41`; its fix session (2026-11-28, `go, approve d1 d2`)
   reproduced all six failing-first, fixed only those contracts, rotated the
   tokens to `2.5.10` / `2.4.13`, and passed 85 runner / 209 unit plus six real
-  browser checks, committed on `scratch/cycle-review-fixes`. Re-review of that
-  matrix is the unblocked next step. `src/bookmarklets/key/*` stays
+  browser checks, committed on `scratch/cycle-review-fixes`. Cycle re-review 2
+  of `7f9c4a5` closed all six and opened `BLOCK-42` (a bracketed mention in
+  Option C took over the real D boundary), `BLOCK-43` (revisiting the last saved
+  item left it ready to save twice) and `BLOCK-44` (a stale tab attached Q1's
+  native upload and explanation to Q2); fix session 4 (2026-11-28,
+  `go, approve D1 D2 D3`) reproduced all three failing-first, fixed only those
+  contracts, rotated the tokens to `2.5.11` / `2.4.14`, and passed 86 runner /
+  212 unit plus 33/33 real browser checks, committed on
+  `scratch/cycle-review-fixes`. Re-review of that matrix is the unblocked next
+  step. `src/bookmarklets/key/*` stays
   retained as comparator and rollback reference until desktop + owner
   Brave/Android acceptance and a separate reviewed retirement diff.
 - Prior settled packages (`PC01`–`PC03`): `PC01` separated the deployed manual

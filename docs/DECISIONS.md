@@ -1892,6 +1892,15 @@ initialism (`A. D.`, `A. B.`) or a later in-text mention can never be restored.
 Unspaced `A.D.` abbreviations remain excluded. `OPTION`, `LOOSE`, `FIXES`,
 `splitQuestions`, and product policy are still untouched.
 
+**Review fix 3 (2026-11-28, cycle re-review 2 `BLOCK-42`).** Inside the same
+wrapped-set guard, a label that sits inside same-line parentheses
+(`(see D. note)`) is an option-body mention, so it no longer supplies the
+boundary merely because it shares the previous option's physical line; the real
+physical line for that letter wins. The earlier `BLOCK-40` inline boundary (an
+unbracketed label that continues the set on its own line) and the whole-line
+label still decide, and `BLOCK-36`'s mention before its predecessor is unchanged.
+No broader bracket or inline grammar is touched.
+
 ## D-112 — Marker-adjacent range extraction and anchored inter-question stimulus blocks
 
 **Choice.** Extend `src/parser/core.js` (`2.5.8`) with:
@@ -1951,3 +1960,28 @@ isolation or server contracts.
 built and tested as a frozen comparator and rollback reference
 (`9afe4f8:src/bookmarklets/key/bookmarklet.js`) until the owner accepts the
 replacement on desktop and Brave/Android and a separate reviewed diff retires it.
+
+## D-113 — A finished list cannot resave its last question, and native media belongs to its item
+
+**Choice.** Two product rules in the stimulus bookmarklet
+(`src/bookmarklet.js`), both review-required by cycle re-review 2:
+
+1. When the loaded queue is exhausted, no current item exists. `showOCR` clears
+   the item fields, the Save control states `Every question in this list is
+   done. Load a new paste or Reset Queue to add another.`, and the transport
+   refuses before any request. The already-saved question is never reposted, and
+   a page with no loaded list (or after `Reset Queue`) keeps hand entry.
+2. `fillForm` treats the printed number plus stem as the displayed item's
+   identity. When a different item is filled — including a cross-tab adoption —
+   the native `question_image`, `answer_video` and `answer_explanation` are
+   cleared, so a stale tab's upload and explanation cannot follow it to the next
+   question. In-RAM image-plan rows are untouched and the current item's own
+   upload still posts.
+
+**Rationale.** `SPEC.md` requires advancing or `form.reset()` on success and
+clearing media and explanation when advancing; a released busy control must not
+leave a saved question ready to post again, and media chosen for one item must
+not attach to another.
+
+**Risk.** A session that mixes a finished list with newly typed content needs
+`Reset Queue` or a new paste first; the refusal says so.

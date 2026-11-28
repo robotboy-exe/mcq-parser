@@ -95,7 +95,33 @@ function runOCRBookmarklet() {
     if (queue.batchId) return Boolean(typeof kb === 'string' && kb && kb === queue.batchId);
     return Boolean(queue.how === 'key-paste');
   }
+  let shownItem = null;
+  function itemChanged(q) {
+    const previous = shownItem;
+    shownItem = q;
+    if (!previous) return false;
+    if (previous.num !== q.num) return true;
+    return String(previous.question == null ? '' : previous.question)
+      !== String(q.question == null ? '' : q.question);
+  }
+  function clearTransientFields() {
+    if (saveFlight && typeof saveFlight.clearFormTransientFields === 'function') {
+      saveFlight.clearFormTransientFields();
+    }
+  }
+  function clearItemFields() {
+    ['question_text', 'option_a', 'option_b', 'option_c', 'option_d'].forEach(id => {
+      if ($(id)) $(id).value = '';
+    });
+    form.querySelectorAll('[name=correct_option]').forEach(r => { r.checked = false; });
+    if ($('constant_text')) $('constant_text').value = '';
+    clearTransientFields();
+    shownItem = null;
+  }
   function fillForm(q, auto) {
+    // BLOCK-44: a native upload or explanation belongs to the item that was on
+    // screen when it was chosen, so a different item clears both.
+    if (itemChanged(q)) clearTransientFields();
     const savedMeta = store.get('ocrMeta');
     if (isPlainObject(savedMeta)) {
       Object.entries(savedMeta).forEach(([id, v]) => { if ($(id)) $(id).value = v; });
@@ -799,7 +825,11 @@ function runOCRBookmarklet() {
   }
   function showOCR(auto) {
     if (!isCurrentGen()) return;
-    if (queue.items[queue.i]) fillForm(queue.items[queue.i], auto);
+    const q = queue.items[queue.i];
+    if (q) fillForm(q, auto);
+    // BLOCK-43: a finished list has no current item, so the last saved question
+    // must not stay in the form ready to be posted again.
+    else if (queue.items.length) clearItemFields();
     renderOCR();
   }
   function copyText(text) {
@@ -1258,6 +1288,21 @@ function runOCRBookmarklet() {
       if (!isCurrentGen()) return;
       if (b && !saveFlight.isBusy()) b.disabled = false;
       renderAuto();
+    });
+  }
+  // BLOCK-43: a finished list has no current item. Native validation would
+  // silently swallow the click on the cleared required fields, so the refusal
+  // is stated before it and no request is made.
+  const submitButton = form.querySelector('button[type=submit]');
+  const onSaveClick = e => {
+    if (!queue.items.length || queue.items[queue.i]) return;
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    setResult('Every question in this list is done. Load a new paste or Reset Queue to add another.', true);
+  };
+  if (submitButton && typeof submitButton.addEventListener === 'function') {
+    submitButton.addEventListener('click', onSaveClick, true);
+    fieldCleanups.push(() => {
+      if (typeof submitButton.removeEventListener === 'function') submitButton.removeEventListener('click', onSaveClick, true);
     });
   }
   form.addEventListener('submit', onFormSubmit, true);

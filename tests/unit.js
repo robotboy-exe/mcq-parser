@@ -3838,6 +3838,162 @@ testAsync('UI BLOCK-41: an equal-text replacement at a different number keeps it
   eq(JSON.parse(shared.get('ocrSavedLog')).map(entry => entry.id), [131], 'only the posted row is logged');
 });
 
+// BLOCK-42: a bracketed option-body mention never takes over the real physical
+// boundary of a wrapped set.
+test('parseQuestion keeps a bracketed option mention as text (BLOCK-42)', () => {
+  const wrapped = parser.parseQuestion({
+    num: 19,
+    text: '19. What was agreed in A. D.\nA.\nNinety\nB. Eighty\nC. Seventy (see D. note)\nD. Sixty'
+  });
+  eq(wrapped.question, '19. What was agreed in A. D.');
+  eq([wrapped.a, wrapped.b, wrapped.c, wrapped.d], ['Ninety', 'Eighty', 'Seventy (see D. note)', 'Sixty']);
+  eq(wrapped.flags, []);
+
+  const helper = require('../ocr_helper.js');
+  const full = [
+    '19. What was agreed in A. D.',
+    'A.',
+    'Ninety',
+    'B. Eighty',
+    'C. Seventy (see D. note)',
+    'D. Sixty',
+    'Use the diagram below to answer questions 20 and 21.',
+    '[diagram]',
+    '20. What is recorded on the invoice?',
+    'A. Five',
+    'B. Six',
+    'C. Seven',
+    'D. Eight',
+    '21. What happened at the port?',
+    'A. Five',
+    'B. Six',
+    'C. Seven',
+    'D. Eight'
+  ].join('\n');
+  const items = helper.parseAll(full);
+  eq(items.map(item => item.num), [19, 20, 21], 'one block per question');
+  eq([items[0].c, items[0].d], ['Seventy (see D. note)', 'Sixty'], 'the Q19 block keeps both options');
+  const ranged = items.filter(item => Array.isArray(item.stimuli) && item.stimuli.length);
+  eq(ranged.length, 1, 'one leading stimulus block');
+  eq(ranged[0].stimuli[0].nums, [20, 21], 'the exact question range');
+
+  const repeat = parser.parseQuestion({
+    num: 19,
+    text: fs.readFileSync(path.join(INPUT_DIR, 'wrapped-option-d-repeat.txt'), 'utf8')
+  });
+  eq([repeat.c, repeat.d], ['Seventy', 'The notation D ) stays in Option D'], 'the BLOCK-40 inline boundary control');
+
+  const mentionInA = parser.parseQuestion({
+    num: 19,
+    text: fs.readFileSync(path.join(INPUT_DIR, 'wrapped-option-d-body-mention.txt'), 'utf8')
+  });
+  eq([mentionInA.a, mentionInA.c, mentionInA.d], ['Ninety (see D. note)', 'Seventy', 'Sixty'], 'the BLOCK-36 mention-in-A control');
+
+  const plain = parser.parseQuestion({
+    num: 19,
+    text: '19. What was agreed in A. D.\nA.\nNinety\nB. Eighty\nC. Seventy\nD. Sixty'
+  });
+  eq([plain.c, plain.d], ['Seventy', 'Sixty'], 'the no-mention control');
+
+  const afterD = parser.parseQuestion({
+    num: 19,
+    text: '19. What was agreed in A. D.\nA.\nNinety\nB. Eighty\nC. Seventy\nD. Sixty (see D. note)'
+  });
+  eq([afterD.c, afterD.d], ['Seventy', 'Sixty (see D. note)'], 'a mention after D stays D text');
+
+  const outOfOrder = parser.parseQuestion({
+    num: 19,
+    text: '19. What was agreed in A. D.\nA.\nNinety\nD. Sixty\nB. Eighty\nC. Seventy (see D. note)'
+  });
+  eq([outOfOrder.a, outOfOrder.b, outOfOrder.c, outOfOrder.d], ['Ninety', 'Eighty', 'Seventy (see D. note)', 'Sixty'], 'the out-of-order physical control');
+});
+
+// BLOCK-43: a finished single-item list must not leave the saved question in
+// the form ready to be posted a second time.
+testAsync('UI BLOCK-43: a finished single-item list refuses a second save (built artifact)', async () => {
+  const q1 = {
+    num: 1,
+    question: 'CR27B-FinalGo First question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const ui = uiHarness.createUI({
+    built: true,
+    storage: {
+      ocrQueue: { items: [q1], i: 0, batchId: 'batch-final-one' },
+      ansKey: { 1: 'A' },
+      ansKeyBatch: 'batch-final-one',
+      ansKeyConflicts: [],
+      ocrMeta: { subject_id: '1', exam_category_id: '2', exam_year: '2089' },
+      ocrSavedLog: []
+    },
+    reply: () => ({ redirected: true, text: 'Question saved successfully (Question ID: 3015)' })
+  });
+  await ui.submit();
+  eq(ui.posts.length, 1, 'the single item saves once');
+  eq(ui.storage.get('ocrSavedLog').map(entry => entry.id), [3015], 'one log entry');
+
+  ui.sandbox.prompt = () => '1';
+  await ui.click('ocr_goto');
+  eq(ui.form.elements.question_text.value, q1.question, 'the saved item is displayed again');
+  await ui.submit();
+  eq(ui.posts.length, 1, 'the recorded item is not posted again');
+  eq(ui.storage.get('ocrSavedLog').length, 1, 'the log stays at one entry');
+  eq(ui.form.elements.question_text.value, '', 'the finished item is cleared from the form');
+
+  await ui.submit();
+  eq(ui.posts.length, 1, 'the repeated press makes no second POST');
+  eq(ui.doc.submitButton.disabled, false, 'the save control is released');
+  assert(/done/i.test(ui.doc.getElementById('ans_res').textContent), ui.doc.getElementById('ans_res').textContent);
+});
+
+// BLOCK-44: a tab that adopts the next shared item must not keep the previous
+// item's native upload or explanation.
+testAsync('UI BLOCK-44: adopting the next item clears stale native media (built artifact)', async () => {
+  const q1 = {
+    num: 1,
+    question: 'RR2B-Media First question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const q2 = {
+    num: 2,
+    question: 'RR2B-Media Second question about audit procedure?',
+    a: 'One unit', b: 'Two units', c: 'Three units', d: 'Four units', flags: []
+  };
+  const shared = uiHarness.sharedStorageMap({
+    ocrQueue: { items: [q1, q2], i: 0, batchId: 'batch-stale-media' },
+    ansKey: { 1: 'A', 2: 'C' },
+    ansKeyBatch: 'batch-stale-media',
+    ansKeyConflicts: [],
+    ocrMeta: { subject_id: '1', exam_category_id: '2', exam_year: '2088' },
+    ocrSavedLog: []
+  });
+  let nextId = 3020;
+  const reply = () => ({ redirected: true, text: 'Question saved successfully (Question ID: ' + (++nextId) + ')' });
+  const tabA = uiHarness.createUI({ built: true, storageMap: shared, reply });
+  const tabB = uiHarness.createUI({ built: true, storageMap: shared, reply });
+  tabB.form.elements.question_image.value = 'rr2-q1-only.png';
+  tabB.form.elements.answer_explanation.value = 'Only Q1 uses this explanation.';
+  eq(tabB.form.elements.question_text.value, q1.question, 'tab B shows the pending Q1');
+
+  await tabA.submit();
+  eq(tabA.posts.length, 1, 'tab A saves Q1 once');
+  eq(tabA.posts[0].body.get('question_text'), q1.question, 'tab A posts Q1');
+  eq(JSON.parse(shared.get('ocrQueue')).i, 1, 'the shared pointer advanced');
+
+  await tabB.submit();
+  eq(tabB.posts.length, 0, 'the stale click sends no POST');
+  eq(tabB.form.elements.question_text.value, q2.question, 'tab B now shows Q2');
+  eq(tabB.form.elements.question_image.value, '', 'the Q1 upload is not carried to Q2');
+  eq(tabB.form.elements.answer_explanation.value, '', 'the Q1 explanation is not carried to Q2');
+
+  await tabB.submit();
+  eq(tabB.posts.length, 1, 'the next action posts Q2 once');
+  eq(tabB.posts[0].body.get('question_text'), q2.question, 'the Q2 payload posts');
+  eq(tabB.posts[0].body.get('question_image'), '', 'the Q2 POST carries no stale upload');
+  eq(tabB.posts[0].body.get('answer_explanation'), '', 'the Q2 POST carries no stale explanation');
+  eq(JSON.parse(shared.get('ocrSavedLog')).map(entry => entry.num), [1, 2], 'Q1 keeps one row and Q2 is logged once');
+});
+
 (async () => {
   for (const item of asyncTests) {
     try {

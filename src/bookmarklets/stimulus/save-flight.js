@@ -132,6 +132,14 @@ function createStimulusSaveFlight(opts) {
         if (isCurrentGen()) setResult(staleMsg, true);
         return { kind: 'rejected', reason: 'stale-form', message: staleMsg };
       }
+      if (!q && startQueue.items.length) {
+        // BLOCK-43: a loaded list that is finished has no item to save, so the
+        // retained form is not a fresh manual question.
+        const doneMsg = 'Every question in this list is done. Load a new paste or Reset Queue to add another.';
+        flight.outcome = { kind: 'rejected', auto, resultText: doneMsg, danger: true, diag: '', clearFields: false };
+        if (isCurrentGen()) setResult(doneMsg, true);
+        return { kind: 'rejected', reason: 'queue-complete', message: doneMsg };
+      }
       if (q && num != null) {
         // BLOCK-28: a question already in this batch's saved log must never be
         // posted again, even if the surface still shows it.

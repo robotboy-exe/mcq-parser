@@ -810,6 +810,22 @@ test('manual Load keeps the inline D boundary ahead of a wrapped repeat (BLOCK-4
   assert.deepStrictEqual(item.flags, [], 'no duplicate-letter advisory');
 });
 
+test('manual Load keeps a bracketed option mention as text (BLOCK-42)', () => {
+  const text = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/wrapped-option-c-mention.txt'), 'utf8');
+  const item = helper.parseAll(text)[0];
+  assert.deepStrictEqual(
+    { question: item.question, a: item.a, b: item.b, c: item.c, d: item.d },
+    {
+      question: 'What was agreed in A. D.',
+      a: 'Ninety',
+      b: 'Eighty',
+      c: 'Seventy (see D. note)',
+      d: 'Sixty'
+    }
+  );
+  assert.deepStrictEqual(item.flags, [], 'no duplicate-letter advisory');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();
