@@ -660,6 +660,8 @@ Every package must satisfy all applicable items:
 
 ## Baseline commands
 
+Node baseline (required for every package):
+
 ```sh
 node tests/runner.js
 node tests/unit.js
@@ -669,6 +671,11 @@ node tests/question-preview.js
 node tests/math-tool.js
 node tests/render-markup.js
 node tools/extract-bank.js --check
+```
+
+PHP baseline (required when the package modifies PHP logic/markup or `deployed/*.php` behavior, and at cycle review; for JS/parser-only packages in a Node-only sandbox, run when `php` is available or record `not run — no php binary`):
+
+```sh
 php tests/php-render.php
 php tests/admin-question-store.php
 php tests/cbt-question-order.php
@@ -680,11 +687,13 @@ database and the root `ocr_helper.js`.
 
 ## Branch and worktree safety
 
-- VM implementation uses the current package's short-lived `scratch/lfNN-*`
-  branch from the exact reviewed scratch-cycle tip (`scratch/live-fixes-cycle`).
-  Do not implement directly on `scratch/live-fixes-cycle` or any real branch.
-- Review uses a separate clean worktree at the exact pushed package ref. It may
-  write only the review record and must not repair findings.
+- Implementation starts from the exact reviewed scratch-cycle / package base
+  commit on the package's `scratch/lfNN-*` branch (or a sandbox-provisioned
+  session branch checked out from that exact commit). Do not implement directly
+  on `scratch/live-fixes-cycle` or any protected real branch.
+- Review uses a separate clean worktree checked out at the exact pushed
+  candidate commit/ref. It may write only the review record and must not repair
+  findings.
 - Preserve `scratch/stimulus-followups` and the quarantined
   `scratch/single-core-port` worktree. Do not merge, cherry-pick, reset, or clean
   either; revalidate raw evidence in the active package instead.

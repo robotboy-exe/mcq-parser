@@ -27,14 +27,21 @@ line, with nothing after it.
 7. Inspect the worktrees and identify unrelated changes. Treat
    `scratch/stimulus-followups` and `scratch/single-core-port` as read-only
    evidence/quarantine; never clean, merge, or cherry-pick them during a phase.
-8. Confirm the VM worktree is on the package's short-lived implementation
-   branch named in the package doc, created from the active cycle's reviewed
-   scratch integration branch tip named in `docs/plan/README.md`. Protected
-   real branches (`main`, `owner-tool-integration`, `experiments`,
-   `experiments-alt`) remain read-only for the whole cycle.
-9. Run the package's baseline commands listed in `docs/plan/README.md` (if a
-   command does not yet exist on an earlier line, run only existing commands and
-   report them).
+8. Confirm the worktree is **not** on a protected real branch (`main`,
+   `owner-tool-integration`, `experiments`, `experiments-alt`) or directly on
+   the shared cycle integration branch, and that `HEAD` starts from the exact
+   package base / reviewed scratch-cycle commit (whether on the named
+   `scratch/*` branch or on a sandbox-provisioned branch checked out from that
+   exact commit). Do not block solely on a sandbox-assigned local branch name
+   when the starting commit/history matches. Protected real branches remain
+   read-only for the whole cycle.
+9. Run the package's baseline commands listed in `docs/plan/README.md`:
+   run the Node baseline unconditionally, and run the PHP baseline whenever
+   the package modifies PHP logic/markup (or lists PHP checks as required). If
+   a JS/parser-only package runs in a sandbox with no `php` binary, report PHP
+   checks as `not run (no php binary)` without blocking Gate 1. (If a command
+   does not yet exist on an earlier line, run only existing commands and report
+   them.)
 10. Record the exact package base. Report every planned production file with
     baseline lines/bytes, expected additions, extraction boundary,
     responsibility, deployment path, and direct production-path test. Identify

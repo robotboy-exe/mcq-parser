@@ -26,9 +26,10 @@ title.
 ## Gate 1
 
 1. Read the review record, package, handoff, intent, coordinator, and active map.
-   Confirm the VM is on the package's short-lived implementation branch named in
-   the package doc and exact reviewed candidate history, with the published
-   review record pulled.
+   Confirm the worktree is not on a protected real branch and that `HEAD` matches
+   the exact reviewed candidate history/commit (whether on the named `scratch/*`
+   branch or a sandbox-provisioned branch from that exact commit), with the
+   published review record available.
 2. Require stable finding IDs and extract each frozen closure contract. Stop if
    an ID, criterion, precondition, or deferred boundary is ambiguous.
 3. Confirm the fix authority: the accepted review or re-review record's

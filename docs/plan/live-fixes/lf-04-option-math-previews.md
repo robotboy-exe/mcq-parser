@@ -50,7 +50,7 @@ Enable authoring and previewing Math Tool inputs across Options A–D on `admin_
 | `cbt.php` option rendering | Math shapes (`<frac>`, `<sup>`, `<sub>`, `<sqrt>`, `<matrix>`, `<u>`) inside `.option-text` and result cells render without `.option span` line-height distortion; vinculum and fraction bar geometry remain intact |
 | Staging / browser check | Disposable SQLite/Chromium check (desktop + 390px mobile) confirms authoring math into options on `admin_questions.php`, empty-hidden toggle, saving/loading into `cbt.php`, and clean visual rendering in `cbt.php` options |
 | Baseline & live-origin cap | Full Node/PHP baseline (`tests/math-tool.js`, `tests/question-preview.js`, `tests/render-markup.js`, `php tests/php-render.php`, `php -l`) passes; live-origin caps verified/approved at Gate 1 |
-| Safety | Work happens only on `scratch/lf04-option-math-previews`; no deploy, live action, or real-branch edit |
+| Safety | Work happens on `scratch/lf04-option-math-previews` (or a sandbox-provisioned branch from that exact commit); no deploy, live action, or real-branch edit |
 
 ## Handoff
 
