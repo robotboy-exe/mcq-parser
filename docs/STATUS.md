@@ -1,20 +1,23 @@
 # Current Status
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-29.
 
 ## Active cycle
 
-- Cycle: none active. `parser-convergence-2026-11` was archived on 2026-11-28
-  after cycle close (`a17e767`) was pushed to `scratch/parser-convergence-cycle`
-  and fast-forwarded onto `owner-tool-integration` (`main` stays held at
-  `94a7593` until the next cycle settles). Its immutable map is preserved at
+- Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
+  `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
+- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`–`LF04`, all `not started`).
+- Scope:
+  1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
+  2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
+  3. `LF03` — Deployed `ocr_helper.js` Answer Key + `constant_text` fill/clear (manual-submit only, zero stimulus-blocking/autosave).
+  4. `LF04` — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
+- Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
+  close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
+  fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`
+  pending explicit owner authorization after this cycle settles). Its immutable
+  map is preserved at
   [`plan/prompts/cycles/parser-convergence-2026-11.md`](plan/prompts/cycles/parser-convergence-2026-11.md).
-- Active map: none. [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md)
-  declares no cycle until the owner confirms a new scope.
-- Deferred to next cycle: PC03 `(see C.)` parenthetical option split
-  (**Parenthetical option references**) and `regressedBug.txt` Q8–11
-  (`I. HIV/AIDS` → `sectionInstruction` instead of `constantText`, raw input
-  preserved outside the repo at `$HOME/tmp/regressedBug.txt`).
 - [PC08](plan/parser-convergence/pc-08-key-comparator-retirement.md) is `done`:
   `scratch/parser-convergence-cycle` fast-forwarded locally from `ee3aafa` to
   `161e774`. The [Phase 8 re-review](plan/reviews/parser-convergence-2026-11-phase-8-re-review.md)

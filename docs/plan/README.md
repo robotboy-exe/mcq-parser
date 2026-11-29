@@ -4,126 +4,43 @@ This is the operational source of truth for the active owner-tool cycle. Read
 this file, [`../../INTENT.md`](../../INTENT.md), the active
 [`phase-map.md`](prompts/phase-map.md), and the one package being executed.
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-29.
 
 ## Current state
 
-- Active cycle: none. `parser-convergence-2026-11` was archived on 2026-11-28
-  after cycle close (`a17e767`) was pushed to `scratch/parser-convergence-cycle`
-  and fast-forwarded onto `owner-tool-integration` (`main` stays held at
-  `94a7593` until the next cycle settles); its immutable map is preserved at
+- Active cycle: `live-fixes-2026-12` (`LF01`–`LF04`, started 2026-11-29 from
+  `owner-tool-integration` latest commit `5e39d69`). Active map:
+  [`phase-map.md`](prompts/phase-map.md).
+- Cycle base: `5e39d69`. Cycle scratch integration line:
+  `scratch/live-fixes-cycle` (each package is implemented on a short-lived
+  `scratch/lfNN-*` branch and pushed for independent review before merging into
+  the scratch cycle line).
+- `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
+  `experiments-alt` remain read-only during phases; any `release-workspace`
+  packaging or `main` merge waits for a separate explicit owner authorization
+  after the cycle settles.
+- Previous cycle: `parser-convergence-2026-11` was archived on 2026-11-28 after
+  cycle close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
+  fast-forwarded onto `owner-tool-integration`; its immutable map is preserved
+  at
   [`prompts/cycles/parser-convergence-2026-11.md`](prompts/cycles/parser-convergence-2026-11.md).
-  The cycle converged on one supported stimulus-first bookmarklet plus the
-  deployed manual helper, with PC08 retiring the temporary key-only comparator.
-- Frozen cycle base: `793cb8f`. Integrated cycle-close commit: `a17e767` on
-  `owner-tool-integration` and `scratch/parser-convergence-cycle`. Each package
-  is implemented on a short-lived branch and pushed for independent review.
-- `main` (`94a7593`), `experiments`, and `experiments-alt` remain read-only until
-  the next cycle settles and a separate owner authorization merges into `main`.
+  The two commits added on `owner-tool-integration` between `a17e767` and
+  `5e39d69` are `57ee6fd` (mobile subject filters) and `5e39d69`
+  (`release-workspace/` tracking).
 - Preserved evidence: `scratch/stimulus-followups` at `f3f5957`; the old clean
   stimulus baseline `d5a62f0`; donor working snapshot `ed96b11` (`ed14323` PC04
   candidate cross-checked); and the key/main scratch merge at `793cb8f`.
   The pre-package `scratch/single-core-port` diff and its external backup are
   quarantined exploration, not package evidence or a cherry-pick source.
-- Settled packages: `PC01`, `PC02`, `PC03`, and `PC07` are `done` and merged on
-  `scratch/parser-convergence-cycle` (`PC07` fast-forward merged from
-  `scratch/pc07-stimulus-first` over prior cycle base `9afe4f8`, with `src/`,
-  `ocr_helper.js`, `deployed/`, `fixtures/`, and `tests/` byte-identical to
-  reviewed candidate `984b2f0`). Unfinished `PC04`–`PC06` are superseded by
-  Phase 7 (`PC07`, stimulus-first convergence). Phase 7 review (`5711f96`)
-  closed carried `PC04` `BLOCK-10` and `BLOCK-11` and opened `BLOCK-12`–`BLOCK-22`;
-  Phase 7 re-review (`cf64cd1`) closed `BLOCK-12`–`BLOCK-14`,
-  `BLOCK-16`–`BLOCK-20`, and `BLOCK-22`, left `BLOCK-15` and `BLOCK-21` open in
-  round 2, and opened `BLOCK-23` in round 1. Phase 7 fix session 2
-  (`go, approve D1 D2`) resolved `BLOCK-15`, `BLOCK-21`, and `BLOCK-23`. Phase 7
-  re-review 2 (`9585eb6`) closed those three and opened `BLOCK-24` (key-only
-  Load re-armed Active confirmation) and `BLOCK-25` (idle same-page
-  re-activation re-armed it); fix session 3 (`go, approve D1 D2`) resolved both
-  in `src/ui/ui.js`; Phase 7 re-review 3 of `984b2f0` (published `3647783`)
-  returned `PASS WITH ACCEPTED FINDINGS` and closed `BLOCK-24`/`BLOCK-25` with
-  no new `BLOCK`/`FIX` (`NOTE-1` open documentation, `NOTE-2` reconciled).
-  The cycle-wide rigorous review (record
-  [`reviews/parser-convergence-2026-11-cycle-review.md`](reviews/parser-convergence-2026-11-cycle-review.md),
-  target `ed2d071`) returned `FIX` with `BLOCK-26`–`BLOCK-37`, `FIX-5`, and
-  `FIX-6`; its fix session (2026-11-27, `go, approve D1 D2 D3 D4`) reproduced
-  every finding failing-first, fixed only the frozen contracts, rotated the
-  tokens to `2.5.9` / `2.4.12`, and passed the full baseline plus **15 of 15**
-  real staging/browser checks. That work is uncommitted on the cloud review
-  worktree (`3adf0fe`, parent `ed2d071`) with `Commit: deferred`, and re-review
-  of the frozen matrix was the next step. Cycle re-review 1 of `c5bbbf0`
-  (`reviews/parser-convergence-2026-11-cycle-re-review.md`) closed twelve of the
-  fourteen frozen findings, kept `BLOCK-27` and `BLOCK-29` open in round 2, and
-  opened `BLOCK-38`–`BLOCK-41`; its fix session (2026-11-28, `go, approve d1 d2`)
-  reproduced all six failing-first, fixed only those contracts, rotated the
-  tokens to `2.5.10` / `2.4.13`, and passed 85 runner / 209 unit plus six real
-  browser checks, committed on `scratch/cycle-review-fixes`. Cycle re-review 2
-  of `7f9c4a5` closed all six and opened `BLOCK-42` (a bracketed mention in
-  Option C took over the real D boundary), `BLOCK-43` (revisiting the last saved
-  item left it ready to save twice) and `BLOCK-44` (a stale tab attached Q1's
-  native upload and explanation to Q2); fix session 4 (2026-11-28,
-  `go, approve D1 D2 D3`) reproduced all three failing-first, fixed only those
-  contracts, rotated the tokens to `2.5.11` / `2.4.14`, and passed 86 runner /
-  212 unit plus 33/33 real browser checks, committed on
-  `scratch/cycle-review-fixes`. Cycle re-review 3 of `dd3c39a` closed `BLOCK-42`
-  and `BLOCK-43`, kept `BLOCK-44` open (the stale tab's heading and answer line
-  still named Q1 while Q2 was displayed and posting) and raised `FIX-7` (the
-  deployment manifest still recorded the previous bytes and tokens); fix session
-  5 (2026-11-28, `go, approve D1`) reproduced both failing-first, made the panel
-  labels follow the adopted item, reconciled all 20 manifest rows and the token
-  checks, and passed 86 runner / 212 unit, 25/25 held-POST browser checks and
-  `cbt-staging` 7/7, committed on `scratch/cycle-review-fixes`.
-  [Cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md)
-  passed `b4aa9c6`, closing `BLOCK-44` and `FIX-7` with no new findings. The
-  review was published at `ee3aafa` on `scratch/parser-convergence-cycle`.
-- [PC08](parser-convergence/pc-08-key-comparator-retirement.md) was first pushed on
-  `scratch/pc08-key-comparator-retirement` (`4b2ad53` from `ee3aafa`) at the
-  owner's direction. It removes the key comparator, keeps the chosen stimulus
-  bookmarklet byte-identical, and preserves the old build in Git at
-  `ee3aafa:src/bookmarklets/key/bookmarklet.js`. The [Phase 8 review](reviews/parser-convergence-2026-11-phase-8.md)
-  (`af585c7`) passed all executable and byte-preservation checks and raised
-  documentation blocker `BLOCK-45` (round 1) plus non-blocking `NOTE-10`. The
-  fix was published at `3db358d`; the [Phase 8 re-review](reviews/parser-convergence-2026-11-phase-8-re-review.md)
-  of that commit returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-45` in
-  round 2 with no new `BLOCK` or `FIX`. The re-review record was published at
-  `161e774`, and the owner authorized the local fast-forward from `ee3aafa`
-  to `161e774`. PC08 is `done`; this integration handoff reconciles `NOTE-10`.
-- Prior settled packages (`PC01`–`PC03`): `PC01` separated the deployed manual
-  helper and key bookmarklet products (`done`, merged at `e6f34f8`); `PC02`
-  removed the second parser source and moved stimulus helpers to
-  `src/bookmarklets/stimulus/autosave.js`, with `tests/single-source.js`
-  passing 15 checks and the full Node/PHP baseline green, and a Cloud Chromium
-  probe running both generated artifacts on the real staging admin page. The
-  2026-11-26 rigorous review of candidate `01e2c02`
-  ([record](reviews/parser-convergence-2026-11-phase-2.md)) returned
-  `PASS WITH ACCEPTED FINDINGS` with `NOTE-1`–`NOTE-2` and no `BLOCK`/`FIX`; the
-  owner confirmed the same day that both generated bookmarklets from `01e2c02`
-  load and run in the owner's browser, and `scratch/pc02-single-parser-source`
-  was fast-forward merged into the scratch cycle line from `0279e70` to
-  `55afe15` with a product tree matching `6592991`. `NOTE-1` is corrected in
-  root `AGENTS.md`; `NOTE-2` is accepted residual. PC02 is `done`. PC03 was
-  implemented on `scratch/pc03-spaced-initialisms` from package base `331e81f`:
-  the spaced-initialism guard (D-111) keeps stem `C. I. F.`/`A. D.`/`B. C.` runs
-  as text while `C. E. F. Small` and inner initials are unchanged, and the core
-  rotates to `2.5.5` with the helper/key guards and the deployed core token
-  following it. Its 2026-11-26 rigorous review
-  ([record](reviews/parser-convergence-2026-11-phase-3.md)) returned `BLOCK`
-  with `BLOCK-1` (a real line-start option absorbed after a trailing initial),
-  `BLOCK-2` (a trailing spaced initialism before `\nA.` still split the
-  question), and `FIX-1` (stale helper token). The 2026-11-26 re-review of
-  `74505ae` closed `BLOCK-2`/`FIX-1`, kept `BLOCK-1` open in review round 2
-  (wrapped and out-of-order line-leading labels were still absorbed), and
-  recorded `BLOCK-3` (the covered-label restore picked a stem `A. D.`/`A. B.`
-  instead of the trailing real `A.`). The authorized re-review fix counted only
-  line-leading labels for the ordered test, treated a label wrapped alone onto
-  its line as an option line, and restored the trailing real boundary. The
-  2026-11-26 phase-3 re-review 2 of candidate `69934bf`
-  ([record](reviews/parser-convergence-2026-11-phase-3-re-review-2.md)) returned
-  `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-1` and `BLOCK-3` (with
-  `BLOCK-2`/`FIX-1` previously closed and non-blocking `NOTE-3` accepted as
-  residual), and `origin/scratch/pc03-spaced-initialisms` (`a4c6d53`) was
-  fast-forward merged into `scratch/parser-convergence-cycle` from `331e81f`
-  with a product tree matching `69934bf`. PC03 is `done`, and unfinished
-  `PC04`–`PC06` were subsequently superseded by Phase 7 (`PC07`).
+- Current live-origin baselines against archived snapshots (relevant to
+  externalize-first Gate 1 checks): `deployed/admin_questions.php` `+99/-88` vs
+  `archive/live-sources/admin_questions-2026-10-31.php`, `deployed/cbt.php`
+  `+78/-37` vs `archive/live-sources/cbt-2026-10-31.php`, and `ocr_helper.js`
+  `+55/-47` vs `archive/live-sources/ocr_helper-2026-11-01.js`.
+- Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
+  and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
+  and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
+  items (`regressedBug.txt` Q8–11 and PC03 `(see C.)`) are picked up in `LF01`.
 
 ### Archived `math-editor-2026-11` evidence
 
@@ -435,23 +352,20 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
-| 1 | PC01 | [Product Surface Separation](parser-convergence/pc-01-product-separation.md) | docs-only cycle setup over product base `793cb8f` | done — 2026-11-26 re-review 3 of `cc72e3b` returned `PASS` with no new findings, closing `BLOCK-5`/`FIX-4`; every `BLOCK-1`–`BLOCK-5` and `FIX-1`–`FIX-4` closed; merged into `scratch/parser-convergence-cycle` at `e6f34f8` | disposable browser; no deploy/live |
-| 2 | PC02 | [Single Parser Source](parser-convergence/pc-02-single-parser-source.md) | PC01 rigorous review settled | done — 2026-11-26 rigorous review of `01e2c02` returned `PASS WITH ACCEPTED FINDINGS` (`NOTE-1`–`NOTE-2`, no `BLOCK`/`FIX`); owner confirmed both generated bookmarklets load and run in the owner's browser; fast-forward merged into `scratch/parser-convergence-cycle` (`0279e70`→`55afe15`) | owner's browser bookmarklet installability (confirmed 2026-11-26) |
-| 3 | PC03 | [Spaced Initialism Option Boundaries](parser-convergence/pc-03-spaced-initialisms.md) | PC02 rigorous review settled | done — 2026-11-26 re-review 2 of `69934bf` returned `PASS WITH ACCEPTED FINDINGS` (closing `BLOCK-1` and `BLOCK-3`; `BLOCK-2`/`FIX-1` previously closed; non-blocking `NOTE-3`); fast-forward merged into `scratch/parser-convergence-cycle` (`331e81f`→`a4c6d53`) | none; parser and real-surface evidence |
-| 4 | PC04 | [Marker-Adjacent Range Extraction](parser-convergence/pc-04-marker-range.md) | PC03 rigorous review settled | superseded by PC07 (Gate 1 approved 2026-11-26; `BLOCK-10` & `BLOCK-11` carried **open** into Phase 7) | preserved as history/evidence |
-| 5 | PC05 | [Inter-Question Stimulus Boundaries](parser-convergence/pc-05-stimulus-boundaries.md) | PC04 rigorous review settled | superseded by PC07 (anchored blocks, leading stimuli, gap recovery, & `[missing text]` implemented in Phase 7) | preserved as history/evidence |
-| 6 | PC06 | [Bookmarklet Policy and Scratch Release](parser-convergence/pc-06-bookmarklet-policy-release.md) | PC05 rigorous review settled | superseded by PC07 (key-only retirement tracked separately in PC08) | carried into PC07 |
-| 7 | PC07 | [Stimulus-First Convergence](parser-convergence/pc-07-stimulus-first.md) | PC01–PC03 settled & Gate 1 `go` | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` passed with accepted findings (published `3647783`); merged into `scratch/parser-convergence-cycle` over `9afe4f8`; subsequent cycle re-reviews settled through `ee3aafa` | [owner acceptance recorded](parser-convergence/pc-07-stimulus-first.md#cycle-close-device-acceptance): installed bookmarklet passed ordinary MCQ saves and image saves |
-| 8 | PC08 | [Key Comparator Retirement](parser-convergence/pc-08-key-comparator-retirement.md) | PC07 and cycle review settled at `ee3aafa`; owner selected the working stimulus bookmarklet and authorized the cleanup | done — Phase 8 re-review of `3db358d` closed `BLOCK-45` (`PASS WITH ACCEPTED FINDINGS`, published `161e774`); local scratch fast-forward `ee3aafa` → `161e774` | satisfied — owner selected the byte-identical stimulus bookmarklet |
+| 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | not started | none; parser and real-surface evidence |
+| 2 | LF02 | [Bookmarklet Passage & Cloze `constant_text` Convergence](live-fixes/lf-02-passage-cloze-constant.md) | LF01 rigorous review settled | not started | disposable SQLite/Chromium staging check |
+| 3 | LF03 | [Deployed Helper Answer Key & `constant_text` Filling](live-fixes/lf-03-helper-key-constant.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check |
+| 4 | LF04 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-04-option-math-previews.md) | LF03 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
 
 The archived cycles are summarized in [`history.md`](history.md). Their maps are
 preserved at
-[`prompts/cycles/owner-tool-2026-11.md`](prompts/cycles/owner-tool-2026-11.md)
+[`prompts/cycles/owner-tool-2026-11.md`](prompts/cycles/owner-tool-2026-11.md),
+[`prompts/cycles/math-editor-2026-11.md`](prompts/cycles/math-editor-2026-11.md),
 and
-[`prompts/cycles/math-editor-2026-11.md`](prompts/cycles/math-editor-2026-11.md).
+[`prompts/cycles/parser-convergence-2026-11.md`](prompts/cycles/parser-convergence-2026-11.md).
 
 ## External artifacts
 
@@ -486,23 +400,25 @@ verifies the detail path with the rest of Release A.
 
 ## Branch strategy
 
-- `scratch/parser-convergence-cycle` is the only integration line for this
-  cycle. It starts at exact base `793cb8f`; that base contains the user's
-  experiments-alt/main scratch merge and is not a real release branch.
-- The owner's VM implements one package on a short-lived `scratch/pcNN-*` branch
-  from the exact reviewed scratch-cycle tip and pushes that candidate to GitHub.
+- `scratch/live-fixes-cycle` is the only integration line for
+  `live-fixes-2026-12`. It starts at exact base `5e39d69` (`owner-tool-integration`
+  latest commit).
+- Implementation runs on one short-lived `scratch/lfNN-*` branch per package
+  from the exact reviewed `scratch/live-fixes-cycle` tip, pushed for independent
+  review.
 - This environment reviews the exact pushed candidate in a clean dedicated
   worktree. Review sessions may write only their record under
   [`reviews/`](reviews/README.md) and never edit product files.
 - A review session never commits. Afterward, a separate explicit owner request
   may commit/push only that immutable review record onto the package branch so
   the VM can pull it before a fix or merge.
-- After a rigorous review settles, the VM may merge that package into the
-  scratch cycle line on a separate explicit owner request. Delete the phase
-  branch only after the merge is verified and reachable.
+- After a rigorous review settles, the package may be merged into
+  `scratch/live-fixes-cycle` on a separate explicit owner request. Delete the
+  phase branch only after the merge is verified and reachable.
 - `main`, `owner-tool-integration`, `experiments`, and `experiments-alt` remain
-  read-only until PC08 and the cycle-wide review settle. Real-branch
-  integration needs separate owner authorization, preflight, and rollback.
+  read-only until `LF04` and the cycle-wide review settle. Real-branch
+  integration and `release-workspace` packaging require separate explicit owner
+  authorization.
 - `scratch/stimulus-followups` (`f3f5957`) is preserved evidence. The dirty
   `scratch/single-core-port` worktree and its external patch/archive are
   quarantined pre-package exploration. Neither is merged or cherry-picked.
@@ -513,46 +429,33 @@ verifies the detail path with the rest of Release A.
 
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
-| phase 1 | PC01 product separation | rigorous | done — 2026-11-26 re-review 3 of `cc72e3b` returned `PASS` with no new findings (`BLOCK-5`/`FIX-4` closed, all `BLOCK-1`–`BLOCK-5` and `FIX-1`–`FIX-4` closed); merged into the scratch cycle line at `e6f34f8` |
-| phase 2 | PC02 one parser source and build parity | rigorous | done — 2026-11-26 review of `01e2c02` returned `PASS WITH ACCEPTED FINDINGS` (`NOTE-1` corrected, `NOTE-2` accepted); owner confirmed both generated bookmarklets in the owner's browser; fast-forward merged into the scratch cycle line |
-| phase 3 | PC03 spaced initialisms | rigorous | done — 2026-11-26 re-review 2 of `69934bf` returned `PASS WITH ACCEPTED FINDINGS` (closing `BLOCK-1` and `BLOCK-3`; `BLOCK-2`/`FIX-1` previously closed; `NOTE-3` accepted residual); fast-forward merged into the scratch cycle line at `a4c6d53` |
-| phase 4 | PC04 marker-adjacent range | rigorous | superseded by PC07 (Gate 1 approved 2026-11-26); `BLOCK-10` & `BLOCK-11` carried **open** into Phase 7 |
-| phase 5 | PC05 anchored stimulus boundaries and missing classification | rigorous | superseded by PC07 |
-| phase 6 | PC06 bookmarklet policy and scratch release | rigorous | superseded by PC07; key-only retirement deferred to separate reviewed diff after owner acceptance |
-| phase 7 | PC07 stimulus-first convergence | rigorous | done — `BLOCK-10`–`BLOCK-25` closed; Phase 7 re-review 3 of `984b2f0` returned `PASS WITH ACCEPTED FINDINGS` (published `3647783`; `NOTE-1` open documentation, `NOTE-2` reconciled); fast-forward merged into `scratch/parser-convergence-cycle` |
-| cycle | PC01–PC03 and PC07 on `scratch/parser-convergence-cycle` | rigorous cycle-wide | done — [cycle re-review 4](reviews/parser-convergence-2026-11-cycle-re-review-4.md) passed `b4aa9c6`, published and integrated at `ee3aafa` |
-| phase 8 | PC08 separate retirement diff from `ee3aafa` | rigorous | done — [Phase 8 re-review](reviews/parser-convergence-2026-11-phase-8-re-review.md) of `3db358d` returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-45` (published `161e774`); non-blocking `NOTE-10` reconciled in the integration handoff |
-| cycle close | Scratch handoff at `161e774`, owner device acceptance and residual disposition | Gate 1 and owner `go` | done — committed at `a17e767`, fast-forwarded into `owner-tool-integration`, and archived 2026-11-28 (`main` stays at `94a7593`) |
+| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | not started |
+| phase 2 | LF02 bookmarklet passage & cloze `constant_text` convergence | rigorous | not started |
+| phase 3 | LF03 deployed `ocr_helper.js` answer key & `constant_text` filling | rigorous | not started |
+| phase 4 | LF04 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
+| cycle | LF01–LF04 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
+| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
 
 ## Current path to cycle close
 
-1. **PC01–PC03** — `done` and review-settled on `scratch/parser-convergence-cycle`
-   through `9afe4f8`.
-2. **PC07** — `done` and merged into `scratch/parser-convergence-cycle` from
-   `9afe4f8` (product/test/fixture tree matching `984b2f0`), superseding
-   unfinished `PC04`–`PC06` (history retained in
-   `docs/plan/parser-convergence/pc-04..06.md` and `phase-4*.md`): implemented
-   on `scratch/pc07-stimulus-first` converging onto two supported surfaces
-   (`ocr_helper.js` `?v=2.4.11` manual helper + `src/bookmarklet.js`
-   stimulus-first bookmarklet over `src/parser/core.js` `2.5.8` and focused
-   `image-plan.js`/`save-flight.js` modules), with `BLOCK-10`–`BLOCK-25`
-    closed; the old key bookmarklet was retained as a comparator through review.
-3. **Phase 7 rigorous re-review & scratch merge** — `done`: re-review 3 of
-   `984b2f0` (`docs/plan/reviews/parser-convergence-2026-11-phase-7-re-review-3.md`,
-   published `3647783`) returned `PASS WITH ACCEPTED FINDINGS`, closing
-   `BLOCK-24`/`BLOCK-25` (`NOTE-1` open documentation, `NOTE-2` reconciled), and
-   `scratch/pc07-stimulus-first` was fast-forward merged into
-   `scratch/parser-convergence-cycle`.
-4. **Cycle-wide rigorous review** — settled at `ee3aafa` on
-   `scratch/parser-convergence-cycle`; the supported asset tokens are now
-   `src/parser/core.js?v=2.5.11` and `ocr_helper.js?v=2.4.14`.
-5. **Key-only retirement** — `done`: Phase 8 re-review closed `BLOCK-45`, and
-   PC08 was fast-forwarded locally into `scratch/parser-convergence-cycle`
-   from `ee3aafa` to `161e774`.
-6. **Cycle close & archive** — committed at `a17e767`, pushed to
-   `scratch/parser-convergence-cycle`, fast-forwarded onto
-   `owner-tool-integration`, and archived 2026-11-28 (`main` stays at `94a7593`
-   pending the next cycle).
+1. **LF01** — `not started`: fix `regressedBug.txt` Q8–11 region/stimulus
+   classification and `(see C.)` parenthetical option-reference splitting at
+   their architectural root causes in `src/parser/core.js`.
+2. **LF02** — `not started`: populate `q.constantText` with passage body only
+   for linked comprehension passages and cloze tables in `core.parsePaste` and
+   verify bookmarklet `#constant_text` + `autosave.js` parity.
+3. **LF03** — `not started`: add Answer Key (`ansKey` combined/key-only paste,
+   E/F→D tick, `#ans_clear`) and `#constant_text` fill/clear to manual
+   `ocr_helper.js` (zero `needsImage`/autosave/blocking), update
+   `tests/ocr-helper.js`, `AGENTS.md`, `docs/SPEC.md`, and `docs/DEPLOYMENT.md`.
+4. **LF04** — `not started`: extend `src/math-tool.js` (`lastFocused` across
+   `question_text` and `option_a`–`option_d` only, compact active-target
+   indicator), add inline option previews and empty-hidden behavior across all
+   previews in `src/question-preview.{js,css}`, and fix `.option span`
+   line-height override in `deployed/cbt.php`.
+5. **Cycle-wide rigorous review & cycle close** — `not started`: full
+   cycle-wide review on `scratch/live-fixes-cycle`, then cycle close (`main`
+   merge and `release-workspace` packaging remain separate owner actions).
 
 ## Cycle-close handoff
 
@@ -754,9 +657,9 @@ database and the root `ocr_helper.js`.
 
 ## Branch and worktree safety
 
-- VM implementation uses the current package's short-lived `scratch/pcNN-*`
-  branch from the exact reviewed scratch-cycle tip. Do not implement directly on
-  `scratch/parser-convergence-cycle` or any real branch.
+- VM implementation uses the current package's short-lived `scratch/lfNN-*`
+  branch from the exact reviewed scratch-cycle tip (`scratch/live-fixes-cycle`).
+  Do not implement directly on `scratch/live-fixes-cycle` or any real branch.
 - Review uses a separate clean worktree at the exact pushed package ref. It may
   write only the review record and must not repair findings.
 - Preserve `scratch/stimulus-followups` and the quarantined
