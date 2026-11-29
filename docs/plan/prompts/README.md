@@ -1,7 +1,6 @@
 # Plan Session Protocols
 
-The active cycle, if any, is defined in [`phase-map.md`](phase-map.md). It
-declares no cycle after the 2026-11-28 archive of `parser-convergence-2026-11`;
+The active cycle, if any, is defined in [`phase-map.md`](phase-map.md);
 archived maps live under [`cycles/`](cycles/README.md). Package state,
 external gates, review checkpoints, and the next action are maintained in
 [`../README.md`](../README.md).
@@ -12,14 +11,6 @@ Use [`phase-session.md`](phase-session.md) with `phase N` or a package ID. The
 first response is read-only, includes `WAITING FOR GO`, and ends with
 `NEXT COMMAND: go` when the gate passes. After an explicit `go`, execute only
 that package and stop after its handoff.
-
-## Phase 7 stimulus-first convergence
-
-[stimulus-convergence-scratch.md](stimulus-convergence-scratch.md) is the
-historical implementation prompt for the settled
-[PC07](../parser-convergence/pc-07-stimulus-first.md) package. The separate
-[PC08](../parser-convergence/pc-08-key-comparator-retirement.md) cleanup removes
-the temporary comparator and has its own Phase 8 review.
 
 ## Review session
 

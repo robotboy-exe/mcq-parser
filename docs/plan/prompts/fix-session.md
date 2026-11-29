@@ -26,8 +26,9 @@ title.
 ## Gate 1
 
 1. Read the review record, package, handoff, intent, coordinator, and active map.
-   Confirm the VM is on the same `scratch/pcNN-*` package branch and exact
-   reviewed candidate history, with the published review record pulled.
+   Confirm the VM is on the package's short-lived implementation branch named in
+   the package doc and exact reviewed candidate history, with the published
+   review record pulled.
 2. Require stable finding IDs and extract each frozen closure contract. Stop if
    an ID, criterion, precondition, or deferred boundary is ambiguous.
 3. Confirm the fix authority: the accepted review or re-review record's
