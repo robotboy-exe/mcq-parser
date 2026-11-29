@@ -225,18 +225,20 @@ test('parseQuestion keeps a wrapped real option label after a trailing initial',
 test('parseQuestion keeps a real option label ahead of an out-of-order letter mention', () => {
   const john = parser.parseQuestion({ num: 1, text: '1. Who is John F.\nA. Kennedy (see D. note)\nB. Adams (option A. wrong)\nC. Smith\nD. Doe' });
   eq(john.question, '1. Who is John F.');
-  eq(john.a, 'Kennedy (see');
+  eq(john.a, 'Kennedy (see D. note)');
   eq(john.flags, []);
   // 331e81f controls: the later out-of-order mention stays text, it does not
-  // reorder or rescale the real A-D set.
-  eq([john.b, john.c, john.d], ['Adams (option A. wrong)', 'Smith D. Doe', 'note)']);
+  // reorder or rescale the real A-D set. LF01 supersedes the truncated values
+  // this vector used to freeze: the reference stays in its option and the real
+  // A-D boundaries win (owner decision in lf-01-gate1-unblock.md).
+  eq([john.b, john.c, john.d], ['Adams (option A. wrong)', 'Smith', 'Doe']);
 
   const pick = parser.parseQuestion({ num: 1, text: '1. Pick one\nA. value A. B.\nB. two (see D. note) B. inside\nC. three\nD. four' });
-  eq([pick.a, pick.b], ['value A. B.', 'two (see']);
+  eq([pick.a, pick.b], ['value A. B.', 'two (see D. note) B. inside']);
   eq(pick.flags, []);
 
   const vitamin = parser.parseQuestion({ num: 1, text: '1. Pick one\nA. Vitamin C.\nB. Rich in B. vitamins (see D.)\nC. other\nD. none' });
-  eq([vitamin.a, vitamin.b], ['Vitamin', 'Rich in B. vitamins (see']);
+  eq([vitamin.a, vitamin.b], ['Vitamin', 'Rich in B. vitamins (see D.) C. other']);
 });
 
 test('parseQuestion restores the trailing real A boundary after a stem initialism', () => {
@@ -257,10 +259,52 @@ test('parseQuestion restores the trailing real A boundary after a stem initialis
 
   const mention = parser.parseQuestion({ num: 1, text: '1. This happened in A. D.\nA. 70 (see C.)\nB. 80\nC. 90\nD. 100' });
   eq(mention.question, '1. This happened in A. D.');
-  // The out-of-order `(see C.)` mention keeps the same D-91 behavior as the
-  // frozen `Kennedy (see` vector: the real A boundary supplies the option and
-  // the mention stays option-A text.
-  eq(mention.a, '70 (see');
+  // LF01: the out-of-order `(see C.)` reference stays option-A text and the
+  // real A-D boundaries win (owner decision in lf-01-gate1-unblock.md).
+  eq([mention.a, mention.b, mention.c, mention.d], ['70 (see C.)', '80', '90', '100']);
+});
+
+test('parseQuestion keeps a parenthetical option-letter reference inside its option or stem', () => {
+  for (const letter of ['A', 'B', 'C', 'D']) {
+    const q = parser.parseQuestion({
+      num: 1,
+      text: '1. This happened in A. D.\nA. 70 (see ' + letter + '.)\nB. 80\nC. 90\nD. 100'
+    });
+    eq([q.question, q.a, q.b, q.c, q.d],
+      ['1. This happened in A. D.', '70 (see ' + letter + '.)', '80', '90', '100'], letter);
+    eq(q.flags, [], letter + ' flags');
+  }
+  const stem = parser.parseQuestion({
+    num: 1,
+    text: '1. In 70 (see C.) the event happened\nA. one\nB. two\nC. three\nD. four'
+  });
+  eq(stem.question, '1. In 70 (see C.) the event happened');
+  eq([stem.a, stem.b, stem.c, stem.d], ['one', 'two', 'three', 'four']);
+  eq(stem.flags, []);
+});
+
+test('parsePaste keeps a governed Roman-numeral list in constantText (regressedBug Q8-11)', () => {
+  const parsed = parser.parsePaste(fs.readFileSync(
+    path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8'));
+  eq(parsed.items.length, 11, 'item count');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  for (const num of [8, 9, 10, 11]) {
+    const q = parsed.items.find(item => item.num === num);
+    eq(q.constantText, list, 'Q' + num + ' constantText');
+    eq(q.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS',
+      'Q' + num + ' sectionInstruction');
+  }
+  const writeUp = parsed.items.find(item => item.num === 3);
+  eq(writeUp.constantText.includes('Driving on the highways'), true, 'Q3 kept its write-up');
+  eq(writeUp.constantText.includes('Use the write-up'), false, 'Q3 intro dropped');
+  for (const num of [5, 6]) {
+    const q = parsed.items.find(item => item.num === num);
+    eq(q.needsImage, true, 'Q' + num + ' needsImage');
+    eq(q.constantText, undefined, 'Q' + num + ' constantText');
+  }
+  eq(parsed.regions.length, 1, 'the governed list is not a structural region');
+  eq(parsed.regions[0].kind, 'heading');
 });
 
 test('parseQuestion still reads a blank-line stem initial run as text', () => {

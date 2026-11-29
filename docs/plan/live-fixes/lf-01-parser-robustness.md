@@ -1,6 +1,6 @@
 # LF01 — Parser Robustness: `regressedBug.txt` & Parenthetical Option References
 
-- **Status:** `not started`
+- **Status:** `done` (implementation; rigorous review pending)
 - **Cycle:** `live-fixes-2026-12` (Phase 1)
 - **Package base:** `5e39d69` (`owner-tool-integration` latest; cycle integration line `scratch/live-fixes-cycle`)
 - **Implementation branch:** short-lived `scratch/lf01-parser-robustness`
@@ -49,4 +49,64 @@ Fix the two deferred parser regressions from `parser-convergence-2026-11` at the
 
 ## Handoff
 
-*Pending implementation.*
+**2026-11-29 · implemented on `scratch/lf01-parser-robustness` · package base
+`e7fe12b` (unblock commit over cycle base `2b2e2ab`) · owner `go` at Gate 2.**
+
+Gate 1 blockers were resolved by
+[`lf-01-gate1-unblock.md`](lf-01-gate1-unblock.md): the owner's raw sample is
+tracked at `tests/fixtures/regressed-bug-civic.txt` (SHA-256
+`e5596565801341951aa7865cf66e39b3ee79467aec10e77fb1bd6daca2c561bf`), LF01
+supersedes the frozen `(see ...)` truncation expectations, branch provisioning
+is approved, and PHP suites are deferred to Termux/review (no `php` binary in
+this environment).
+
+**Root causes fixed in `src/parser/core.js` (not a live-origin file; no cap).**
+
+1. Region/stimulus ownership: `splitRegions` now refuses to promote a governed
+   enumerator (`stimulusListEntry`, `I.`–`VII.`) to a pending section heading
+   while a stimulus intro owns the following body, and `stripStimulusIntro`
+   drops OCR line indentation from stimulus body text. The list therefore stays
+   in the intro stimulus and lands in `q.constantText` instead of
+   `sectionInstruction`.
+2. Parenthetical option references: `optionLabelMatches` drops a label that sits
+   in a same-line reference parenthesis (`see`, `see also`, `refer to`,
+   `compare`, `cf.`) only when the same letter has a real non-reference label
+   (`parentheticalReference`), so `(see A.)`–`(see D.)` stay inside their stem or
+   option and the real A–D boundaries win.
+
+**Files (from package base).**
+
+| File | Result |
+|---|---|
+| `src/parser/core.js` | 2,486 L / 94,394 B, `06cc113b6227e51ae5beef09ce0e15239761ab720f989dc036120d3f90476f35`, version `2.5.12`, `+39/−4` |
+| `ocr_helper.js` | 131 L / 5,221 B, `8985410c4df17e9ac4a704495f6e49c55f47b547d3f1c46f705797e91e507d45`, pin `2.5.12`, `+1/−1` |
+| `deployed/admin_questions.php` | 1,057 L / 62,985 B, `8dbe7551dfbb968020bf647686f271948cf80c66db0a2a45e8afe8311fcf9fd0`, `src/parser/core.js?v=2.5.12`, `+1/−1`; cumulative live-origin `+99/−88` (cap 100, no exception) |
+| `src/bookmarklet.js` | regenerated artifact, 1 L / 182,707 B, `93c7dc37df869924ead2d69af7e4fc3ea2aaf44c26ddc34cf9d7d801bcc65cd4` |
+| `tests/unit.js` | 216 checks; LF01 vectors added and the four owner-superseded `(see ...)` assertions updated |
+| `tests/ocr-helper.js` | 48 vectors; two real `helper.parseAll` Load vectors added |
+| `fixtures/expected/regressed-bug-civic.json` | new, `user_sample`, transcribes Q1–11 from the owner's file |
+
+**Failing first (package base, before any production edit):**
+`tests/runner.js` 1 fixture failed (`regions count` 2 vs 1 and Q8–11
+`section_instruction` `I. HIV/AIDS`); `tests/unit.js` 2 checks failed — the
+`(see B.)` vector returned `a:"70 (see"`, `b:"80 C. 90"`, `c:")"` and Q8–11
+had `constantText` `"II. Law and order…"` without `I. HIV/AIDS`.
+
+**Acceptance evidence.** `node tests/runner.js` 87 PASS / 0 FAIL (86 existing +
+`regressed-bug-civic`); `node tests/unit.js` 216 PASS; `node tests/ocr-helper.js`
+48 PASS (real `helper.parseAll`); underline-toolbar 10; question-preview 7;
+math-tool 26; render-markup 69; single-source 10; `extract-bank --check` 7
+hashes OK; `build.js --check` current; rebuilt body passes `node --check` and
+`wc -l` prints 1. Q1–11 parse with their transcribed options and the exact
+answer key; Q3 keeps its write-up in `constantText` with the intro dropped;
+Q5–6 keep `needsImage: true` with empty `constantText`; the `A. D.`, `C. I. F.`,
+`Vitamin C.`, `(option A. wrong)` and D-91 spacing/repeat matrices are unchanged.
+
+**Open items.** Rigorous review of this pushed ref is required before any merge.
+`php tests/php-render.php`, `php tests/admin-question-store.php`,
+`php tests/cbt-question-order.php`, and `php -l` were not run here (owner-approved
+Node-only evidence; no PHP runtime in this sandbox). No deploy, live write, or
+real-branch edit.
+
+**Commit:** included in this session's package-branch commit (explicit owner
+request at Gate 2); not merged into the scratch cycle line.

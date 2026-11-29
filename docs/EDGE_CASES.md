@@ -300,9 +300,11 @@ EC-95 through EC-126 above belong to the archived context/owner-tool subsystem
 | EC-169 | Ready-image autosave vs pause and RAM File caching | Image-bearing paste (`new-edge-image-intro-marker`) with PNG attached to Q20–Q22 (`Ready`), or expired File reference after attach, vs uncovered Q2 `needsImage` or `[missing text]` | Covered Q20–Q22 upload RAM-cached PNG during autosave (`#113`–`#115`, SHA-256 verified via HTTP) while Q18/Q19/Q23 stay image-free; uncovered Q2 pauses as `PAUSED (IMAGE)` with 0 POSTs; `[missing text]` disables Start with 0 POSTs | CONFIRMED | D-113; `tests/unit.js` UI Track 2; Chromium + PHP staging |
 | EC-170 | Reinjection during in-flight POST or unbatched `ocrQueue` | Second bookmarklet activation while a save POST is outstanding, or loading over an unbatched manual `ocrQueue` alongside an old `ansKey` | Shared `owner.inFlight` disables Start/Save, prevents duplicate POSTs (`slowPosts=1`), and settles once (`#121`); `keyAppliesForQueue()` leaves radios unticked on unbatched queues | CONFIRMED | D-113; `tests/unit.js` UI Track 2; Chromium + PHP staging |
 
+| EC-171 | Governed Roman-numeral list and parenthetical option references | `Carefully study the following list … questions 8 to 11` followed by `I. HIV/AIDS` … `VII. Fundamental human right`; or a stem/option carrying `(see A.)`–`(see D.)` beside a real A–D set | The whole list lands in `constantText` with the intro dropped and no leading space, `sectionInstruction` stays the civic header, and each `(see X.)` stays inside its own stem/option while the real boundaries split | CONFIRMED | D-115; `tests/fixtures/regressed-bug-civic.txt`; `tests/unit.js`; `tests/ocr-helper.js` |
+
 ## Counts
 
-- Total: 160
-- CONFIRMED: 156
+- Total: 161
+- CONFIRMED: 157
 - UNVERIFIED: 4
 - CONFLICTED: 0

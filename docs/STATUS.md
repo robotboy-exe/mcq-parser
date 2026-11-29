@@ -6,12 +6,36 @@ Last updated: 2026-11-29.
 
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
   `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
-- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`–`LF04`, all `not started`).
+- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01` done and
+  awaiting rigorous review; `LF02`–`LF04` `not started`).
 - Scope:
   1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
   3. `LF03` — Deployed `ocr_helper.js` Answer Key + `constant_text` fill/clear (manual-submit only, zero stimulus-blocking/autosave).
   4. `LF04` — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
+- `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
+  base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
+  deferred are fixed at their root causes. A governed enumerator list (`I.
+  HIV/AIDS` … `VII. Fundamental human right`) stays with its stimulus intro and
+  reaches `constantText` instead of `sectionInstruction`, and a label inside a
+  same-line reference parenthesis (`(see A.)`–`(see D.)`) is no longer that
+  letter's boundary when a real label exists. Files: `src/parser/core.js`
+  (2,486 L / 94,394 B, `06cc113b…`, version `2.5.12`), `ocr_helper.js`
+  (131 L / 5,221 B, `8985410c…`, pin `2.5.12`), `deployed/admin_questions.php`
+  (1,057 L / 62,985 B, `8dbe7551…`, `?v=2.5.12`, cumulative live-origin
+  `+99/−88` against the archived snapshot), rebuilt `src/bookmarklet.js`
+  (1 L / 182,707 B, `93c7dc37…`), plus `tests/unit.js` (216), `tests/ocr-helper.js`
+  (48 real Load vectors), and the new `fixtures/expected/regressed-bug-civic.json`
+  transcribed from the owner's `regressedBug.txt` copy at
+  `tests/fixtures/regressed-bug-civic.txt`. Both defects were reproduced
+  failing-first (runner 86/1, unit 214/2). Full Node baseline green: 87 runner,
+  216 unit, 48 helper, 10 underline, 7 preview, 26 math-tool, 69 render-markup,
+  10 single-source, 7 bank hashes, `build.js --check`, rebuilt body `node --check`.
+  The four owner-superseded `(see …)` expectations were updated under
+  [`live-fixes/lf-01-gate1-unblock.md`](plan/live-fixes/lf-01-gate1-unblock.md).
+  PHP suites and `php -l` were not run in this sandbox (owner-approved Node-only
+  evidence); rigorous review of the pushed ref is required before any merge; no
+  deploy, live write, or real-branch edit.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

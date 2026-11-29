@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.11
+// Version: 2.5.12
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.11";
+const PARSER_VERSION = "2.5.12";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -132,6 +132,16 @@ const REGION_INSTRUCTION = /\b(?:lettered\s+A\s+to\s+D|from\s+the\s+words|choose
 const REGION_PAREN = /(^|[^A-Za-z])\(\s*([A-Fa-f])\s*\)\s*[.)]*[^\S\n]*/g;
 const IGNORED_PASSAGE_HEADING = /^(?:PASSAGE|COMPREHENSION|EXTRACT)\b/i;
 const REGION_LABEL = /(?:^|\n)[^\S\n]*([A-Fa-f])[^\S\n]*(?:\n[^\S\n]*)?[.)][^\S\n]*/g;
+
+const STIMULUS_LIST_ENTRY = /^(?:[IVXLC]{1,7}|[ivxlc]{1,7})[^\S\n]*[.)][^\S\n]+\S/;
+
+function stimulusListEntry(line) {
+  // LF01: inside an active stimulus range an enumerator (`I. HIV/AIDS`) is body
+  // text owned by that stimulus, not a section heading. Outside a stimulus the
+  // same shape keeps its existing classification.
+  const t = String(line == null ? '' : line).trim();
+  return t.length <= 90 && !/[?:]$/.test(t) && STIMULUS_LIST_ENTRY.test(t);
+}
 
 function regionHeading(t) {
   if (t.length > 90) return false;
@@ -276,7 +286,8 @@ function splitRegions(text) {
       }
       continue;
     }
-    if (current && (kind === 'heading' ||
+    const governedListLine = Boolean(inStimulusBlock && stimulusListEntry(line));
+    if (current && !governedListLine && (kind === 'heading' ||
       (kind === 'instruction' && sawOption && !(bareOption && /^["'\u201c\u2018].*["'\u201d\u2019]$/.test(line.trim())) && !stimulusIntroLine(line)))) {
       pending.push({ kind, text: line.trim() });
       bareOption = false;
@@ -549,6 +560,13 @@ function optionLabelMatches(raw, scanRaw) {
     found.push({ letter: m[1].toUpperCase(), start: m.index + offset, end: m.index + m[0].length });
   }
   found.sort((a, b) => a.start - b.start || b.end - a.end);
+  // LF01: a parenthetical cross-reference keeps that letter's real label; it is
+  // only dropped when the same letter has a non-reference boundary.
+  const solid = found.filter(item => !parentheticalReference(scanRaw, item));
+  const filtered = found.filter(item => !parentheticalReference(scanRaw, item)
+    || !solid.some(other => other.letter === item.letter));
+  found.length = 0;
+  for (const item of filtered) found.push(item);
   const matches = [];
   for (const item of found) {
     const last = matches[matches.length - 1];
@@ -634,6 +652,21 @@ function preferPhysicalOptionLines(raw, picked, matches) {
     if (replacement) chosen[i] = replacement;
   }
   return chosen;
+}
+
+function parentheticalReference(raw, token) {
+  // LF01: `(see C.)` inside a stem or option is a cross-reference to another
+  // option, not a boundary for that letter. Only a same-line parenthetical
+  // introduced by a reference word counts, and the real label must exist.
+  const text = String(raw == null ? '' : raw);
+  let at = token.start;
+  while (at < token.end && text.charAt(at) !== token.letter) at++;
+  const lineStart = text.lastIndexOf('\n', at - 1) + 1;
+  if (!/\(\s*(?:see(?:\s+also)?|refer\s+to|compare|cf\.?)\s*:?\s*$/i.test(text.slice(lineStart, at))) {
+    return false;
+  }
+  const lineEnd = text.indexOf('\n', at);
+  return text.slice(at, lineEnd === -1 ? text.length : lineEnd).indexOf(')') !== -1;
 }
 
 function bestOptionCandidate(matches, raw) {
@@ -967,7 +1000,9 @@ function stripStimulusIntro(text) {
     } else if (stimulusIntroLine(line)) {
       continue;
     }
-    kept.push(line);
+    // LF01: OCR indentation on a governed stimulus body is layout, not content;
+    // the list must render with uniform labels.
+    kept.push(line.replace(/^[^\S\n]+/, ''));
   }
   return kept.join('\n').replace(/^\s*\n+|\n+\s*$/g, '').trim();
 }
