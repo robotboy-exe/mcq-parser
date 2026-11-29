@@ -18,11 +18,11 @@ with nothing after it.
 
 - Resolve `review phase N`, a package ID, or an explicitly approved phase range
   through the active map.
-- Review a clean dedicated worktree at the exact pushed candidate ref named by
-  the package handoff (the package's short-lived scratch branch, or the active
-  cycle scratch branch for a cycle-wide review). Do not create, switch, merge,
-  pull, or move branches in a review session. Never review an unpushed VM
-  working tree by description.
+- Review a clean dedicated worktree checked out at the exact pushed candidate
+  commit/ref named by the package handoff (whether detached or on a
+  sandbox-provisioned branch from that exact commit). Do not create, switch,
+  merge, pull, or move branches in a review session. Never review an unpushed
+  VM working tree by description.
 - Read the intent, coordinator, package, handoff, implementation, tests, and
   prior review records.
 - Stop if the package is not done or the target record already exists without

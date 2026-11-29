@@ -37,8 +37,8 @@ Close the gap between `core.parsePaste` (`parsed.contexts`) and question items s
 | Cloze passages | Linked cloze-table items carry `q.constantText === context.text` (passage body only, no title/intro); bookmarklet `fillForm` sets `#constant_text` to that exact body |
 | Autosave verification | `autosave.js` `formMatchesQuestion` accepts filled `#constant_text` for comprehension/cloze items and rejects mismatches or `>60000` bytes; no unintended `needsImage` regression |
 | Staging / browser check | Real generated `src/bookmarklet.js` on disposable staging loads comprehension and cloze pastes, fills/clears `#constant_text`, and holds/completes save verification cleanly |
-| Baseline & parity | Full Node/PHP baseline, `tests/single-source.js`, and `node src/build/build.js --check` pass; live-origin caps verified/approved at Gate 1 |
-| Safety | Work happens only on `scratch/lf02-passage-cloze-constant`; no deploy, live action, or real-branch edit |
+| Baseline & parity | Full Node baseline, `tests/single-source.js`, and `node src/build/build.js --check` pass (PHP checks run if `php` is available, not required for this JS-only phase); live-origin caps verified/approved at Gate 1 |
+| Safety | Work happens on `scratch/lf02-passage-cloze-constant` (or a sandbox-provisioned branch from that exact commit); no deploy, live action, or real-branch edit |
 
 ## Handoff
 

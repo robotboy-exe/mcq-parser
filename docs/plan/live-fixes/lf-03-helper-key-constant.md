@@ -48,8 +48,8 @@ Add Answer Key support and `#constant_text` filling to the deployed manual helpe
 | Drops preserved | Lead-in/intro lines, passage titles, `sectionInstruction`, dividers, and `[diagram]` markers never enter any form field |
 | Manual-only boundary | `ocr_helper.js` contains no `needsImage` blocking, dry run, autosave, `fetch(` in-place save, image plan, or batch history; normal manual form submit (`ocrSubmitted`) continues to advance/hold queue |
 | Staging / browser check | Real `ocr_helper.js` on disposable staging loads `regressedBug.txt`, comprehension, cloze, and key-only pastes, fills/clears `#constant_text`, ticks `correct_option`, and submits manually |
-| Baseline & live-origin cap | Full Node/PHP baseline (`tests/ocr-helper.js` updated and green) passes; `AGENTS.md` / `docs/SPEC.md` / `docs/DEPLOYMENT.md` updated; live-origin caps verified/approved at Gate 1 |
-| Safety | Work happens only on `scratch/lf03-helper-key-constant`; no deploy, live action, or real-branch edit |
+| Baseline & live-origin cap | Full Node baseline (`tests/ocr-helper.js` updated and green) passes (PHP checks run if `php` is available, not required for this JS-only phase); `AGENTS.md` / `docs/SPEC.md` / `docs/DEPLOYMENT.md` updated; live-origin caps verified/approved at Gate 1 |
+| Safety | Work happens on `scratch/lf03-helper-key-constant` (or a sandbox-provisioned branch from that exact commit); no deploy, live action, or real-branch edit |
 
 ## Handoff
 
