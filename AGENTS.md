@@ -25,10 +25,19 @@
 - Live-created test rows need a unique marker and a local manifest of exact IDs; leave them for the owner.
 - No staging copy or verified backup means no destructive live test. Full rules: `docs/LIVE-SAFETY.md`.
 
+## Bruh release handoff (Termux)
+
+- The owner prompts; the agent runs the local release workflow. `~/projects/Bruh/live/` is the outgoing bundle. `~/projects/Bruh/last-deployed/` is the confirmed deployment baseline for disposable live-parity staging. The repo checkout is the build-staging source.
+- On an explicit packaging request, run `python "$HOME/projects/Bruh/release.py" status`. If a release is pending, report its ID and leave the outgoing bundle alone. Otherwise assemble the approved files in a separate candidate directory with release-specific `DEPLOYMENT.md`, then run `python "$HOME/projects/Bruh/release.py" prepare "$candidate"`. Use this command for every refresh of `Bruh/live/`.
+- Give the owner the exact archived ZIP path and the generated `Uploaded <ID>` reply text for the deployment Dev. The owner forwards the ZIP through chat; the agent handles the local preparation and tracking.
+- When the owner relays the Dev's confirmation that the full ZIP was uploaded, run `python "$HOME/projects/Bruh/release.py" confirm "$id"` using that exact ID. Verify `status` and the updated `last-deployed/SHA256SUMS`. Run `cancel "$id" --not-uploaded` through the same script only when the owner says none of that release was uploaded. A partial upload needs reconciliation before confirmation.
+- The site-wide root `style.css` is outside the release scope. Use the pinned copy only for local reproduction; never include it in `Bruh/live/` or a deployment ZIP. See `~/projects/Bruh/README.md` for candidate layout and release receipts.
+
 ## Commands
 
 - Test: `node tests/runner.js`. There is no watch, filter, or single-fixture mode; it runs every fixture and exits 1 on failure or an orphan input. Currently 86 fixtures: 86 PASS, 0 PENDING; `node tests/unit.js` is 214 PASS and includes generated stimulus artifact checks; `node tests/ocr-helper.js` is 46 checks; `node tests/single-source.js` is 10 checks; `node tests/underline-toolbar.js` is 10 checks; `node tests/question-preview.js` is 7 checks; `node tests/math-tool.js` is 26 checks; `node tests/render-markup.js` runs the shared `tests/fixtures/render-markup.json` vectors in JS (69 checks); `php tests/cbt-question-order.php` is 14 checks; `php tests/php-render.php` runs the same JSON vectors server-side (33 vectors); `php tests/admin-question-store.php` is 8 store checks. `php tests/cbt-staging.php` runs 7 checks only against disposable local staging.
 - PHP renderer check: `php tests/php-render.php`; also run `php -l` on every changed file under `deployed/` on the target PHP runtime.
+- Build staging: `bash tools/start-phone-staging.sh` starts or refreshes the current repo build. It seeds the active Lexis subject in SQLite and copies the pinned `~/projects/Bruh/last-deployed/style.css` when available. Set `OCR_PHONE_STAGING_STYLE_CSS` to use a different local stylesheet for a disposable check.
 - Constant Text migration: `deployed/sql/01-constant-text.sql` and `02-constant-text-rollback.sql` run only against a disposable database. Do not run them against production.
 - Docs-only edits (`*.md`) do not require tests. Run tests only when `src/`, `tests/`, `fixtures/`, or `tools/` change.
 - Bank extractor: `node tools/extract-bank.js --check` verifies the source, slices, counts, and output hashes.

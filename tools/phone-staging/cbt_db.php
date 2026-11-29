@@ -122,6 +122,19 @@ if (!$schemaExists) {
     );
 }
 
+// Backfill the Lexis subject in existing staging databases as well as new ones.
+$lexisSubject = [':name' => 'English (Lexis & Structure)'];
+$findLexisSubject = $pdo->prepare('SELECT 1 FROM subjects WHERE subject_name = :name');
+$findLexisSubject->execute($lexisSubject);
+$hasLexisSubject = $findLexisSubject->fetchColumn() !== false;
+$findLexisSubject->closeCursor();
+if (!$hasLexisSubject) {
+    $seedLexisSubject = $pdo->prepare(
+        'INSERT INTO subjects (subject_name, is_active) VALUES (:name, 1) ON CONFLICT(subject_name) DO NOTHING'
+    );
+    $seedLexisSubject->execute($lexisSubject);
+}
+
 $pdo->exec(
     "CREATE TABLE IF NOT EXISTS cbt_exam_attempts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

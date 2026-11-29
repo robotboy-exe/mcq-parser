@@ -1,7 +1,7 @@
 # Deployment Manifest — Constant Text, Math Editor, and English Lexis
 
-Recorded: 2026-11-14; amended through 2026-11-28 for D-91–D-108 and the
-parser-convergence release tokens. Target: PHP
+Recorded: 2026-11-14; amended through 2026-11-29 for D-91–D-108, the
+parser-convergence release tokens, and the admin Subject filter width fix. Target: PHP
 8.3, MySQL 8.0.41, InnoDB, `utf8mb4_unicode_ci`. This
 manifest covers ST01 (root `ocr_helper.js`, optional `questions.constant_text`,
 the underline toolbar, and the read-only multiline preview) plus ME01/ME02/MS01 (the
@@ -30,7 +30,8 @@ set, and `cbt_practice.php` is still not part of this release.
    `footer.php`, and `cbt_exam_attempts` table. They are live-site artifacts and
    are not part of this release. Do **not** deploy the phone-staging tooling
    (`tools/phone-staging/`, `tools/start-phone-staging.sh`,
-   `tools/stop-phone-staging.sh`) or its SQLite shim.
+   `tools/stop-phone-staging.sh`) or its SQLite shim. The pinned site-wide root
+   `style.css` is used only for local staging and stays outside the release.
 3. Confirm the connection collation. On MySQL 8.0.41 a PDO
    `charset=utf8mb4` connection alone reports `utf8mb4_general_ci`. The target
    `cbt_db.php`/server must set the session collation
@@ -59,7 +60,7 @@ paths. Deploy the SQL ops files to the ops directory, not the public web root.
 
 | File | Lines / LF bytes | SHA-256 (LF) | Deploy to | Notes |
 |---|---:|---|---|---|
-| `deployed/admin_questions.php` | 1057 / 62879 | `ce42ee6262dcd53f066506d64c85d2e8c98f4765d535dd54d75dcbe5308c745b` | site root | native form, Constant Text, session prefill, authenticated exact PDO save diagnostics, and the D-108 subject display alias; loads `src/parser/core.js?v=2.5.11` before the thin `ocr_helper.js?v=2.4.14` adapter, underline, the renderer as `?v=2.3.4`, the read-only preview as `question-preview.css?v=1.1.3`, `math-tool.js?v=1.1.2`, and `math-tool.css?v=1.1.1`; context code removed |
+| `deployed/admin_questions.php` | 1057 / 62985 | `ea5bd91e3dadc90cd3505668b3b0194cb3b8a5fd279e5a0c12d06840e15edb79` | site root | native form, Constant Text, session prefill, authenticated exact PDO save diagnostics, and the D-108 subject display alias; both Subject filters stay within their form width; loads `src/parser/core.js?v=2.5.11` before the thin `ocr_helper.js?v=2.4.14` adapter, underline, the renderer as `?v=2.3.4`, the read-only preview as `question-preview.css?v=1.1.3`, `math-tool.js?v=1.1.2`, and `math-tool.css?v=1.1.1`; context code removed |
 | `deployed/admin_question_store.php` | 113 / 4918 | `ff93f0c924159662f843ec83ed9e78c3815dc1549805a8c79a631f702577dc1b` | site root | extracted save/delete transaction; explicit columns; `constant_text` |
 | `deployed/cbt.php` | 1085 / 47093 | `29d734ba18e0737d19a4326e9c0fa2f63b047291935b0a8426f9aff55bde0c96` | site root | standalone delivery; existing limited selection plus EL01 post-fetch ordering; aliased subject displays; Constant Text weight 800 and question weight 700; marker options; inline full-width fraction/connected-root/matrix rules; loads `src/owner-tool/render.js?v=2.3.4` |
 | `deployed/cbt_question_order.php` | 56 / 1444 | `5c0a9b8c125b4a1d72737b3e9a532d6e386c50b7455ba8e1f1df39c122547fb7` | site root beside `cbt.php` | exact trusted-subject grouped display ordering only; members restored to ascending original `id`, shuffled groups, blank singletons |

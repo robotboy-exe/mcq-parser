@@ -918,7 +918,7 @@ if (is_file(__DIR__ . '/header.php')) {
                 <h2 style="margin-bottom:8px">All Questions</h2>
                 <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px">
                     <label for="subject_id_filter" style="font-weight:700">Filter by subject:</label>
-                    <select id="subject_id_filter" name="subject_id" style="max-width:320px;border:1px solid #d5dfe9;border-radius:8px;padding:10px 12px;background:#fff;color:#263445;font:inherit">
+                    <select id="subject_id_filter" name="subject_id" style="max-width:min(320px,100%);box-sizing:border-box;border:1px solid #d5dfe9;border-radius:8px;padding:10px 12px;background:#fff;color:#263445;font:inherit">
                         <option value="0" <?php echo $selectedSubjectId === 0 ? 'selected' : ''; ?>>All Subjects</option>
                         <?php foreach ($subjects as $subject): ?>
                             <option value="<?php echo (int) $subject['id']; ?>" <?php echo $selectedSubjectId === (int) $subject['id'] ? 'selected' : ''; ?>><?php echo h(cbt_subject_display_name((string) $subject['subject_name'])); ?></option>
@@ -927,9 +927,9 @@ if (is_file(__DIR__ . '/header.php')) {
                     <button class="admin-btn" type="submit" style="padding:10px 16px">Show Subject</button>
                 </form>
                 <form method="get" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:0 0 16px;padding:14px;background:#f7f9fc;border:1px solid #e1e7ef;border-radius:10px">
-                    <div style="display:flex;flex-direction:column;gap:5px">
+                    <div style="display:flex;flex-direction:column;gap:5px;min-width:0;max-width:100%">
                         <label for="combined_subject_id" style="font-weight:700">Subject</label>
-                        <select id="combined_subject_id" name="subject_id" style="min-width:190px;border:1px solid #d5dfe9;border-radius:8px;padding:10px 12px;background:#fff;color:#263445;font:inherit">
+                        <select id="combined_subject_id" name="subject_id" style="min-width:min(190px,100%);max-width:100%;box-sizing:border-box;border:1px solid #d5dfe9;border-radius:8px;padding:10px 12px;background:#fff;color:#263445;font:inherit">
                             <option value="0">All Subjects</option>
                             <?php foreach ($subjects as $subject): ?>
                                 <option value="<?php echo (int) $subject['id']; ?>" <?php echo $selectedSubjectId === (int) $subject['id'] ? 'selected' : ''; ?>><?php echo h(cbt_subject_display_name((string) $subject['subject_name'])); ?></option>

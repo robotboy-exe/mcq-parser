@@ -8,6 +8,7 @@ PORT="${OCR_PHONE_STAGING_PORT:-8080}"
 USERNAME="${OCR_PHONE_STAGING_USERNAME:-staging}"
 PASSWORD="${OCR_PHONE_STAGING_PASSWORD:-phone-test}"
 TMP_BASE="${OCR_PHONE_STAGING_TMP:-${HOME:?HOME is required}/tmp}"
+STYLE_CSS="${OCR_PHONE_STAGING_STYLE_CSS:-${HOME:?HOME is required}/projects/Bruh/last-deployed/style.css}"
 STAGING_ROOT="$TMP_BASE/ocr-phone-staging-root"
 DATABASE="$TMP_BASE/ocr-phone-staging.sqlite"
 PID_FILE="$TMP_BASE/ocr-phone-staging.pid"
@@ -25,6 +26,9 @@ done
 
 [[ "$PORT" =~ ^[0-9]+$ ]] && ((PORT >= 1 && PORT <= 65535)) \
     || fail "OCR_PHONE_STAGING_PORT must be between 1 and 65535."
+if [[ -n "${OCR_PHONE_STAGING_STYLE_CSS:-}" && ! -f "$STYLE_CSS" ]]; then
+    fail "Staging stylesheet not found: $STYLE_CSS."
+fi
 
 mkdir -p "$TMP_BASE" "$STAGING_ROOT"
 
@@ -45,6 +49,9 @@ copy_current "$ROOT/ocr_helper.js" "$STAGING_ROOT/ocr_helper.js"
 copy_current "$SCRIPT_DIR/phone-staging/cbt_db.php" "$STAGING_ROOT/cbt_db.php"
 copy_current "$SCRIPT_DIR/phone-staging/header.php" "$STAGING_ROOT/header.php"
 copy_current "$SCRIPT_DIR/phone-staging/footer.php" "$STAGING_ROOT/footer.php"
+if [[ -f "$STYLE_CSS" ]]; then
+    copy_current "$STYLE_CSS" "$STAGING_ROOT/style.css"
+fi
 
 if [[ -e "$STAGING_ROOT/src" && ! -L "$STAGING_ROOT/src" ]]; then
     fail "$STAGING_ROOT/src exists and is not the staging symlink."
