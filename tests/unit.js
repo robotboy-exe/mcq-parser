@@ -185,11 +185,13 @@ test('parseQuestion keeps the real option label after a single trailing initial'
   // frozen BLOCK-1 criterion is only that the following real `B.` line is not
   // absorbed and the `B.` inside option B stays in that option.
   const vitamin = parser.parseQuestion({ num: 1, text: '1. Pick one\nA. Vitamin C.\nB. Rich in B. vitamins\nC. other\nD. none' });
-  eq([vitamin.b, vitamin.d], ['Rich in B. vitamins C. other', 'none']);
+  // LF01 BLOCK-2: the real `C.` line wins over the mid-line `C.` in
+  // `Vitamin C.` (owner decisions B2 and D1 in lf-01-gate1-unblock.md).
+  eq([vitamin.a, vitamin.b, vitamin.c, vitamin.d],
+    ['Vitamin C.', 'Rich in B. vitamins', 'other', 'none']);
   const john = parser.parseQuestion({ num: 1, text: '1. Pick one\nA. John D.\nB. keep B. inside\nC. other\nD. none' });
-  eq(vitamin.a, 'Vitamin');
-  eq(john.b, 'keep B. inside');
-  eq(john.flags, ['option D missing']);
+  eq([john.b, john.d], ['keep B. inside', 'none']);
+  eq(john.flags, []);
 });
 
 test('parseQuestion keeps a trailing spaced initialism before a real option line', () => {
@@ -238,7 +240,11 @@ test('parseQuestion keeps a real option label ahead of an out-of-order letter me
   eq(pick.flags, []);
 
   const vitamin = parser.parseQuestion({ num: 1, text: '1. Pick one\nA. Vitamin C.\nB. Rich in B. vitamins (see D.)\nC. other\nD. none' });
-  eq([vitamin.a, vitamin.b], ['Vitamin', 'Rich in B. vitamins (see D.) C. other']);
+  // LF01 BLOCK-2: the named B2 vector keeps the reference inside Option B and
+  // the real A-D boundaries win (owner decisions B2 and D1).
+  eq([vitamin.a, vitamin.b, vitamin.c, vitamin.d],
+    ['Vitamin C.', 'Rich in B. vitamins (see D.)', 'other', 'none']);
+  eq(vitamin.flags, []);
 });
 
 test('parseQuestion restores the trailing real A boundary after a stem initialism', () => {
@@ -305,6 +311,82 @@ test('parsePaste keeps a governed Roman-numeral list in constantText (regressedB
   }
   eq(parsed.regions.length, 1, 'the governed list is not a structural region');
   eq(parsed.regions[0].kind, 'heading');
+});
+
+test('splitQuestions drops a compact answer-key footer before Option D (BLOCK-1)', () => {
+  const text = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const chunks = parser.splitQuestions(text);
+  eq(chunks.length, 11, 'chunk count');
+  const q11 = parser.parseQuestion(chunks[chunks.length - 1]);
+  eq([q11.question, q11.a, q11.b, q11.c, q11.d],
+    ['The major reasons for citizens reorientation in civic education are',
+      'II and V', 'III and V', 'VI and VII', 'I and II']);
+  eq(q11.flags, []);
+  eq(/OBJECTIVE ANSWERS|1\. A/.test(chunks[chunks.length - 1].text), false,
+    'key footer dropped from the manual chunk');
+  const footerless = text.replace(/OBJECTIVE ANSWERS[\s\S]*$/, '').trim();
+  const control = parser.parseQuestion(parser.splitQuestions(footerless).slice(-1)[0]);
+  eq([control.d, control.flags], ['I and II', []], 'footerless control unchanged');
+});
+
+test('parseQuestion keeps `(see X.)` inside its option across inline and folded layouts (BLOCK-3)', () => {
+  const vectors = [
+    ['1. Pick the correct answer a. one (see C.) b. two c. three d. four',
+      '1. Pick the correct answer', ['one (see C.)', 'two', 'three', 'four']],
+    ['1. Pick the correct answer a. one (see c.) b. two c. three d. four',
+      '1. Pick the correct answer', ['one (see c.)', 'two', 'three', 'four']],
+    ['1. Pick the correct answer\nA. one (see\nC.)\nB. two\nC. three\nD. four',
+      '1. Pick the correct answer', ['one (see C.)', 'two', 'three', 'four']],
+    ['1. The best alternative (see\nC.) is\nA. one\nB. two\nC. three\nD. four',
+      '1. The best alternative (see C.) is', ['one', 'two', 'three', 'four']]
+  ];
+  for (const [text, question, options] of vectors) {
+    const q = parser.parseQuestion({ num: 1, text });
+    eq([q.question, q.a, q.b, q.c, q.d], [question].concat(options), text);
+    eq(q.flags, [], text);
+  }
+  const control = parser.parseQuestion({
+    num: 1, text: '1. Pick the correct answer a. one b. two c. three d. four'
+  });
+  eq([control.a, control.b, control.c, control.d], ['one', 'two', 'three', 'four'],
+    'no-reference lowercase inline control');
+});
+
+test('splitRegions keeps a governed list through a caption, blank line, or leading paste (BLOCK-4)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const s1 = civic.replace('I. HIV/AIDS\n    II. Law and order', 'I. HIV/AIDS\n\n    II. LAW AND ORDER');
+  const s2 = civic.replace('    I. HIV/AIDS', 'CIVIC EDUCATION TERMS\n    I. HIV/AIDS');
+  const s3 = civic.slice(civic.indexOf('Carefully study'));
+  const meta = text => {
+    const parsed = parser.parsePaste(text);
+    return { q8: parsed.items.find(item => item.num === 8), regions: parsed.regions };
+  };
+  const blank = meta(s1);
+  eq(blank.q8.constantText,
+    'I. HIV/AIDS\n\nII. LAW AND ORDER\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right',
+    'S1 keeps the blank line and case');
+  eq(blank.q8.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS');
+  const caption = meta(s2);
+  eq(caption.q8.constantText, 'CIVIC EDUCATION TERMS\n' + list, 'S2 keeps the caption');
+  eq(caption.q8.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS');
+  const leading = meta(s3);
+  eq(leading.q8.constantText, list, 'S3 leading paste keeps the list');
+  eq(leading.q8.sectionInstruction, undefined, 'S3 leading intro is not sectionInstruction');
+  for (const result of [meta(civic), blank, caption]) {
+    eq(result.q8.question, 'The major reasons some countries are termed developing resulted from');
+    eq(result.q8.d, 'V and VI');
+  }
+  for (const result of [meta(civic), blank, caption, leading]) {
+    for (const region of result.regions) {
+      if (region.kind === 'heading' || region.kind === 'instruction') {
+        eq(/HIV\/AIDS|Carefully study/.test(region.text), false,
+          'governed body line in a structural region');
+      }
+    }
+  }
 });
 
 test('parseQuestion still reads a blank-line stem initial run as text', () => {

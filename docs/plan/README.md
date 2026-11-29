@@ -55,6 +55,21 @@ Last updated: 2026-11-29.
   [`lf-01-gate1-unblock.md`](live-fixes/lf-01-gate1-unblock.md). PHP suites and
   `php -l` were not run in this sandbox (owner-approved Node-only evidence);
   rigorous review of the pushed ref is required before merge.
+- LF01 phase-1 fix session (2026-11-29, `go, approve D1`): the independent
+  review's `BLOCK-1`–`BLOCK-5` and `FIX-1` are implemented and were reproduced
+  failing-first on the reviewed candidate. `src/parser/core.js` (2,552 L /
+  97,682 B, `9bf1434a…`, version `2.5.13`) now excludes a compact answer-key
+  footer from the manual chunk, keeps `(see X.)` through inline and folded
+  layouts, prefers the real A–D line chain over a mid-line mention, and owns a
+  governed list through a caption, blank line, or leading paste. `ocr_helper.js`
+  pins `2.5.13`; `deployed/admin_questions.php` loads
+  `src/parser/core.js?v=2.5.13` then `ocr_helper.js?v=2.4.15`; the rebuilt
+  `src/bookmarklet.js` is `bcae1d7a…`; `docs/DEPLOYMENT.md` is 20/20 reconciled.
+  Baseline: 87 runner, 219 unit, 51 helper, 10 underline, 7 preview, 26
+  math-tool, 69 render-markup, 10 single-source, 7 bank hashes, build check, 33
+  PHP renderer, 8 store, 14 ordering, 7/7 lint. Real manual and generated
+  artifact Loads pass every frozen vector, and the old helper URL is never
+  requested. Re-review of the frozen matrix is required; nothing was merged.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -447,7 +462,7 @@ verifies the detail path with the rest of Release A.
 
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
-| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | implementation done; review pending |
+| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | fix implemented; re-review pending |
 | phase 2 | LF02 bookmarklet passage & cloze `constant_text` convergence | rigorous | not started |
 | phase 3 | LF03 deployed `ocr_helper.js` answer key & `constant_text` filling | rigorous | not started |
 | phase 4 | LF04 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
@@ -456,10 +471,12 @@ verifies the detail path with the rest of Release A.
 
 ## Current path to cycle close
 
-1. **LF01** — `done` (implementation; rigorous review pending): `regressedBug.txt`
-   Q8–11 now stay in the governed stimulus `constantText` and `(see A.)`–
-   `(see D.)` references stay inside their stem or option, both fixed at their
-   architectural root causes in `src/parser/core.js`.
+1. **LF01** — `done` (implementation; phase-1 findings fixed; independent
+   re-review pending): `regressedBug.txt` Q8–11 now stay in the governed
+   stimulus `constantText` and `(see A.)`–`(see D.)` references stay inside
+   their stem or option, both fixed at their architectural root causes in
+   `src/parser/core.js`; the phase-1 `BLOCK-1`–`BLOCK-5` and `FIX-1` fix note is
+   in the package handoff.
 2. **LF02** — `not started`: populate `q.constantText` with passage body only
    for linked comprehension passages and cloze tables in `core.parsePaste` and
    verify bookmarklet `#constant_text` + `autosave.js` parity.

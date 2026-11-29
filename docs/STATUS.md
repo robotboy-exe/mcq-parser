@@ -6,8 +6,8 @@ Last updated: 2026-11-29.
 
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
   `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
-- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01` done and
-  awaiting rigorous review; `LF02`–`LF04` `not started`).
+- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01` fix
+  implemented and awaiting re-review; `LF02`–`LF04` `not started`).
 - Scope:
   1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
@@ -36,6 +36,25 @@ Last updated: 2026-11-29.
   PHP suites and `php -l` were not run in this sandbox (owner-approved Node-only
   evidence); rigorous review of the pushed ref is required before any merge; no
   deploy, live write, or real-branch edit.
+- `LF01` phase-1 fix session (2026-11-29, Gate 1 `go, approve D1`, review
+  [`live-fixes-2026-12-phase-1.md`](plan/reviews/live-fixes-2026-12-phase-1.md)):
+  `BLOCK-1`–`BLOCK-5` and `FIX-1` were reproduced failing-first on candidate
+  `2407dfb` and are fixed. `src/parser/core.js` (2,552 L / 97,682 B,
+  `9bf1434a…`, version `2.5.13`) drops a compact answer-key footer from the
+  manual chunk, keeps `(see X.)` through inline and folded layouts, prefers the
+  real A–D line chain over a mid-line mention, and owns a governed list through
+  a caption, blank line, or leading paste. `ocr_helper.js` (131 L / 5,221 B,
+  `325c114e…`, pin `2.5.13`) and `deployed/admin_questions.php` (1,057 L /
+  62,985 B, `1d91be68…`, `?v=2.5.13` / `?v=2.4.15`, live-origin `+99/−88`)
+  rotate both tokens; the rebuilt `src/bookmarklet.js` is 1 L / 184,375 B
+  (`bcae1d7a…`), and `docs/DEPLOYMENT.md` is reconciled 20/20. `D1` corrected
+  the two existing `tests/unit.js` assertions that froze the `BLOCK-2` values.
+  Baseline: 87 runner, 219 unit, 51 helper, 10 underline, 7 preview, 26
+  math-tool, 69 render-markup, 10 single-source, 7 bank hashes, build check;
+  PHP 8.3.32 33 renderer, 8 store, 14 ordering, 7/7 lint. Disposable SQLite
+  staging plus a real Chromium Load passed every frozen manual and generated-
+  artifact vector, and the stale helper URL was never requested. Independent
+  re-review of the frozen matrix is required; no merge, deploy, or live action.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

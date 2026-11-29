@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.12
+// Version: 2.5.13
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.12";
+const PARSER_VERSION = "2.5.13";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -197,6 +197,7 @@ function regionLineKind(line) {
 
 function headRegionGroups(lines, list) {
   let i = 0;
+  let stimulusHead = false;
   while (i < lines.length) {
     const kind = regionLineKind(lines[i]);
     if (kind === 'blank') {
@@ -220,7 +221,21 @@ function headRegionGroups(lines, list) {
       blanks = 0;
       j++;
     }
-    list.push({ kind: kind === 'text' || kind === 'option' ? 'passage' : kind, text: parts.join('') });
+    const text = parts.join('');
+    const flat = kind === 'text' || kind === 'option' ? 'passage' : kind;
+    // LF01 BLOCK-4: a leading paste may start at the stimulus intro, so its
+    // intro and governed list stay one stimulus body instead of becoming
+    // heading/instruction regions that would leak into sectionInstruction.
+    if (flat === 'instruction' && stimulusIntroLine(text)) {
+      stimulusHead = true;
+      list.push({ kind: 'passage', text });
+    } else if (stimulusHead && (flat === 'heading' || flat === 'passage')
+      && !/^(?:SECTION|PART|PAPER)\b/i.test(text)) {
+      list.push({ kind: 'passage', text });
+    } else {
+      if (flat === 'heading' || flat === 'instruction') stimulusHead = false;
+      list.push({ kind: flat, text });
+    }
     i = j;
   }
 }
@@ -272,7 +287,13 @@ function splitRegions(text) {
     if (kind === 'blank') {
       (current ? current.lines : head).push(line);
       bareOption = false;
-      if (inStimulusBlock === 'body') inStimulusBlock = false;
+      // LF01 BLOCK-4: a blank line inside a governed list does not end the
+      // stimulus body when the next content line is still an enumerator (S1).
+      if (inStimulusBlock === 'body') {
+        let next = i + 1;
+        while (next < lines.length && kinds[next] === 'blank') next++;
+        if (next >= lines.length || !stimulusListEntry(lines[next])) inStimulusBlock = false;
+      }
       continue;
     }
     if (kind === 'option') {
@@ -287,7 +308,12 @@ function splitRegions(text) {
       continue;
     }
     const governedListLine = Boolean(inStimulusBlock && stimulusListEntry(line));
-    if (current && !governedListLine && (kind === 'heading' ||
+    // LF01 BLOCK-4: a caption that follows an active stimulus intro belongs to
+    // that stimulus body, not to a heading region (S2). Real section headings
+    // still take ownership.
+    const stimulusCaption = Boolean(inStimulusBlock && kind === 'heading'
+      && !/^(?:SECTION|PART|PAPER)\b/i.test(line.trim()));
+    if (current && !governedListLine && !stimulusCaption && (kind === 'heading' ||
       (kind === 'instruction' && sawOption && !(bareOption && /^["'\u201c\u2018].*["'\u201d\u2019]$/.test(line.trim())) && !stimulusIntroLine(line)))) {
       pending.push({ kind, text: line.trim() });
       bareOption = false;
@@ -377,6 +403,15 @@ function splitRegions(text) {
   return { chunks, regions };
 }
 
+function keyRunLine(line) {
+  // LF01 BLOCK-1: a compact answer-key footer (`1. A  2. C  ...`) is one line
+  // of number/letter pairs only, so it is a key run and not option text.
+  const t = String(line == null ? '' : line).trim();
+  if (!t || keyPairs(t).length < 2) return false;
+  const rest = t.replace(/(\d{1,3})\s*[.\-:)]*\s*\(?([A-Fa-f])\)?(?![A-Za-z])/g, '');
+  return !/[A-Za-z]/.test(rest);
+}
+
 function withoutManualFooter(text) {
   // BLOCK-34: the manual adapter parses one paste without section filtering, so
   // a trailing divider run or answer-key footer must not land in Option D.
@@ -384,7 +419,8 @@ function withoutManualFooter(text) {
   let end = lines.length - 1;
   while (end >= 0) {
     const t = lines[end].trim();
-    if (!t || stimulusDividerLine(t) || stimulusKeyHeading(t) || KEY_LINE.test(t)) {
+    if (!t || stimulusDividerLine(t) || stimulusKeyHeading(t) || KEY_LINE.test(t)
+      || keyRunLine(t)) {
       end--;
       continue;
     }
@@ -562,9 +598,7 @@ function optionLabelMatches(raw, scanRaw) {
   found.sort((a, b) => a.start - b.start || b.end - a.end);
   // LF01: a parenthetical cross-reference keeps that letter's real label; it is
   // only dropped when the same letter has a non-reference boundary.
-  const solid = found.filter(item => !parentheticalReference(scanRaw, item));
-  const filtered = found.filter(item => !parentheticalReference(scanRaw, item)
-    || !solid.some(other => other.letter === item.letter));
+  const filtered = dropReferenceLabels(scanRaw, found);
   found.length = 0;
   for (const item of filtered) found.push(item);
   const matches = [];
@@ -654,6 +688,14 @@ function preferPhysicalOptionLines(raw, picked, matches) {
   return chosen;
 }
 
+function dropReferenceLabels(raw, list) {
+  // LF01 BLOCK-3: compare letters case-insensitively, so one real label for a
+  // letter drops every parenthetical mention of it whatever its case.
+  const solid = list.filter(item => !parentheticalReference(raw, item));
+  return list.filter(item => !parentheticalReference(raw, item)
+    || !solid.some(other => other.letter.toUpperCase() === item.letter.toUpperCase()));
+}
+
 function parentheticalReference(raw, token) {
   // LF01: `(see C.)` inside a stem or option is a cross-reference to another
   // option, not a boundary for that letter. Only a same-line parenthetical
@@ -661,19 +703,43 @@ function parentheticalReference(raw, token) {
   const text = String(raw == null ? '' : raw);
   let at = token.start;
   while (at < token.end && text.charAt(at) !== token.letter) at++;
+  const reference = /\(\s*(?:see(?:\s+also)?|refer\s+to|compare|cf\.?)\s*:?\s*$/i;
   const lineStart = text.lastIndexOf('\n', at - 1) + 1;
-  if (!/\(\s*(?:see(?:\s+also)?|refer\s+to|compare|cf\.?)\s*:?\s*$/i.test(text.slice(lineStart, at))) {
-    return false;
+  let before = text.slice(lineStart, at);
+  if (!reference.test(before) && /^[^\S\n]*$/.test(before) && lineStart > 0) {
+    // LF01 BLOCK-3: a folded single OCR wrap may put the label on the next
+    // line; the reference word and the closing paren still qualify it.
+    const prevStart = text.lastIndexOf('\n', lineStart - 2) + 1;
+    const wrapped = text.slice(prevStart, lineStart - 1) + ' ';
+    if (reference.test(wrapped)) before = wrapped;
   }
+  if (!reference.test(before)) return false;
   const lineEnd = text.indexOf('\n', at);
   return text.slice(at, lineEnd === -1 ? text.length : lineEnd).indexOf(')') !== -1;
 }
 
 function bestOptionCandidate(matches, raw) {
-  const picked = [];
-  for (const letter of REQUIRED_OPTION_LETTERS) {
-    const match = matches.find(p => p.letter === letter);
-    if (match) picked.push(match);
+  // LF01 BLOCK-2: the real A-D boundaries are one increasing chain, so a
+  // mid-line mention of a later letter cannot become that option's boundary
+  // ahead of the real following label (`Vitamin C.` before the real C line).
+  // D-91 inline layouts keep their result because their first chain is also
+  // the first match for each letter.
+  let picked = null;
+  for (let i = 0; i < matches.length; i++) {
+    if (matches[i].letter !== 'A') continue;
+    const chain = optionCandidateFrom(matches, i);
+    if (chain.slice(0, 4).map(p => p.letter).join('') === REQUIRED_OPTION_LETTERS) {
+      picked = chain.slice(0, 4);
+      break;
+    }
+  }
+  if (!picked) {
+    // Incomplete or out-of-order sets keep the historical first-match rule.
+    picked = [];
+    for (const letter of REQUIRED_OPTION_LETTERS) {
+      const match = matches.find(p => p.letter === letter);
+      if (match) picked.push(match);
+    }
   }
   if (!picked.length) return null;
   const physical = preferPhysicalOptionLines(raw, picked, matches);
@@ -1569,8 +1635,8 @@ function parseQuestion(chunk) {
     }
   }
   if (!hasCompleteOptionSet(matches)) {
-    const loose = optionInlineMatches(raw).concat(matches)
-      .sort((a, b) => a.start - b.start || b.end - a.end);
+    const loose = dropReferenceLabels(raw, optionInlineMatches(raw).concat(matches)
+      .sort((a, b) => a.start - b.start || b.end - a.end));
     const deduped = [];
     for (const item of loose) {
       const last = deduped[deduped.length - 1];

@@ -853,6 +853,87 @@ test('manual Load routes a governed Roman-numeral list to constantText (LF01)', 
   }
 });
 
+test('manual Load keeps the compact answer key out of Option D (LF01 BLOCK-1)', () => {
+  const text = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const items = helper.parseAll(text);
+  assert.strictEqual(items.length, 11);
+  const q11 = items.find(item => item.num === 11);
+  assert.deepStrictEqual(
+    { question: q11.question, a: q11.a, b: q11.b, c: q11.c, d: q11.d },
+    {
+      question: 'The major reasons for citizens reorientation in civic education are',
+      a: 'II and V',
+      b: 'III and V',
+      c: 'VI and VII',
+      d: 'I and II'
+    }
+  );
+  assert.deepStrictEqual(q11.flags, [], 'no footer flag');
+  assert.strictEqual(q11.constantText.includes('OBJECTIVE ANSWERS'), false, 'key heading dropped');
+  assert.strictEqual(q11.constantText.includes('1. A'), false, 'key footer dropped');
+  const helperKeys = Object.keys(q11).filter(key => /^(key|ans|answer)/i.test(key));
+  assert.deepStrictEqual(helperKeys, [], 'helper holds no answer-key field');
+});
+
+test('manual Load keeps the real A-D boundaries on the B2 and (see X.) layouts (LF01 BLOCK-2, BLOCK-3)', () => {
+  const vectors = [
+    ['1. Pick one\nA. Vitamin C.\nB. Rich in B. vitamins (see D.)\nC. other\nD. none',
+      'Pick one', ['Vitamin C.', 'Rich in B. vitamins (see D.)', 'other', 'none']],
+    ['1. Pick the correct answer a. one (see C.) b. two c. three d. four',
+      'Pick the correct answer', ['one (see C.)', 'two', 'three', 'four']],
+    ['1. Pick the correct answer a. one (see c.) b. two c. three d. four',
+      'Pick the correct answer', ['one (see c.)', 'two', 'three', 'four']],
+    ['1. Pick the correct answer\nA. one (see\nC.)\nB. two\nC. three\nD. four',
+      'Pick the correct answer', ['one (see C.)', 'two', 'three', 'four']],
+    ['1. The best alternative (see\nC.) is\nA. one\nB. two\nC. three\nD. four',
+      'The best alternative (see C.) is', ['one', 'two', 'three', 'four']]
+  ];
+  const forbidden = [
+    'option A missing', 'option B missing', 'option C missing', 'option D missing',
+    'a letter appears twice (merged questions?)',
+    'option A contains section heading or instruction',
+    'option B contains section heading or instruction',
+    'option C contains section heading or instruction',
+    'option D contains section heading or instruction'
+  ];
+  for (const [text, question, options] of vectors) {
+    const item = helper.parseAll(text)[0];
+    assert.deepStrictEqual(
+      { question: item.question, a: item.a, b: item.b, c: item.c, d: item.d },
+      { question, a: options[0], b: options[1], c: options[2], d: options[3] },
+      text
+    );
+    for (const flag of forbidden) {
+      assert.strictEqual(item.flags.includes(flag), false, text + ' :: ' + flag);
+    }
+  }
+});
+
+test('manual Load keeps the governed list through a caption, blank line, or leading paste (LF01 BLOCK-4)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const s1 = civic.replace('I. HIV/AIDS\n    II. Law and order', 'I. HIV/AIDS\n\n    II. LAW AND ORDER');
+  const s2 = civic.replace('    I. HIV/AIDS', 'CIVIC EDUCATION TERMS\n    I. HIV/AIDS');
+  const s3 = civic.slice(civic.indexOf('Carefully study'));
+  const item = (text, num) => helper.parseAll(text).find(entry => entry.num === num);
+  const blank = item(s1, 8);
+  assert.strictEqual(blank.constantText,
+    'I. HIV/AIDS\n\nII. LAW AND ORDER\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right',
+    'S1 keeps the blank line and case');
+  assert.strictEqual(blank.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS');
+  const caption = item(s2, 8);
+  assert.strictEqual(caption.constantText, 'CIVIC EDUCATION TERMS\n' + list, 'S2 keeps the caption');
+  assert.strictEqual(caption.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS');
+  const leading = item(s3, 8);
+  assert.strictEqual(leading.constantText, list, 'S3 leading paste keeps the list');
+  assert.strictEqual(leading.sectionInstruction, undefined, 'S3 intro is not sectionInstruction');
+  for (const text of [civic, s1, s2]) {
+    assert.strictEqual(item(text, 7).d, 'Fair play', 'Q7-D unchanged');
+  }
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

@@ -1,6 +1,6 @@
 # LF01 — Parser Robustness: `regressedBug.txt` & Parenthetical Option References
 
-- **Status:** `done` (implementation; rigorous review pending)
+- **Status:** `done` (implementation; phase-1 review findings fixed; independent re-review pending)
 - **Cycle:** `live-fixes-2026-12` (Phase 1)
 - **Package base:** `5e39d69` (`owner-tool-integration` latest; cycle integration line `scratch/live-fixes-cycle`)
 - **Implementation branch:** short-lived `scratch/lf01-parser-robustness`
@@ -110,3 +110,87 @@ real-branch edit.
 
 **Commit:** included in this session's package-branch commit (explicit owner
 request at Gate 2); not merged into the scratch cycle line.
+
+## Fix note — phase-1 review findings (`BLOCK-1`–`BLOCK-5`, `FIX-1`)
+
+**2026-11-29 · Gate 1 `go, approve D1` · branch `scratch/lf01-parser-robustness` ·
+review target [`live-fixes-2026-12-phase-1.md`](../reviews/live-fixes-2026-12-phase-1.md).**
+`NOTE-1` is outside the requested ID list and remains non-blocking; no review
+record was edited.
+
+**Failing first on the unfixed reviewed candidate `2407dfb`** (core `parseQuestion`
+and the real exported `helper.parseAll`, exact review vectors):
+
+| Finding | Observed before the fix |
+|---|---|
+| `BLOCK-1` | Manual helper Q11-D = `I and II 1. A 2. C 3. C 4. A 5. B 6. B 7. D 8. D 9. C 10. D 11. A`. |
+| `BLOCK-2` | `a:"Vitamin"`, `b:"Rich in B. vitamins (see D.) C. other"`, `c:""`, `d:"none"`, flags `["option C missing"]`. |
+| `BLOCK-3` | P1/P2 `a:"one (see"`, `b:"two c. three"`, `c:")"`, `d:"four"`; P3 the same with `b:"two C. three"`; P4 question `"The best alternative (see"` and `c:") is"`. |
+| `BLOCK-4` | S1 `sectionInstruction:"II. LAW AND ORDER"` and the II. entry missing from `constantText`; S2 `sectionInstruction:"CIVIC EDUCATION TERMS\nI. HIV/AIDS"` and the caption missing from `constantText`; S3 `sectionInstruction` held the intro plus `I. HIV/AIDS`. |
+| `BLOCK-5` | Real Add page served `src/parser/core.js?v=2.5.12` with the stale `ocr_helper.js?v=2.4.14`; replaying `e7fe12b:ocr_helper.js` (`e5ba62b4…`) under that URL disabled Load. |
+| `FIX-1` | Exactly the three production rows (`deployed/admin_questions.php`, `ocr_helper.js`, `src/parser/core.js`) mismatched their line/byte/SHA-256 values; the other 17 matched. |
+
+**Implementation (canonical core; no new modules).** `withoutManualFooter` now
+drops a compact trailing answer-key run (`keyRunLine`, pairs only) so the manual
+chunk never carries the footer (`BLOCK-1`). `dropReferenceLabels` compares
+letters case-insensitively and `parentheticalReference` accepts one folded OCR
+wrap between the reference word and its label, and the inline fallback now
+applies the same filter, so `(see C.)` stays inside its option/stem on P1–P4
+(`BLOCK-3`). `bestOptionCandidate` prefers a complete increasing A–D chain when
+one exists, so the real `C.` line beats the mid-line `C.` in `Vitamin C.`, while
+incomplete or out-of-order sets keep the historical first-match rule (`BLOCK-2`).
+`splitRegions` keeps a governed list body across a blank line whose next content
+is still an enumerator, keeps a caption owned by an active stimulus intro, and
+`headRegionGroups` treats a leading stimulus intro plus its governed list as
+passage text rather than heading/instruction regions (`BLOCK-4`). Core is
+`2.5.13`; the helper pin is `2.5.13` and the admin page loads
+`src/parser/core.js?v=2.5.13` then `ocr_helper.js?v=2.4.15` (`BLOCK-5`).
+
+**Owner decision applied.** `D1` corrected the existing `tests/unit.js`
+assertions that froze the `BLOCK-2` defect (`Vitamin C.` A–D and the related
+`Rich in B. vitamins` vector, whose stale `option D missing` flag also went
+away); both are inside the owner-superseded B2 set. No other existing assertion
+changed; every other new case is additive.
+
+**Files (from package base `e7fe12b`).**
+
+| File | Result |
+|---|---|
+| `src/parser/core.js` | 2,552 L / 97,682 B, `9bf1434acb0a62cf9a56412523b9088c3cfc7777d82c77179a9192deb9b8fb13`, version `2.5.13`, `+114/−13` (not live-origin; no cap) |
+| `ocr_helper.js` | 131 L / 5,221 B, `325c114e62db73a2ef8035271bc5316868617b8b390ed7944b73add70e92d19b`, pin `2.5.13`, `+1/−1`; live-origin `+55/−47` |
+| `deployed/admin_questions.php` | 1,057 L / 62,985 B, `1d91be682cd62dfa92dfa6296907eea81399a4bc22a4d1daf248960ffa3c739f`, `?v=2.5.13` / `?v=2.4.15`, `+2/−2`; live-origin `+99/−88` (cap 100, no exception) |
+| `src/bookmarklet.js` | regenerated artifact, 1 L / 184,375 B, `bcae1d7a16a2288afeb6d0c01704536064b9234dcb428ee1760cc2c93154a19e` (excluded) |
+| `tests/unit.js` | 219 checks; BLOCK-1–BLOCK-4 regressions added, two frozen B2 assertions corrected under `D1` |
+| `tests/ocr-helper.js` | 51 vectors; real `helper.parseAll` regressions for BLOCK-1–BLOCK-4 |
+| `docs/DEPLOYMENT.md` | three manifest rows and every load-order/token reference reconciled (`FIX-1`) |
+
+**Evidence.** Node v24.22.1: 87 runner, 219 unit, 51 helper, 10 underline, 7
+preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
+`build.js --check` current, rebuilt body `node --check` OK and one line. PHP
+8.3.32 (static build): 33 renderer, 8 store, 14 ordering (0 fail), 7/7
+`php -l` on `deployed/*.php`. Manifest: 20/20 rows match, zero mismatches.
+
+Real surface (disposable SQLite staging, `tools/start-phone-staging.sh`, real
+Chromium through the chat's preview origin):
+
+- Manual Load of the unchanged civic file walked Q1–11: every stem and A–D
+  correct, Q11-D `I and II`, hand-entered Constant Text sentinel unchanged, no
+  radio ticked. `BLOCK-1` closes.
+- Manual Load vectors: `BLOCK-2` `Vitamin C.` / `Rich in B. vitamins (see D.)` /
+  `other` / `none` (only the short-stem advisory); P1/P2/P3/P4 exact with no
+  flags; S1 keeps `I. HIV/AIDS\n\nII. LAW AND ORDER` and the heading-only
+  `sectionInstruction`; S2 keeps `CIVIC EDUCATION TERMS` in `constantText`;
+  S3 starts at the intro and gets the list with no `sectionInstruction`; Q7-D
+  `Fair play` and Q11-D `I and II` throughout.
+- Real generated `src/bookmarklet.js` Load: the same B2/P1/P3/P4 values, civic
+  Q11-D `I and II`, and the exact 11-entry key (`1 A, 2 C, 3 C, 4 A, 5 B, 6 B,
+  7 D, 8 D, 9 C, 10 D, 11 A`).
+- `BLOCK-5`: the page requested only `src/parser/core.js?v=2.5.13` then
+  `ocr_helper.js?v=2.4.15`; a route that served the old `e7fe12b` helper bytes
+  at `?v=2.4.14` was never requested, core version equals the helper pin, and
+  the fresh Load mounted and filled with no `#ocr_error`.
+
+**Open items.** Independent re-review of the frozen matrix is required before
+LF01 is review-settled or merge-ready. No deployment, live write, real-branch
+edit, or cycle-line merge was performed. Commit and push targeted only
+`scratch/lf01-parser-robustness` on the explicit owner request.
