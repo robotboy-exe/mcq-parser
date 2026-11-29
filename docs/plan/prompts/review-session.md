@@ -18,11 +18,10 @@ with nothing after it.
 
 - Resolve `review phase N`, a package ID, or an explicitly approved phase range
   through the active map.
-- Review a clean dedicated worktree at the exact pushed candidate ref named by
-  the package handoff (for `live-fixes-2026-12`: `scratch/lfNN-*` for phase
-  reviews, `scratch/live-fixes-cycle` for cycle-wide review). Do not create,
-  switch, merge, pull, or move branches in a review session. Never review an
-  unpushed VM working tree by description.
+- Review a clean dedicated worktree at the exact pushed `scratch/pcNN-*`
+  candidate ref named by the package handoff. Do not create, switch, merge,
+  pull, or move branches in a review session. Never review an unpushed VM
+  working tree by description.
 - Read the intent, coordinator, package, handoff, implementation, tests, and
   prior review records.
 - Stop if the package is not done or the target record already exists without
@@ -115,7 +114,7 @@ supported path is a `BLOCK`; if the reviewer cannot point to the precondition
 or exception that lowers it, it stays a `BLOCK`. Every `BLOCK` quotes the text
 it violates in the same way.
 
-Write `docs/plan/reviews/<active-cycle-id>-phase-N.md` (for `live-fixes-2026-12`: `docs/plan/reviews/live-fixes-2026-12-phase-N.md`, or `live-fixes-2026-12-cycle-review.md` for a cycle-wide review). The first re-review uses
+Write `docs/plan/reviews/parser-convergence-2026-11-phase-N.md`. The first re-review uses
 `-re-review.md`; later records use `-re-review-2.md`, `-re-review-3.md`, and so
 on. A re-review explicitly disposes every requested prior finding and never
 overwrites an earlier record.
