@@ -609,10 +609,12 @@ must end with exactly one final line in this form:
 NEXT COMMAND: <exact copy-paste command>
 ```
 
-Nothing may follow that line. The command must be directly executable or
-sendable, not a description or placeholder, and must name the exact target
-branch, ref, or worktree whenever the next step depends on one (build,
-commit/push, review, fix, or scratch merge). Use
+Nothing may follow that line. The command must be directly copy-pasteable
+into the agent chat (for example `@docs/plan/prompts/phase-session.md phase 1`,
+`@docs/plan/prompts/review-session.md review phase 1`, or
+`@docs/plan/prompts/fix-session.md ...`), not prose or a description (note
+any required branch/worktree/ref in the response body above it, or as an
+argument only when the prompt takes one). Use
 `NEXT COMMAND: NONE - <reason>` only when no safe command exists.
 
 ## Definition of done
