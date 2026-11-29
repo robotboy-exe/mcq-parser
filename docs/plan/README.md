@@ -37,6 +37,24 @@ Last updated: 2026-11-29.
   `archive/live-sources/admin_questions-2026-10-31.php`, `deployed/cbt.php`
   `+78/-37` vs `archive/live-sources/cbt-2026-10-31.php`, and `ocr_helper.js`
   `+55/-47` vs `archive/live-sources/ocr_helper-2026-11-01.js`.
+- LF01 implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
+  base `e7fe12b`): the governed Roman-numeral list is owned by its stimulus intro
+  instead of being promoted to a section heading, and parenthetical option-letter
+  references are dropped from boundary selection only when a real label for that
+  letter exists. `src/parser/core.js` (2,486 L / 94,394 B, `06cc113b…`, version
+  `2.5.12`), `ocr_helper.js` (131 L / 5,221 B, `8985410c…`, pin `2.5.12`),
+  `deployed/admin_questions.php` (1,057 L / 62,985 B, `8dbe7551…`,
+  `?v=2.5.12`, cumulative live-origin `+99/−88` against the archived snapshot),
+  rebuilt `src/bookmarklet.js` (1 L / 182,707 B, `93c7dc37…`), `tests/unit.js`
+  (216), `tests/ocr-helper.js` (48 real Load vectors), and the new
+  `fixtures/expected/regressed-bug-civic.json`. Both defects were reproduced
+  failing-first (runner 86/1, unit 214/2). Full Node baseline green: 87 runner,
+  216 unit, 48 helper, 10 underline, 7 preview, 26 math-tool, 69 render-markup,
+  10 single-source, 7 bank hashes, `build.js --check`; the four owner-superseded
+  `(see ...)` expectations were updated under
+  [`lf-01-gate1-unblock.md`](live-fixes/lf-01-gate1-unblock.md). PHP suites and
+  `php -l` were not run in this sandbox (owner-approved Node-only evidence);
+  rigorous review of the pushed ref is required before merge.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -352,7 +370,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
-| 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | not started | none; parser and real-surface evidence |
+| 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done | none; parser and real-surface evidence |
 | 2 | LF02 | [Bookmarklet Passage & Cloze `constant_text` Convergence](live-fixes/lf-02-passage-cloze-constant.md) | LF01 rigorous review settled | not started | disposable SQLite/Chromium staging check |
 | 3 | LF03 | [Deployed Helper Answer Key & `constant_text` Filling](live-fixes/lf-03-helper-key-constant.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check |
 | 4 | LF04 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-04-option-math-previews.md) | LF03 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
@@ -429,7 +447,7 @@ verifies the detail path with the rest of Release A.
 
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
-| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | not started |
+| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | implementation done; review pending |
 | phase 2 | LF02 bookmarklet passage & cloze `constant_text` convergence | rigorous | not started |
 | phase 3 | LF03 deployed `ocr_helper.js` answer key & `constant_text` filling | rigorous | not started |
 | phase 4 | LF04 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
@@ -438,9 +456,10 @@ verifies the detail path with the rest of Release A.
 
 ## Current path to cycle close
 
-1. **LF01** — `not started`: fix `regressedBug.txt` Q8–11 region/stimulus
-   classification and `(see C.)` parenthetical option-reference splitting at
-   their architectural root causes in `src/parser/core.js`.
+1. **LF01** — `done` (implementation; rigorous review pending): `regressedBug.txt`
+   Q8–11 now stay in the governed stimulus `constantText` and `(see A.)`–
+   `(see D.)` references stay inside their stem or option, both fixed at their
+   architectural root causes in `src/parser/core.js`.
 2. **LF02** — `not started`: populate `q.constantText` with passage body only
    for linked comprehension passages and cloze tables in `core.parsePaste` and
    verify bookmarklet `#constant_text` + `autosave.js` parity.
@@ -480,7 +499,9 @@ retirement diff. No required finding is open for the approved close scope.
   the real A boundary; the `(see C.)` mention still splits the option text. The
   owner deferred that exact remaining case to **Parenthetical option
   references** in the next parser cycle. PC03 stays review-settled; the split
-  values remain incorrect, and the deferred case does not block this close.
+  values remained incorrect and did not block that close. **Resolved by `LF01`
+  (2026-11-29):** the reference now stays inside its option and the real A–D
+  boundaries win (D-115).
   See the [exact probe and follow-up](parser-convergence/pc-03-spaced-initialisms.md#cycle-close-disposition).
 - **Verification:** Gate 1 passed 86 parser fixtures (zero failures or pending),
   214 unit, 46 helper, 10 single-source, all other Node baselines, the seven

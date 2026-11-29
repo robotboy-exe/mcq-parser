@@ -826,6 +826,33 @@ test('manual Load keeps a bracketed option mention as text (BLOCK-42)', () => {
   assert.deepStrictEqual(item.flags, [], 'no duplicate-letter advisory');
 });
 
+test('manual Load keeps a parenthetical option reference inside its option (LF01)', () => {
+  const item = helper.parseAll('1. This happened in A. D.\nA. 70 (see C.)\nB. 80\nC. 90\nD. 100')[0];
+  assert.deepStrictEqual(
+    { question: item.question, a: item.a, b: item.b, c: item.c, d: item.d },
+    {
+      question: 'This happened in A. D.',
+      a: '70 (see C.)',
+      b: '80',
+      c: '90',
+      d: '100'
+    }
+  );
+  assert.deepStrictEqual(item.flags, [], 'no section-heading advisory from the reference');
+});
+
+test('manual Load routes a governed Roman-numeral list to constantText (LF01)', () => {
+  const items = helper.parseAll(fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8'));
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  for (const num of [8, 9, 10, 11]) {
+    const item = items.find(entry => entry.num === num);
+    assert.strictEqual(item.constantText, list, 'Q' + num + ' constantText');
+    assert.strictEqual(item.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS',
+      'Q' + num + ' sectionInstruction');
+  }
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "input_origin": "user_sample",
+  "id": "regressed-bug-civic",
+  "source": [
+    "tests/fixtures/regressed-bug-civic.txt (owner's $HOME/tmp/regressedBug.txt, SHA-256 checked in by the LF01 Gate 1 unblock commit)",
+    "docs/plan/live-fixes/lf-01-parser-robustness.md acceptance row `regressedBug.txt` Q1-11"
+  ],
+  "provenance": "Owner OCR paste, transcribed question by question from the checked-in fixture. The Roman-numeral list I-VII is the governed stimulus for Q8-11, not a section heading.",
+  "status": "CONFIRMED",
+  "input_file": "tests/fixtures/regressed-bug-civic.txt",
+  "kind": "questions",
+  "expected": {
+    "queue_count": 11,
+    "nums": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "needs_image": [5, 6],
+    "stimulus_count": 3,
+    "key": {
+      "1": "A",
+      "2": "C",
+      "3": "C",
+      "4": "A",
+      "5": "B",
+      "6": "B",
+      "7": "D",
+      "8": "D",
+      "9": "C",
+      "10": "D",
+      "11": "A"
+    },
+    "regions": [
+      {
+        "kind": "heading",
+        "text_contains": ["WASSCE CIVIC EDUCATION 2070"],
+        "from": 1,
+        "to": 11
+      }
+    ],
+    "forbidden_flags": [
+      "option A contains section heading or instruction",
+      "option B contains section heading or instruction",
+      "option C contains section heading or instruction",
+      "option D contains section heading or instruction",
+      "a letter appears twice (merged questions?)"
+    ],
+    "questions": [
+      {
+        "num": 1,
+        "question": "Which of the following is important for sustainable human relation in a society?",
+        "a": "Tolerance",
+        "b": "Birth registration",
+        "c": "Cultural affinity",
+        "d": "Rehabilitation",
+        "flags": []
+      },
+      {
+        "num": 2,
+        "question": "The machinery through which the will of the state is driven is described as",
+        "a": "administration",
+        "b": "rule of law",
+        "c": "government",
+        "d": "custom and tradition",
+        "flags": []
+      },
+      {
+        "num": 3,
+        "question": "From the above statement, it is clear that accidents can be",
+        "a": "discouraged",
+        "b": "managed",
+        "c": "eliminated",
+        "d": "prevented",
+        "flags": [],
+        "needs_image": false
+      },
+      {
+        "num": 4,
+        "question": "Local government administration promotes",
+        "a": "consensus building in governance",
+        "b": "responsible government",
+        "c": "democracy at the grassroots",
+        "d": "responsive government",
+        "flags": []
+      },
+      {
+        "num": 5,
+        "question": "The traffic sign indicated in Figure 1 means",
+        "a": "no waiting",
+        "b": "no stopping",
+        "c": "no crossing",
+        "d": "no overtaking",
+        "flags": [],
+        "needs_image": true
+      },
+      {
+        "num": 6,
+        "question": "Where you will likely not find the sign in Figure 1 in Nigeria is",
+        "a": "court areas",
+        "b": "military zone",
+        "c": "presidential villa",
+        "d": "shopping malls",
+        "flags": [],
+        "needs_image": true
+      },
+      {
+        "num": 7,
+        "question": "Which of the following values will likely cause harm to the society?",
+        "a": "Tolerance",
+        "b": "Indiscipline",
+        "c": "Politeness",
+        "d": "Fair play",
+        "flags": []
+      },
+      {
+        "num": 8,
+        "question": "The major reasons some countries are termed developing resulted from",
+        "a": "III and V",
+        "b": "IV and V",
+        "c": "II and VII",
+        "d": "V and VI",
+        "flags": [],
+        "section_instruction": "WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS"
+      },
+      {
+        "num": 9,
+        "question": "Non-negotiable entitlements of every individual on earth are",
+        "a": "II and V",
+        "b": "II and VII",
+        "c": "VI and VII",
+        "d": "III and VI",
+        "flags": [],
+        "section_instruction": "WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS"
+      },
+      {
+        "num": 10,
+        "question": "From the list above, the two experiences of individuals that require counselling are",
+        "a": "III and V",
+        "b": "I and VII",
+        "c": "II and III",
+        "d": "I and IV",
+        "flags": [],
+        "section_instruction": "WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS"
+      },
+      {
+        "num": 11,
+        "question": "The major reasons for citizens reorientation in civic education are",
+        "a": "II and V",
+        "b": "III and V",
+        "c": "VI and VII",
+        "d": "I and II",
+        "flags": [],
+        "section_instruction": "WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS"
+      }
+    ]
+  },
+  "must_not": [
+    "The Roman-numeral list entry I. HIV/AIDS becomes a section heading or sectionInstruction",
+    "The II.-VII. entries are lost from the governed constantText",
+    "Q5-Q6 stop reporting needsImage"
+  ],
+  "notes": [
+    "The list stimulus is asserted exactly (intro dropped, uniform labels) in tests/unit.js because the runner schema has no constantText key.",
+    "The header region is the only structural region; the governed list is stimulus body, not a region."
+  ],
+  "discrepancies": []
+}

@@ -1997,3 +1997,36 @@ the next shared item, its `#ocr_status` heading and `#ans_msg` answer line name
 that item at the same moment the form does, instead of staying on the question
 the tab had been showing. `save-flight` transport, storage and refusal text are
 unchanged.
+
+## D-115 — Governed enumerators stay in their stimulus, and parenthetical option references are not boundaries
+
+**Choice.** Two parser rules in `src/parser/core.js` (`2.5.12`), from the two
+items the previous cycle deferred to `LF01`:
+
+1. While a stimulus intro line owns the following body, an enumerator line
+   (`I. HIV/AIDS`, `II. Law and order`, …) is that stimulus's text, not a pending
+   section heading. `splitRegions` refuses the heading promotion for
+   `stimulusListEntry` shapes inside the guarded range, so the whole `I`–`VII`
+   list stays with its `Carefully study the following list … questions 8 to 11`
+   intro and reaches `q.constantText` (intro dropped) instead of
+   `sectionInstruction`. `stripStimulusIntro` removes OCR line indentation from
+   stimulus body text, so the list renders with uniform labels.
+2. A label inside a same-line reference parenthesis (`(see A.)`, `(see D. note)`,
+   `see also`, `refer to`, `compare`, `cf.`) is not that letter's option
+   boundary. `optionLabelMatches` drops it only when the same letter has a real
+   non-reference label, so the mention stays inside its stem or option and the
+   real A–D boundaries win. Out-of-scope controls are untouched: `A. D.`, `C. I.
+   F.`, `Vitamin C.`, `(option A. wrong)`, the D-91 spacing/repeat matrices, and
+   an incomplete or out-of-order set.
+
+**Rationale.** `INTENT.md` requires stems and options to hold only their own
+text and requires a later label-like repeat of an already selected letter to stay
+that option's text. Region ownership is the structural version of the same rule:
+lines governed by a stimulus belong to that stimulus, and a cross-reference is
+mention text rather than a boundary.
+
+**Risk.** A section that genuinely begins with a Roman numeral (`I. INTRODUCTION`)
+inside an active stimulus range is read as that stimulus's body instead of a
+heading; such a heading would already be swallowed by the same range in practice.
+The `LF01` records keep the exact probe outputs and the owner's decision that
+supersedes the old truncated `(see …)` expectations.
