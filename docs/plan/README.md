@@ -610,7 +610,9 @@ NEXT COMMAND: <exact copy-paste command>
 ```
 
 Nothing may follow that line. The command must be directly executable or
-sendable, not a description or placeholder. Use
+sendable, not a description or placeholder, and must name the exact target
+branch, ref, or worktree whenever the next step depends on one (build,
+commit/push, review, fix, or scratch merge). Use
 `NEXT COMMAND: NONE - <reason>` only when no safe command exists.
 
 ## Definition of done

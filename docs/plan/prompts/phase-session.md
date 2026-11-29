@@ -27,10 +27,11 @@ line, with nothing after it.
 7. Inspect the worktrees and identify unrelated changes. Treat
    `scratch/stimulus-followups` and `scratch/single-core-port` as read-only
    evidence/quarantine; never clean, merge, or cherry-pick them during a phase.
-8. Confirm the VM worktree is on the package's short-lived `scratch/pcNN-*`
-   implementation branch, created from the exact reviewed
-   `scratch/parser-convergence-cycle` tip. `main`, `owner-tool-integration`,
-   `experiments`, and `experiments-alt` are read-only for the whole cycle.
+8. Confirm the VM worktree is on the package's short-lived implementation
+   branch named in the package doc (for `live-fixes-2026-12`: `scratch/lfNN-*`),
+   created from the active cycle's reviewed scratch-cycle tip
+   (`scratch/live-fixes-cycle`). `main`, `owner-tool-integration`, `experiments`,
+   and `experiments-alt` are read-only for the whole cycle.
 9. Run the package's baseline commands. Before OT00 establishes the integration
    baseline, run only commands that exist on the current line and report both
    lines separately.
