@@ -1,0 +1,4 @@
+live/** -text
+last-deployed/** -text
+retired-context/** -text
+releases/*.zip -text

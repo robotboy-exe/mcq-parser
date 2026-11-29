@@ -1,0 +1,254 @@
+.owner-tool {
+  border: 1px solid #d5dfe9;
+  border-radius: 10px;
+  padding: 14px;
+  background: #f7f9fc;
+  margin-bottom: 16px;
+}
+
+.owner-tool-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  color: #263445;
+}
+
+.owner-tool-head span {
+  color: #536273;
+  font-size: 14px;
+}
+
+#owner_tool_text {
+  width: 100%;
+  min-height: 160px;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #d5dfe9;
+  border-radius: 8px;
+  background: #fff;
+  color: #263445;
+}
+
+.owner-tool-flags {
+  color: #b45309;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.owner-tool-error {
+  background: #fff4e5;
+  color: #8a4b00;
+  border: 1px solid #f0c36d;
+}
+
+.owner-tool-duplicate {
+  margin-top: 8px;
+  background: #fff8d8;
+  color: #654d00;
+  border: 1px solid #e5cf72;
+}
+
+.owner-workflow-section {
+  width: 100%;
+  box-sizing: border-box;
+  scroll-margin-top: 18px;
+}
+
+#owner-shared-texts,
+#owner-all-questions {
+  padding-top: 20px;
+  border-top: 3px solid #d5dfe9;
+}
+
+.owner-tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.owner-tool-actions .admin-btn {
+  margin: 0;
+}
+
+.owner-tool-format {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.owner-tool-format .admin-btn {
+  margin: 0;
+}
+
+.owner-tool-hint {
+  color: #536273;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.owner-tool-preview-wrap {
+  margin-top: 10px;
+}
+
+.owner-tool-preview {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px dashed #d5dfe9;
+  border-radius: 8px;
+  background: #fff;
+  color: #263445;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.owner-context-panel {
+  margin: 0 0 14px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #d5dfe9;
+}
+
+.owner-context-select {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #d5dfe9;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #263445;
+  font: inherit;
+}
+
+.owner-context-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  color: #263445;
+}
+
+.owner-context-head .admin-btn {
+  margin: 0;
+}
+
+.owner-context-hint {
+  color: #536273;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.owner-context-status {
+  margin-top: 10px;
+  color: #536273;
+  font-size: 13px;
+}
+
+.owner-context-warning {
+  margin-top: 8px;
+}
+
+.owner-form-group {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 2px solid #cbd8e6;
+  border-radius: 10px;
+}
+
+.owner-form-group > legend {
+  padding: 0 7px;
+  color: #263445;
+  font-weight: 800;
+}
+
+.owner-link-fields {
+  border-color: #7fb1d6;
+  background: #edf7ff;
+}
+
+.owner-question-fields {
+  border-color: #cbd8e6;
+  background: #fbfcfe;
+}
+
+.cbt-context-card {
+  margin: 0 0 20px;
+  border: 1px solid #b8d1e6;
+  border-radius: 12px;
+  background: #f5faff;
+  overflow: hidden;
+}
+
+.cbt-context-title {
+  padding: 13px 16px;
+  color: #0d3b66;
+  background: #e1effa;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cbt-context-title:focus-visible {
+  outline: 3px solid #1769aa;
+  outline-offset: -3px;
+}
+
+.cbt-context-text {
+  padding: 17px 18px;
+  color: #1f2d3d;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cbt-context-gap {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 5px;
+  border: 1px solid #9cb6cc;
+  border-radius: 5px;
+  background: #fff;
+  color: #304b63;
+  font-weight: 700;
+}
+
+.cbt-context-gap-active {
+  border-color: #a85b00;
+  background: #ffe39b;
+  color: #5d3100;
+  box-shadow: 0 0 0 2px rgba(168, 91, 0, .16);
+}
+
+.result-question-text + .cbt-context-card {
+  margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .owner-form-group {
+    padding: 12px;
+  }
+
+  .cbt-context-title {
+    padding: 12px 13px;
+  }
+
+  .cbt-context-text {
+    padding: 14px 13px;
+    font-size: 15px;
+  }
+}
+
+@media print {
+  .cbt-context-card {
+    break-inside: avoid;
+  }
+
+  .cbt-context-title {
+    background: #fff;
+  }
+}

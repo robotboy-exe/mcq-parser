@@ -83,6 +83,8 @@ paths. Deploy the SQL ops files to the ops directory, not the public web root.
 
 Do **not** deploy `deployed/sql/base-schema.working.sql`; it is repo-only test
 support. Do not deploy any file under `archive/`.
+Use the [release workspace](../release-workspace/README.md) to prepare a ZIP of
+the selected files. The last-deployed snapshot is for local reproduction.
 
 ## 3. Upload order
 

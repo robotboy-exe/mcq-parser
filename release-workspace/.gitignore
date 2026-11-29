@@ -1,0 +1,4 @@
+/releases/.*
+/.live-*/
+/.last-deployed-*/
+__pycache__/
