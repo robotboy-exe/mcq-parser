@@ -4,7 +4,7 @@ This is the operational source of truth for the active owner-tool cycle. Read
 this file, [`../../INTENT.md`](../../INTENT.md), the active
 [`phase-map.md`](prompts/phase-map.md), and the one package being executed.
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-30.
 
 ## Current state
 
@@ -110,6 +110,27 @@ Last updated: 2026-11-29.
   Re-review of the frozen matrix is required. The fix was committed and pushed
   to `scratch/lf01-parser-robustness` on the owner's explicit request; nothing
   was merged, deployed or written live.
+- LF01 phase-1 re-review 3 fix session (2026-11-30, Gate 1 `go`, target
+  `8589a74` = reviewed `7c0db3e` plus its published record): re-review 3 closed
+  `BLOCK-9`–`BLOCK-11` and opened `BLOCK-12`. A leading S3 paste with only the
+  seventh entry in all caps lost that entry from Constant Text on all four
+  covered questions; it is reproduced failing-first and fixed in
+  `src/parser/core.js` (2,637 L / 102,091 B, `bb7e2770…`, version `2.5.16`,
+  +204/−18 from package base): `headRegionGroups` keeps leading governed
+  enumerators as stimulus body and leaves only the remainder as the heading
+  region, and `trimLeadingListHeading` stops at a trailing governed entry.
+  `ocr_helper.js` pins `2.5.16` (`59137b6d…`), `deployed/admin_questions.php`
+  loads `src/parser/core.js?v=2.5.16` then `ocr_helper.js?v=2.4.18`
+  (`919aca46…`), the rebuilt `src/bookmarklet.js` is 1 L / 186,445 B
+  (`5497e370…`), and `docs/DEPLOYMENT.md` is reconciled 20/20. Tests are
+  additive only: 226 unit and 58 helper checks, with no existing assertion,
+  fixture or expected output changed. Baseline green on Node v24.22.1 and
+  static PHP 8.3.32 (87 runner, 10 underline, 7 preview, 26 math-tool, 69
+  render-markup, 10 single-source, 7 bank hashes, build check; 33 renderer, 8
+  store, 14 ordering, 7/7 lint), plus real native and regenerated-bookmarklet
+  Loads on disposable SQLite staging. Re-review of the frozen matrix is
+  required; the fix was committed and pushed to `scratch/lf01-parser-robustness`
+  on the owner's explicit request; nothing was merged, deployed or written live.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -502,7 +523,7 @@ verifies the detail path with the rest of Release A.
 
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
-| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | phase-1, re-review 1 and re-review 2 findings fixed; re-review pending |
+| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | phase-1, re-review 1, re-review 2 and re-review 3 findings fixed; re-review pending |
 | phase 2 | LF02 bookmarklet passage & cloze `constant_text` convergence | rigorous | not started |
 | phase 3 | LF03 deployed `ocr_helper.js` answer key & `constant_text` filling | rigorous | not started |
 | phase 4 | LF04 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
@@ -511,13 +532,13 @@ verifies the detail path with the rest of Release A.
 
 ## Current path to cycle close
 
-1. **LF01** — `done` (implementation; phase-1, re-review 1 and re-review 2
-   findings fixed; independent re-review pending): `regressedBug.txt` Q8–11 now
-   stay in the governed stimulus `constantText` and `(see A.)`–`(see D.)`
+1. **LF01** — `done` (implementation; phase-1, re-review 1, re-review 2 and
+   re-review 3 findings fixed; independent re-review pending): `regressedBug.txt`
+   Q8–11 now stay in the governed stimulus `constantText` and `(see A.)`–`(see D.)`
    references stay inside their stem or option, both fixed at their architectural
    root causes in `src/parser/core.js`; the phase-1 `BLOCK-1`–`BLOCK-5`/`FIX-1`,
-   the re-review 1 `BLOCK-6`–`BLOCK-8` and the re-review 2 `BLOCK-9`–`BLOCK-11`
-   fix notes are in the package handoff.
+   the re-review 1 `BLOCK-6`–`BLOCK-8`, the re-review 2 `BLOCK-9`–`BLOCK-11` and
+   the re-review 3 `BLOCK-12` fix notes are in the package handoff.
 2. **LF02** — `not started`: populate `q.constantText` with passage body only
    for linked comprehension passages and cloze tables in `core.parsePaste` and
    verify bookmarklet `#constant_text` + `autosave.js` parity.

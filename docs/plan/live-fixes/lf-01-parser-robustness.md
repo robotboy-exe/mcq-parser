@@ -384,3 +384,100 @@ LF01 is review-settled or merge-ready. No deployment, live write, real-branch
 edit or cycle-line merge was performed. **Commit:** the package-branch commit and
 push were performed on the owner's explicit request and target only
 `scratch/lf01-parser-robustness`.
+
+## Fix note 4 — phase-1 re-review 3 finding (`BLOCK-12`)
+
+**2026-11-30 · Gate 1 `go` with no owner decisions · branch
+`scratch/lf01-parser-robustness` · target `8589a74` (reviewed `7c0db3e` plus its
+published record) · review
+[`live-fixes-2026-12-phase-1-re-review-3.md`](../reviews/live-fixes-2026-12-phase-1-re-review-3.md).**
+That re-review closed `BLOCK-9`–`BLOCK-11` and opened `BLOCK-12`. `NOTE-1`–`NOTE-3`
+are outside the requested ID list and remain non-blocking; no review record was
+edited, and no existing test, assertion, fixture or expected output was changed
+(every new case is additive).
+
+**Failing first on `7c0db3e`** through the real production paths (`helper.parseAll`
+= `splitQuestions` + `parseQuestion` + leading stimuli, and `core.parsePaste`) on
+the S3 partial paste with only `VII. Fundamental human right` changed to
+`VII. FUNDAMENTAL HUMAN RIGHT`:
+
+| Vector | Observed before the fix |
+|---|---|
+| Leading uppercase VII, no added heading | Q8–11 Constant Text ended at `VI. Responsible parenting`; `sectionInstruction` was `VII. FUNDAMENTAL HUMAN RIGHT` and a `heading` region of that value spanned 8–11. |
+| Same, with `OBJECTIVE QUESTIONS` inserted below the entry | Constant Text still ended at VI; `sectionInstruction` and the 8–11 heading region were both `VII. FUNDAMENTAL HUMAN RIGHT\nOBJECTIVE QUESTIONS`. |
+
+Both layouts reproduced on the manual queue and `parsePaste`; the source-case VII
+controls passed. Regions on the failing vector put the uppercase entry in the
+leading `heading` region while `trimLeadingListHeading` removed it from the body.
+
+**Implementation (canonical core; no new modules).** Both leading-path consumers
+now treat a governed enumerator as list body:
+
+- `headRegionGroups`: a heading-shaped group whose leading line(s) are still
+  governed list entries keeps those lines as a leading `passage`; only the
+  remainder becomes the `heading` region.
+- `trimLeadingListHeading`: the trailing-heading trim stops at a governed entry,
+  so `VII. …` stays in the stimulus body while a following `OBJECTIVE QUESTIONS`
+  still leaves as the covered questions' section heading.
+
+Core is `2.5.16`; the helper pin is `2.5.16`, and the admin page loads
+`src/parser/core.js?v=2.5.16` then `ocr_helper.js?v=2.4.18`.
+
+**Frozen closure matrix.**
+
+| ID | Criterion | Implementation | Evidence |
+|---|---|---|---|
+| `BLOCK-12` (vector 1) | Exactly Q8–11 with all 20 source Question/A–D values, flags `[]`, original key, all seven list lines including the typed uppercase VII, no intro; no `sectionInstruction` and no heading/instruction region. | leading `listStarted` split in `headRegionGroups`, governed-entry stop in `trimLeadingListHeading` | `tests/unit.js`, `tests/ocr-helper.js` `parseAll`, real native Load/Skip queue, all four generated `#constant_text` fields |
+| `BLOCK-12` (vector 2) | Same body; `sectionInstruction` exactly `OBJECTIVE QUESTIONS` and that text alone a `heading` region spanning 8–11. | same two functions | same four paths, including both queues |
+| Controls | Plain S3, mixed-case VII + heading, full uppercase VII with and without the heading, and the frozen `BLOCK-10` wrapped-II vector stay green; manual Constant Text, key and radios stay isolated. | unchanged paths | unit/helper assertions, real native and generated Loads, `SENTINEL` Constant Text |
+
+**Files (cumulative from package base `e7fe12b`; this session in brackets).**
+
+| File | Result |
+|---|---|
+| `src/parser/core.js` | 2,637 L / 102,091 B, `bb7e2770329527923f9ef52f14c3bd926b31e1acd5fe7c833a4ba10f205522da`, version `2.5.16`, `+204/−18` [`+15/−0`]; not live-origin, no cap |
+| `ocr_helper.js` | 131 L / 5,221 B, `59137b6d845c5ced3f090a83a23c689e4758cef40b738ce3ec82f8bb2eb943a3`, pin `2.5.16`, `+1/−1`; live-origin `+55/−47` unchanged |
+| `deployed/admin_questions.php` | 1,057 L / 62,985 B, `919aca46d95efeed7e2109a3d5540e39c123f4588f82f9dbe27032c5acf61134`, `?v=2.5.16` / `?v=2.4.18`, `+2/−2`; live-origin `+99/−88` unchanged (cap 100, no exception) |
+| `src/bookmarklet.js` | regenerated artifact, 1 L / 186,445 B, `5497e370ec56f0d129318b8b7910b92cdb7a52e18dffdb7e4e5516585a07746e` (excluded) |
+| `tests/unit.js` | 226 checks, additive (new `BLOCK-12` case plus its controls) |
+| `tests/ocr-helper.js` | 58 vectors, additive (new `BLOCK-12` `parseAll` case) |
+| `docs/DEPLOYMENT.md` | 20/20 manifest rows plus load-order, token and stop text reconciled |
+
+**Evidence.** Node v24.22.1: 87 runner, 226 unit, 58 helper, 10 underline, 7
+preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
+`build.js --check` current, rebuilt body `node --check` OK and one line. PHP
+8.3.32 (static CLI with `pdo_sqlite`): 33 renderer, 8 store, 14 ordering (0
+fail), 7/7 `php -l` on `deployed/*.php`. Manifest recheck: 20 rows, 0
+mismatches. `git diff --check` exit 0.
+
+Real surface (disposable SQLite staging on PHP 8.3.32, real Chromium through this
+chat's preview origin, authenticated admin page served
+`src/parser/core.js?v=2.5.16` then `ocr_helper.js?v=2.4.18`, core reported
+`2.5.16`; the browser fetched and hashed the served `core.js`, `ocr_helper.js`
+and `bookmarklet.js` to the exact Git blob hashes above):
+
+- Native Load, vector 1: four queued items Q8–11, each with its source stem and
+  A–D, Constant Text exactly the seven list lines ending
+  `VII. FUNDAMENTAL HUMAN RIGHT`, flags `[]`, no `sectionInstruction`.
+- Native Load, vector 2: same four items and body, `sectionInstruction` exactly
+  `OBJECTIVE QUESTIONS`. The hand-typed `SENTINEL` Constant Text stayed
+  untouched in both Loads, and the native key/radios stayed clear.
+- Regenerated bookmarklet (repo/served artifact body, only `javascript:`
+  removed): all four `#constant_text` fields and queue items held the seven
+  lines; vector 1 had no `sectionInstruction`, vector 2 exactly
+  `OBJECTIVE QUESTIONS`; key ticks were D/C/D/A and flags `[]`.
+- Controls on the same surfaces: plain S3 (seven lines, no
+  `sectionInstruction`), source-case VII + `OBJECTIVE QUESTIONS`
+  (`OBJECTIVE QUESTIONS`), full uppercase VII (civic heading),
+  full uppercase VII + heading (`OBJECTIVE QUESTIONS`), and wrapped II
+  (`II. LAW\nAND ORDER` in the body, original civic heading) all pass.
+
+**Excluded artifacts.** `src/bookmarklet.js` is generated and reported above;
+`src/bookmarklet.min.js` was not used. `archive/`, `release-workspace/`,
+`deployed/sql/`, `tools/` and the fixtures are unchanged by this session.
+
+**Open items.** Independent re-review of this frozen matrix is required before
+LF01 is review-settled or merge-ready. No deployment, live write, real-branch
+edit or cycle-line merge was performed. **Commit:** the package-branch commit and
+push were performed on the owner's explicit request and target only
+`scratch/lf01-parser-robustness`.

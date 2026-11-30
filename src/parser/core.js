@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.15
+// Version: 2.5.16
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.15";
+const PARSER_VERSION = "2.5.16";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -236,11 +236,24 @@ function headRegionGroups(lines, list) {
     } else if (stimulusHead && (flat === 'heading' || flat === 'passage')
       && !/^(?:SECTION|PART|PAPER)\b/i.test(text)) {
       if (flat === 'heading' && listStarted) {
-        // LF01 BLOCK-11: the leading list has started, so this heading governs
-        // the covered questions instead of being appended to Constant Text.
-        stimulusHead = false;
-        listStarted = false;
-        list.push({ kind: 'heading', text });
+        // LF01 BLOCK-12: an all-caps governed enumerator (`VII. ...`) is still
+        // list body; only the heading lines after it leave the stimulus.
+        const lines = String(text).split('\n');
+        let keep = 0;
+        while (keep < lines.length && stimulusListEntry(lines[keep])) keep++;
+        const body = lines.slice(0, keep).join('\n');
+        const heading = lines.slice(keep).join('\n');
+        if (body) {
+          list.push({ kind: 'passage', text: body });
+          listStarted = true;
+        }
+        if (heading) {
+          // LF01 BLOCK-11: the leading list has started, so this heading governs
+          // the covered questions instead of being appended to Constant Text.
+          stimulusHead = false;
+          listStarted = false;
+          list.push({ kind: 'heading', text: heading });
+        }
       } else {
         list.push({ kind: 'passage', text });
         if (String(text).split('\n').some(line => stimulusListEntry(line))) listStarted = true;
@@ -1509,7 +1522,9 @@ function trimLeadingListHeading(stim) {
   if (!body.some(line => stimulusListEntry(line))) return stim;
   let end = body.length;
   while (end > 0 && !body[end - 1].trim()) end--;
-  while (end > 0 && regionHeading(body[end - 1].trim())) end--;
+  // LF01 BLOCK-12: a trailing all-caps governed enumerator is list body, so the
+  // trim stops there instead of eating the last entry.
+  while (end > 0 && regionHeading(body[end - 1].trim()) && !stimulusListEntry(body[end - 1])) end--;
   stim.text = body.slice(0, end).join('\n').trim();
   return stim;
 }

@@ -7,8 +7,8 @@ Last updated: 2026-11-30.
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
   `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
-  phase-1, re-review 1 and re-review 2 fixes implemented, awaiting re-review;
-  `LF02`–`LF04` `not started`).
+  phase-1, re-review 1, re-review 2 and re-review 3 fixes implemented, awaiting
+  re-review; `LF02`–`LF04` `not started`).
 - Scope:
   1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
@@ -90,6 +90,25 @@ Last updated: 2026-11-30.
   7 preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
   build check; 33 renderer, 8 store, 14 ordering, 7/7 lint) plus real native and
   regenerated-bookmarklet Loads on disposable SQLite staging. Re-review is
+  required; the fix was committed and pushed to `scratch/lf01-parser-robustness`
+  on the owner's explicit request; nothing was merged, deployed or written live.
+- `LF01` phase-1 re-review 3 fix session (2026-11-30, Gate 1 `go`, target
+  `8589a74` = reviewed `7c0db3e` plus its published record): re-review 3 closed
+  `BLOCK-9`–`BLOCK-11` and opened `BLOCK-12`, where a leading S3 paste with only
+  the seventh entry in all caps lost that entry from all four Constant Text
+  fields. Reproduced failing-first and fixed in `src/parser/core.js` (2,637 L /
+  102,091 B, `bb7e2770…`, version `2.5.16`): `headRegionGroups` keeps leading
+  governed enumerators as stimulus body and leaves only the remainder as the
+  heading region, and `trimLeadingListHeading` stops at a trailing governed
+  entry. `ocr_helper.js` pins `2.5.16` (`59137b6d…`),
+  `deployed/admin_questions.php` loads `?v=2.5.16` then `?v=2.4.18`
+  (`919aca46…`, live-origin `+99/−88`), the rebuilt `src/bookmarklet.js` is
+  1 L / 186,445 B (`5497e370…`), and `docs/DEPLOYMENT.md` is 20/20. Tests are
+  additive only (226 unit, 58 helper). Baseline green on Node v24.22.1 and
+  static PHP 8.3.32 (87 runner, 10 underline, 7 preview, 26 math-tool, 69
+  render-markup, 10 single-source, 7 bank hashes, build check; 33 renderer, 8
+  store, 14 ordering, 7/7 lint) plus real native and regenerated-bookmarklet
+  Loads with the frozen controls on disposable SQLite staging. Re-review is
   required; the fix was committed and pushed to `scratch/lf01-parser-robustness`
   on the owner's explicit request; nothing was merged, deployed or written live.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle

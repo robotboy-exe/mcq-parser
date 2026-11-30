@@ -487,6 +487,59 @@ test('splitRegions binds a leading after-list heading to the covered questions (
     'S3 control has no sectionInstruction');
 });
 
+test('splitRegions keeps an all-caps final list entry in a leading paste (BLOCK-12)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. FUNDAMENTAL HUMAN RIGHT';
+  const key = { 1: 'A', 2: 'C', 3: 'C', 4: 'A', 5: 'B', 6: 'B', 7: 'D', 8: 'D', 9: 'C', 10: 'D', 11: 'A' };
+  const upper = civic.replace('VII. Fundamental human right', 'VII. FUNDAMENTAL HUMAN RIGHT');
+  const partial = upper.slice(upper.indexOf('Carefully study'));
+
+  const parsed = parser.parsePaste(partial);
+  for (const num of [8, 9, 10, 11]) {
+    const q = parsed.items.find(item => item.num === num);
+    eq(q.constantText, list, 'Q' + num + ' keeps the uppercase VII entry');
+    eq(q.sectionInstruction, undefined, 'Q' + num + ' has no sectionInstruction');
+    eq(q.flags, [], 'Q' + num + ' flags');
+  }
+  eq(parsed.regions.some(region => region.kind === 'heading' || region.kind === 'instruction'), false,
+    'no heading or instruction region');
+  eq([parsed.items.find(q => q.num === 8).question, parsed.items.find(q => q.num === 8).a,
+    parsed.items.find(q => q.num === 8).b, parsed.items.find(q => q.num === 8).c,
+    parsed.items.find(q => q.num === 8).d],
+  ['The major reasons some countries are termed developing resulted from',
+    'III and V', 'IV and V', 'II and VII', 'V and VI'], 'Q8 fields unchanged');
+  eq(parsed.items.find(q => q.num === 11).d, 'I and II', 'Q11-D unchanged');
+  eq(parsed.key, key, 'leading key unchanged');
+
+  const inserted = partial.replace('VII. FUNDAMENTAL HUMAN RIGHT',
+    'VII. FUNDAMENTAL HUMAN RIGHT\nOBJECTIVE QUESTIONS');
+  const withHeading = parser.parsePaste(inserted);
+  for (const num of [8, 9, 10, 11]) {
+    const q = withHeading.items.find(item => item.num === num);
+    eq(q.constantText, list, 'Q' + num + ' + heading keeps the uppercase VII entry');
+    eq(q.sectionInstruction, 'OBJECTIVE QUESTIONS', 'Q' + num + ' + heading sectionInstruction');
+    eq(q.flags, [], 'Q' + num + ' + heading flags');
+  }
+  const heading = withHeading.regions.find(region => region.text === 'OBJECTIVE QUESTIONS');
+  eq(heading && [heading.kind, heading.from, heading.to], ['heading', 8, 11],
+    'OBJECTIVE QUESTIONS alone is the Q8-11 heading');
+  eq(withHeading.regions.filter(region => region.kind === 'heading' || region.kind === 'instruction')
+    .map(region => region.text), ['OBJECTIVE QUESTIONS'], 'the list entry is not a heading region');
+  eq(withHeading.key, key, 'key unchanged with heading');
+
+  const full = parser.parsePaste(upper);
+  eq(full.items.find(q => q.num === 8).constantText, list, 'full uppercase VII control');
+  eq(full.items.find(q => q.num === 8).sectionInstruction,
+    'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS', 'full uppercase VII heading');
+  const fullHeading = parser.parsePaste(upper.replace('VII. FUNDAMENTAL HUMAN RIGHT',
+    'VII. FUNDAMENTAL HUMAN RIGHT\nOBJECTIVE QUESTIONS'));
+  eq(fullHeading.items.find(q => q.num === 8).constantText, list,
+    'full uppercase VII + heading control');
+  eq(fullHeading.items.find(q => q.num === 8).sectionInstruction, 'OBJECTIVE QUESTIONS',
+    'full uppercase VII + heading');
+});
+
 test('splitRegions keeps a governed list through a caption, blank line, or leading paste (BLOCK-4)', () => {
   const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
   const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'

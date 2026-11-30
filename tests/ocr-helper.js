@@ -1035,6 +1035,36 @@ test('manual Load binds a leading after-list heading to the covered questions (L
     'S3 control has no sectionInstruction');
 });
 
+test('manual Load keeps an all-caps final list entry in a leading paste (LF01 BLOCK-12)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. FUNDAMENTAL HUMAN RIGHT';
+  const upper = civic.replace('VII. Fundamental human right', 'VII. FUNDAMENTAL HUMAN RIGHT');
+  const partial = upper.slice(upper.indexOf('Carefully study'));
+
+  const items = helper.parseAll(partial);
+  for (const num of [8, 9, 10, 11]) {
+    const item = items.find(entry => entry.num === num);
+    assert.strictEqual(item.constantText, list, 'Q' + num + ' keeps the uppercase VII entry');
+    assert.strictEqual(item.sectionInstruction, undefined, 'Q' + num + ' has no sectionInstruction');
+    assert.deepStrictEqual(item.flags, [], 'Q' + num + ' flags');
+  }
+
+  const withHeading = helper.parseAll(partial.replace('VII. FUNDAMENTAL HUMAN RIGHT',
+    'VII. FUNDAMENTAL HUMAN RIGHT\nOBJECTIVE QUESTIONS'));
+  for (const num of [8, 9, 10, 11]) {
+    const item = withHeading.find(entry => entry.num === num);
+    assert.strictEqual(item.constantText, list, 'Q' + num + ' + heading keeps the entry');
+    assert.strictEqual(item.sectionInstruction, 'OBJECTIVE QUESTIONS',
+      'Q' + num + ' + heading sectionInstruction');
+    assert.deepStrictEqual(item.flags, [], 'Q' + num + ' + heading flags');
+  }
+
+  const plain = helper.parseAll(civic.slice(civic.indexOf('Carefully study')));
+  assert.strictEqual(plain.find(entry => entry.num === 8).constantText.split('\n').length, 7,
+    'source-case S3 control keeps seven list lines');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();
