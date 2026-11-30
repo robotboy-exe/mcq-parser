@@ -39,8 +39,8 @@ Condense the parser/bookmarklet `constant_text` convergence and deployed helper 
 - **Manual-only boundary (strictly excluded from `ocr_helper.js`):**
   - Zero `needsImage` diagram prompt/blocking, zero image plan UI, zero dry run, zero auto-save, zero in-place `fetch` save, zero batch history, and zero bookmarklet title/overlay. Manual form submit (`ocrSubmitted`) stays as-is.
 - **Externalize-first, tests & docs:**
-  - The 100-addition live-origin cap does **not** apply to `ocr_helper.js` (`D-116`), so implement Part B cleanly inside `ocr_helper.js` without adding an extra `<script>` file/include.
-  - `deployed/admin_questions.php` sits at `+99/−88` vs `archive/live-sources/admin_questions-2026-10-31.php` (1 addition remaining under 100): rotating `?v=` script tokens (`src/parser/core.js`, `ocr_helper.js`) lands at `+101/−90` (`+1` over the 100-addition PHP cap, zero structural/HTML/PHP logic changes). **Owner Gate 1 approval recorded (2026-11-30):** approved `+101/−90` (`+1` token-line excess) on `deployed/admin_questions.php` for `?v=` script token rotation only.
+  - The live-origin cap does **not** apply to `ocr_helper.js` (`D-116`), so implement Part B cleanly inside `ocr_helper.js` without adding an extra `<script>` file/include.
+  - `deployed/admin_questions.php` sits at `+11` net lines (`+99/−88` vs frozen `archive/live-sources/admin_questions-2026-10-31.php`, cap `≤ +20` net): rotating `?v=` script tokens (`src/parser/core.js`, `ocr_helper.js`) adds `0` net lines (stays `+11` net, well inside the `+20` net cap—no exception needed).
   - Update `tests/ocr-helper.js` (replacing pre-`D-116` policy assertions that prohibited `ansKey`, `parsePaste`, and `constant_text` with real-module + DOM Load checks covering combined paste, key-only paste, E/F→D tick, clear key, `constant_text` fill/clear, and absence of autosave/blocking).
   - Reconcile `docs/DEPLOYMENT.md` (rotated `?v=` tokens and 20 manifest rows) and `docs/SPEC.md` if implementation details refine anything further.
 

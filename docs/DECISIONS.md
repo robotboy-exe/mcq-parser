@@ -2040,11 +2040,17 @@ supersedes the old truncated `(see …)` expectations.
    to `core.parsePaste` to gain:
    - Answer Key loading (`ansKey` combined `questions + key` paste and key-only paste against the active queue, `ansKeyBatch`, `ansKeyConflicts`, E/F→D collapse tick, `#ans_msg`, and `#ans_clear`), and
    - `#constant_text` fill (`q.constantText || ''`) and clear (`''` on standalone or diagram-only items).
-   Per owner direction, the 100-addition live-origin cap does **not** apply to
+   Per owner direction (2026-11-30), the live-origin cap does **not** apply to
    `ocr_helper.js`, so Part B lives directly in `ocr_helper.js` with no new
    `<script>` include required in `deployed/admin_questions.php`.
-3. **Preserved boundaries:** Lead-in/intro instruction lines, passage/cloze titles, `sectionInstruction`, dividers, and diagram/image-only blocks (`[diagram]`) never enter any form field. The deployed manual helper stays strictly manual-submit only (`ocrSubmitted`), with **zero** `needsImage` diagram blocking, image plan, dry run, auto-save, in-place `fetch` save, or batch history (those remain stimulus-bookmarklet-only).
+3. **Live-origin PHP net-line caps:** Replaced the old 100-raw-additions rule
+   with **net line growth (`additions − deletions`)** against the frozen
+   `archive/live-sources/` snapshots: `deployed/admin_questions.php` **≤ +20 net**
+   (currently `+11` net), `deployed/cbt.php` **≤ +70 net** (currently `+41`
+   net), and `deployed/answer_details.php` **≤ +30 net** (currently `+18` net);
+   `ocr_helper.js` is exempt.
+4. **Preserved boundaries:** Lead-in/intro instruction lines, passage/cloze titles, `sectionInstruction`, dividers, and diagram/image-only blocks (`[diagram]`) never enter any form field. The deployed manual helper stays strictly manual-submit only (`ocrSubmitted`), with **zero** `needsImage` diagram blocking, image plan, dry run, auto-save, in-place `fetch` save, or batch history (those remain stimulus-bookmarklet-only).
 
-**Rationale.** Eliminates maintaining two divergent parsing behaviors between the bookmarklet and the deployed helper for shared passages, cloze tables, and answer keys while preserving manual-POST isolation on `admin_questions.php`.
+**Rationale.** Eliminates maintaining two divergent parsing behaviors between the bookmarklet and the deployed helper for shared passages, cloze tables, and answer keys while preserving manual-POST isolation on `admin_questions.php` and preventing PHP file bloat.
 
-**Risk.** `deployed/admin_questions.php` sits at `+99/−88` from its archived snapshot, so rotating `?v=` cache-buster tokens for `src/parser/core.js` and `ocr_helper.js` brings `deployed/admin_questions.php` to `+101/−90` (`+1` over the 100-addition PHP cap; owner-approved 2026-11-30 for `?v=` token rotation only).
+**Risk.** Rotating `?v=` script tokens in `deployed/admin_questions.php` keeps it at `+11` net lines (within its `+20` net cap, no exception needed).

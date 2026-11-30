@@ -147,11 +147,14 @@ this file, stop and ask instead of silently changing the product direction.
 - `scratch/stimulus-followups` preserves the old uncommitted work as evidence.
   The pre-package `scratch/single-core-port` diff and its external backup are
   quarantined exploration, not acceptance evidence and not a cherry-pick source.
-- This cycle is externalize-first. For each live-origin PHP production file, the
-  cumulative additions from its archived live snapshot must not exceed 100 by
-  `git diff --numstat`, or the owner must approve the excess; the 100-addition
-  cap does not apply to `ocr_helper.js` (`D-116`). New production modules have no
-  fixed line cap but stay cohesive and have an explicit deployment path.
+- This cycle is externalize-first. For each live-origin PHP production file,
+  cumulative net line growth (`additions − deletions` by `git diff --numstat`)
+  against its frozen `archive/live-sources/` snapshot must not exceed its cap
+  (`deployed/admin_questions.php` ≤ +20 net, `deployed/cbt.php` ≤ +70 net,
+  `deployed/answer_details.php` ≤ +30 net), or the owner must approve the
+  excess; the live-origin cap does not apply to `ocr_helper.js` (`D-116`). New
+  production modules have no fixed line cap but stay cohesive and have an
+  explicit deployment path.
 - Acceptance evidence must execute the real production modules and paths.
 - Do not commit unless the user explicitly asks.
 - Do not edit archived source snapshots.

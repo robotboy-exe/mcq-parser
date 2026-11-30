@@ -33,11 +33,14 @@ Last updated: 2026-11-30.
   candidate cross-checked); and the key/main scratch merge at `793cb8f`.
   The pre-package `scratch/single-core-port` diff and its external backup are
   quarantined exploration, not package evidence or a cherry-pick source.
-- Current live-origin baselines against archived snapshots (relevant to
-  externalize-first Gate 1 checks): `deployed/admin_questions.php` `+99/-88` vs
+- Current live-origin baselines against frozen archived snapshots:
+  `deployed/admin_questions.php` `+99/−88` (`+11` net, cap `+20` net) vs
   `archive/live-sources/admin_questions-2026-10-31.php`, `deployed/cbt.php`
-  `+78/-37` vs `archive/live-sources/cbt-2026-10-31.php`, and `ocr_helper.js`
-  `+55/-47` vs `archive/live-sources/ocr_helper-2026-11-01.js`.
+  `+78/−37` (`+41` net, cap `+70` net) vs
+  `archive/live-sources/cbt-2026-10-31.php`, `deployed/answer_details.php`
+  `+21/−3` (`+18` net, cap `+30` net) vs
+  `archive/live-sources/answer_details-2026-11-02.php`, and `ocr_helper.js`
+  `+55/−47` (exempt from the live-origin cap per `D-116`).
 - LF01 implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`): the governed Roman-numeral list is owned by its stimulus intro
   instead of being promoted to a section heading, and parenthetical option-letter
@@ -361,12 +364,14 @@ and cycle close.
 
 - Record an exact package-base Git ref before implementation. A fix session
   inherits the original package base and does not reset its line counters.
-- For each live-origin PHP production file (`deployed/admin_questions.php`,
-  `deployed/cbt.php`, `deployed/answer_details.php`), the cumulative additions
-  from its archived live snapshot must not exceed 100 by `git diff --numstat`.
-  Deletions do not offset additions. This protects the original live PHP entry
-  points; the 100-addition cap does not apply to `ocr_helper.js` (per owner
-  direction, `D-116`).
+- For each live-origin PHP production file, cumulative **net** line growth
+  (`additions − deletions` from `git diff --numstat`) against its frozen
+  archived live snapshot must stay within its file cap:
+  - `deployed/admin_questions.php` vs `archive/live-sources/admin_questions-2026-10-31.php`: **≤ +20 net lines**
+  - `deployed/cbt.php` vs `archive/live-sources/cbt-2026-10-31.php`: **≤ +70 net lines**
+  - `deployed/answer_details.php` vs `archive/live-sources/answer_details-2026-11-02.php`: **≤ +30 net lines**
+  This protects the original live PHP entry points from bloat; the live-origin
+  cap does not apply to `ocr_helper.js` (per owner direction, `D-116`).
 - New phase-cycle production modules have no fixed line cap. They must remain
   cohesive, avoid unnecessary fragmentation, and have an explicit deployment
   path.
