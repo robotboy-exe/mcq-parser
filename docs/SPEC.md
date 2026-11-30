@@ -19,10 +19,14 @@ Root `ocr_helper.js` is loaded by the existing "Add a New Question" admin page
    contain `edit=`.
 2. Injects one paste box, a Load button, a status line, Skip, and Clear
    controls before the form.
-3. Parses the paste into a queue in `localStorage.ocrQueue`, fills the native
-   form one question at a time from `ocrMeta`, and leaves saving manual through
+3. Parses the paste via `core.parsePaste` into `localStorage.ocrQueue` (plus
+   `ansKey` / `ansKeyBatch` / `ansKeyConflicts` when an answer key is present),
+   fills the native form one question at a time (`ocrMeta`, `constant_text`
+   from `q.constantText || ''`, `question_text`, `option_a`–`option_d`, and
+   `correct_option` radio tick from `ansKey`), and leaves saving manual through
    the existing form POST (CSRF token intact).
-4. Does not write an answer key, auto-save, or submit the form.
+4. Does not auto-save, dry-run, submit the form in-place, or run `needsImage` /
+   image-plan blocking.
 
 The admin page also loads `src/underline-toolbar.js`, which adds one runtime
 Underline button for Constant Text, question text, and options A–D, and
@@ -31,16 +35,17 @@ preview through `src/owner-tool/render.js`. The shared-text/context subsystem
 is archived and not loaded, and the retired key-only comparator is no longer
 shipped.
 
-Root `ocr_helper.js` has no reference to `constant_text` and cannot populate it.
-A passage/cloze-shaped paste may still be interpreted as ordinary question text
-and options by the ordinary-question fallback and carry advisory flags; it is
-never extracted or routed into Constant Text.
+Under `D-116`, both the stimulus bookmarklet and the deployed manual helper
+populate `constant_text` from `q.constantText || ''` (the text body of
+comprehension passages, cloze passages, and text-only shared write-ups/lists,
+excluding headings/titles and intro instruction lines) and clear `constant_text`
+on standalone or diagram-only items.
 
-The Auto-Save, image-plan, answer-key, and comprehension/cloze sections below
-describe the supported stimulus bookmarklet (`src/bookmarklet.js`, built from
+The Auto-Save, image-plan, and in-place save sections below describe the
+supported stimulus bookmarklet (`src/bookmarklet.js`, built from
 `src/parser/core.js`, `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js`,
-and `src/ui/ui.js`); they are separate from the deployed manual helper
-(`ocr_helper.js`) and are not shipped on `admin_questions.php`.
+and `src/ui/ui.js`); those automation and diagram-blocking features remain
+excluded from the deployed manual helper (`ocr_helper.js`).
 
 ### 1.1 Production root-helper option labels
 
@@ -229,8 +234,8 @@ them in a field below.
 | `question_text` | The question stem only | Option text, section headings, instruction lines, dividers, shared stimulus/table, answer key, question numbers |
 | `option_a`–`option_d` | That option's own text only | Headings, instructions, the next question's options, E/F text, answer key |
 | `subject_id`, `exam_category_id`, `exam_year` | Saved/selected metadata only | Pasted headings or arbitrary text |
-| `constant_text` | Manual entry only (the root helper never writes it) | Any parser output |
-| `correct_option` | Manual selection only | Any parser tick |
+| `constant_text` | Manual entry or `q.constantText` body only (comprehension/cloze/text-stimulus body without title or intro; cleared to `''` on standalone/diagram items under `D-116`) | Passage/cloze titles, lead-in/intro instruction lines, section headings, dividers, diagram-only markers |
+| `correct_option` | Manual selection or `ansKey` match for the active batch (`D-116`) | Unmatched/conflicted key guesses outside `ansKey` |
 
 Hard rules:
 
@@ -238,8 +243,8 @@ Hard rules:
 2. A line whose real home is out of scope is dropped; it is never reassigned to
    the nearest question or option.
 3. A section heading or instruction line is never `question_text` and never
-   `option_*` text. In this release it is discarded because Constant Text is
-   manual.
+   `option_*` text. Section headings, passage/cloze titles, and lead-in intro
+   lines are discarded and never enter `constant_text`.
 4. When assignment is uncertain, emit an advisory flag; do not merge.
 5. Every rule above is enforced by a fixture or a real-helper form test.
 
@@ -620,12 +625,10 @@ All flags are advisory. They are rendered as `Check this one: ...` in
 `#ocr_save_flag` under the submit button (after `#ans_res`). They never block
 loading, queueing, or saving.
 
-The deployed manual helper (`ocr_helper.js`) implements the first four rows below
-plus the duplicate-letter warning; it does not parse answer keys and therefore
-never emits numbering-gap or E/F rows. Those rows — together with the stimulus
-bookmarklet's `[missing text]` and Constant Text checks — apply to the supported
-stimulus bookmarklet (`src/bookmarklet.js`), kept separate from the deployed
-helper.
+The deployed manual helper (`ocr_helper.js`) consumes `core.parsePaste` (`D-116`)
+and surfaces advisory flags without blocking; `[missing text]` stays advisory
+only in the deployed helper, whereas the stimulus bookmarklet's `needsImage`,
+image-plan, and `E/F options present` auto-save gates remain bookmarklet-only.
 
 | Flag | Trigger |
 |---|---|

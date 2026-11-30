@@ -20,8 +20,9 @@ Condense the parser/bookmarklet `constant_text` convergence and deployed helper 
 ## Scope
 
 ### Part A — Passage & cloze `constantText` in `src/parser/core.js` & bookmarklet
-- Reproduce failing-first: `core.parsePaste` on comprehension passages and cloze tables leaves `item.constantText` empty/undefined on linked items, so bookmarklet Load leaves `#constant_text` empty.
-- Map `context.text` (passage body only, without title/heading or intro line) onto linked items' `constantText` in `src/parser/core.js` while preserving `parsed.contexts`, `contextRef`, `contextPosition`, and existing `applyStimulusFlags` behavior.
+- Authority: `D-116` (`INTENT.md` and `docs/SPEC.md` §1 / §3.5 amended).
+- Reproduce failing-first: `core.parsePaste` on comprehension passages and cloze tables leaves `item.constantText` empty/undefined on linked items, so bookmarklet Load leaves `#constant_text` empty. Also verify inputs where an instruction line sits **below** the `PASSAGE ...` heading (e.g., `PASSAGE I\nRead the passage below...\n<body>`), where `OCRComprehension`'s `context.text` currently retains that intro line.
+- Strip any leading instruction/intro line (whether above or below the passage heading) and map **only the passage body** onto `item.constantText` for linked comprehension (`OCRComprehension`) and cloze (`OCRCloze`) items in `src/parser/core.js`, while preserving `parsed.contexts`, `contextRef`, `contextPosition`, existing `fixtures/expected/` expectations, and existing `applyStimulusFlags` behavior.
 - Verify `src/ui/ui.js` (`fillForm`) fills `#constant_text` with the passage body on comprehension/cloze items and clears `#constant_text` to `''` on standalone or diagram-only items, and verify `src/bookmarklets/stimulus/autosave.js` (`formMatchesQuestion`, `constant-long` 60,000-byte guard) matches end-to-end.
 - Rebuild `src/bookmarklet.js`.
 
@@ -38,9 +39,10 @@ Condense the parser/bookmarklet `constant_text` convergence and deployed helper 
 - **Manual-only boundary (strictly excluded from `ocr_helper.js`):**
   - Zero `needsImage` diagram prompt/blocking, zero image plan UI, zero dry run, zero auto-save, zero in-place `fetch` save, zero batch history, and zero bookmarklet title/overlay. Manual form submit (`ocrSubmitted`) stays as-is.
 - **Externalize-first, tests & docs:**
-  - Measure `ocr_helper.js` cumulative additions against `archive/live-sources/ocr_helper-2026-11-01.js` (+55/−47 baseline) and `deployed/admin_questions.php` against `archive/live-sources/admin_questions-2026-10-31.js`/`.php` (+99/−88 baseline) at Gate 1; extract a cohesive deployed helper module or request explicit Gate 1 approval for any cap excess before editing.
-  - Update `tests/ocr-helper.js` (replacing pre-LF02 policy assertions that prohibited `ansKey`, `parsePaste`, and `constant_text` with real-module + DOM Load checks covering combined paste, key-only paste, E/F→D tick, clear key, `constant_text` fill/clear, and absence of autosave/blocking).
-  - Update `AGENTS.md`, `docs/SPEC.md`, and `docs/DEPLOYMENT.md` (including rotated `?v=` tokens and 20+ manifest rows).
+  - The 100-addition live-origin cap does **not** apply to `ocr_helper.js` (`D-116`), so implement Part B cleanly inside `ocr_helper.js` without adding an extra `<script>` file/include.
+  - `deployed/admin_questions.php` sits at `+99/−88` vs `archive/live-sources/admin_questions-2026-10-31.php` (1 addition remaining under 100): rotating `?v=` script tokens (`src/parser/core.js`, `ocr_helper.js`) lands at `+101/−90` (`+1` over the 100-addition PHP cap, zero structural/HTML/PHP logic changes). **Owner Gate 1 approval recorded (2026-11-30):** approved `+101/−90` (`+1` token-line excess) on `deployed/admin_questions.php` for `?v=` script token rotation only.
+  - Update `tests/ocr-helper.js` (replacing pre-`D-116` policy assertions that prohibited `ansKey`, `parsePaste`, and `constant_text` with real-module + DOM Load checks covering combined paste, key-only paste, E/F→D tick, clear key, `constant_text` fill/clear, and absence of autosave/blocking).
+  - Reconcile `docs/DEPLOYMENT.md` (rotated `?v=` tokens and 20 manifest rows) and `docs/SPEC.md` if implementation details refine anything further.
 
 ## Non-goals
 

@@ -2,15 +2,17 @@
 
 Approved: 2026-11-14; owner-amended 2026-11-15 (D-91), 2026-11-17
 (EL01, D-103, D-104), 2026-11-18 (D-105, D-106), and 2026-11-19
-(D-108), 2026-11-24 (one parser source, scratch-only cycle workflow), and
+(D-108), 2026-11-24 (one parser source, scratch-only cycle workflow),
 2026-11-26 (PC07 two-surface convergence: deployed manual helper plus one
-supported stimulus-first bookmarklet) and 2026-11-28 (PC08 retirement of the
-temporary key-only comparator in a separate reviewed diff). Supersedes
+supported stimulus-first bookmarklet), 2026-11-28 (PC08 retirement of the
+temporary key-only comparator in a separate reviewed diff), and 2026-11-30
+(D-116: passage/cloze body-only `constantText` routing plus deployed manual
+helper Answer Key & `constant_text` fill). Supersedes
 the `owner-tool-2026-11` product intent while preserving every review-settled
 shipped behavior below.
 
-This file is the behavior tie-breaker for the `parser-convergence-2026-11`
-cycle. The package files own implementation detail. If a package conflicts with
+This file is the behavior tie-breaker for active cycles (`live-fixes-2026-12`
+onward). The package files own implementation detail. If a package conflicts with
 this file, stop and ask instead of silently changing the product direction.
 
 ## Product intent
@@ -40,9 +42,11 @@ this file, stop and ask instead of silently changing the product direction.
 
 - Converge on two supported products over one canonical parser source:
   1. the deployed manual helper (`ocr_helper.js`, loaded by
-     `admin_questions.php` after `src/parser/core.js`), which must not acquire
-     answer-key loading, dry run, autosave, batch history, Constant Text
-     writing, or image-plan behavior;
+     `admin_questions.php` after `src/parser/core.js`), which supports combined/key-only answer-key loading
+     and `constant_text` fill/clear via `core.parsePaste` (`D-116`), while
+     remaining manual-submit only: it must not acquire dry run, autosave,
+     in-place save, batch history, `needsImage` diagram blocking, or
+     image-plan behavior;
   2. one supported stimulus-first bookmarklet (`src/bookmarklet.js`, built from
       `src/parser/core.js` + `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js` +
      `src/ui/ui.js`) combining answer-key load/fill, dry run, autosave, image
@@ -82,9 +86,14 @@ this file, stop and ask instead of silently changing the product direction.
 
 ## Parser intent
 
-- Keep the root helper's queue, storage, and fill behavior unchanged.
-- Do not route OCR passage/cloze text into Constant Text. The root helper never
-  reads or writes `constant_text`; that field remains manual/session-prefilled.
+- Keep the root helper's manual-submit queue and metadata behavior (`ocrQueue`,
+  `ocrMeta`, `ocrSubmitted`, plus `ansKey` / `ansKeyBatch` / `ansKeyConflicts`
+  under `D-116`).
+- Route linked OCR comprehension passage and cloze passage **bodies** (without
+  headings/titles or intro instruction lines) into `q.constantText`, and clear
+  `constant_text` on standalone/diagram items (`D-116`) on both the stimulus
+  bookmarklet and the deployed manual helper. Lead-in/intro lines, headings,
+  dividers, and diagram-only markers never enter any form field.
 - For A-D option labels, match letters case-insensitively and keep the existing
   unspaced forms. In the bare-letter-plus-period, bare-letter-plus-closing-paren,
   parenthesized-letter, and parenthesized-letter-plus-period forms, whitespace is
@@ -127,10 +136,10 @@ this file, stop and ask instead of silently changing the product direction.
 
 - One `docs/plan/` package per session unless the user explicitly asks to
   continue. Stop after the package handoff.
-- Product implementation runs on the owner's VM on a short-lived
-  `scratch/pcNN-*` branch from the reviewed `scratch/parser-convergence-cycle`
-  tip. The VM pushes an exact candidate ref; a separate session in this
-  environment reviews that ref without product edits.
+- Product implementation runs on a short-lived `scratch/*` branch from the
+  active cycle's reviewed scratch integration branch (or a sandbox-provisioned
+  branch from that exact commit). The VM pushes an exact candidate ref; a
+  separate session in this environment reviews that ref without product edits.
 - Only a review-settled phase may be merged into the scratch cycle branch. No
   cycle work modifies `main`, `owner-tool-integration`, `experiments`, or
   `experiments-alt` before the final cycle-wide review and a separate explicit
@@ -138,11 +147,11 @@ this file, stop and ask instead of silently changing the product direction.
 - `scratch/stimulus-followups` preserves the old uncommitted work as evidence.
   The pre-package `scratch/single-core-port` diff and its external backup are
   quarantined exploration, not acceptance evidence and not a cherry-pick source.
-- This cycle is externalize-first. For each live-origin production file, the
+- This cycle is externalize-first. For each live-origin PHP production file, the
   cumulative additions from its archived live snapshot must not exceed 100 by
-  `git diff --numstat`, or the owner must approve the excess. New production
-  modules have no fixed line cap but stay cohesive and have an explicit
-  deployment path.
+  `git diff --numstat`, or the owner must approve the excess; the 100-addition
+  cap does not apply to `ocr_helper.js` (`D-116`). New production modules have no
+  fixed line cap but stay cohesive and have an explicit deployment path.
 - Acceptance evidence must execute the real production modules and paths.
 - Do not commit unless the user explicitly asks.
 - Do not edit archived source snapshots.

@@ -2030,3 +2030,21 @@ inside an active stimulus range is read as that stimulus's body instead of a
 heading; such a heading would already be swallowed by the same range in practice.
 The `LF01` records keep the exact probe outputs and the owner's decision that
 supersedes the old truncated `(see …)` expectations.
+
+## D-116 — Passage/cloze `constantText` convergence and deployed manual helper Answer Key + `constant_text` fill (`change requirement`)
+
+**Choice.** Owner-authorized requirement change (2026-11-29 / 2026-11-30, `LF02`) amending `INTENT.md`, `docs/SPEC.md` §1 / §3.5, `AGENTS.md`, and `docs/AGENTS.md`:
+
+1. **Passage & cloze `constantText` body-only routing (`src/parser/core.js`):** Linked comprehension passages (`OCRComprehension`) and cloze passages (`OCRCloze`) populate `item.constantText` with **just the passage body** (excluding headings/titles and any leading intro/instruction line, whether above or below the passage heading). Both the stimulus bookmarklet and the deployed manual helper consume `item.constantText`.
+2. **Deployed manual helper (`ocr_helper.js`):** Upgrades from `splitQuestions`
+   to `core.parsePaste` to gain:
+   - Answer Key loading (`ansKey` combined `questions + key` paste and key-only paste against the active queue, `ansKeyBatch`, `ansKeyConflicts`, E/F→D collapse tick, `#ans_msg`, and `#ans_clear`), and
+   - `#constant_text` fill (`q.constantText || ''`) and clear (`''` on standalone or diagram-only items).
+   Per owner direction, the 100-addition live-origin cap does **not** apply to
+   `ocr_helper.js`, so Part B lives directly in `ocr_helper.js` with no new
+   `<script>` include required in `deployed/admin_questions.php`.
+3. **Preserved boundaries:** Lead-in/intro instruction lines, passage/cloze titles, `sectionInstruction`, dividers, and diagram/image-only blocks (`[diagram]`) never enter any form field. The deployed manual helper stays strictly manual-submit only (`ocrSubmitted`), with **zero** `needsImage` diagram blocking, image plan, dry run, auto-save, in-place `fetch` save, or batch history (those remain stimulus-bookmarklet-only).
+
+**Rationale.** Eliminates maintaining two divergent parsing behaviors between the bookmarklet and the deployed helper for shared passages, cloze tables, and answer keys while preserving manual-POST isolation on `admin_questions.php`.
+
+**Risk.** `deployed/admin_questions.php` sits at `+99/−88` from its archived snapshot, so rotating `?v=` cache-buster tokens for `src/parser/core.js` and `ocr_helper.js` brings `deployed/admin_questions.php` to `+101/−90` (`+1` over the 100-addition PHP cap; owner-approved 2026-11-30 for `?v=` token rotation only).

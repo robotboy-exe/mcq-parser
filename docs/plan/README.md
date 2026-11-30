@@ -361,9 +361,12 @@ and cycle close.
 
 - Record an exact package-base Git ref before implementation. A fix session
   inherits the original package base and does not reset its line counters.
-- For each live-origin production file, the cumulative additions from its
-  archived live snapshot must not exceed 100 by `git diff --numstat`. Deletions
-  do not offset additions. This protects the original live files only.
+- For each live-origin PHP production file (`deployed/admin_questions.php`,
+  `deployed/cbt.php`, `deployed/answer_details.php`), the cumulative additions
+  from its archived live snapshot must not exceed 100 by `git diff --numstat`.
+  Deletions do not offset additions. This protects the original live PHP entry
+  points; the 100-addition cap does not apply to `ocr_helper.js` (per owner
+  direction, `D-116`).
 - New phase-cycle production modules have no fixed line cap. They must remain
   cohesive, avoid unnecessary fragmentation, and have an explicit deployment
   path.

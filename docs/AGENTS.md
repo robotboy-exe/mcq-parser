@@ -36,10 +36,10 @@ Root `ocr_helper.js` is a thin adapter: Node resolves the core through
 parser logic back to it.
 
 The deployed helper and the converged bookmarklet are separate products.
-`ocr_helper.js` is the deployed manual product and keeps only manual Load,
-form fill, and manual POST (`EXPECTED_CORE_VERSION = '2.5.11'`); it must never
-regain answer-key load, dry run, autosave, in-place save, image plan, batch
-history, Constant Text writes, or a bookmarklet title. Under D-113 (`PC07`),
+Under `D-116`, `ocr_helper.js` stays the deployed manual product (manual Load,
+`constant_text` fill/clear, `ansKey` tick/clear, and manual POST); it must never
+acquire dry run, autosave, in-place save, `needsImage` blocking, image plan,
+batch history, or a bookmarklet title. Under D-113 (`PC07`),
 `src/bookmarklet.js` (`core.js` + `src/bookmarklets/stimulus/{autosave,image-plan,save-flight}.js` +
 `src/ui/ui.js`) is the single supported bookmarklet. See
 [`docs/BUILD.md`](BUILD.md#retired-key-comparator) for the former comparator's
@@ -70,11 +70,13 @@ an already selected letter kept inside that option's text.
 
 ## Production path
 
-Root `ocr_helper.js` is the shipping OCR helper loaded by `admin_questions.php`. It parses pasted OCR text into the native question form;
-queue and metadata use `ocrQueue` and `ocrMeta`, and the legacy `ocrSubmitted`
-marker is written on submit and deleted on the next load. Do not change those key
-names or shapes. The deployed helper holds no answer key, no autosave, no dry
-run, no `fetch`, and no session paste state.
+Root `ocr_helper.js` is the shipping OCR helper loaded by `admin_questions.php`.
+Under `D-116`, it parses pasted OCR text via `core.parsePaste` into the native
+question form; queue, metadata, and key state use `ocrQueue`, `ocrMeta`,
+`ansKey`, `ansKeyBatch`, `ansKeyConflicts`, and the legacy `ocrSubmitted` marker
+(written on submit and deleted on the next load). Do not change those key names
+or shapes. The deployed helper holds no autosave, no dry run, no `fetch` save,
+no `needsImage` blocking, and no image-plan state.
 
 `src/ui/ui.js` owns the stimulus bookmarklet panel and form fill, including
 Constant Text. Reinjecting removes its previous listeners. It uses `ansKey`
@@ -109,9 +111,9 @@ inserts only exact shape markers, has no storage,
 network, submit,
 underline-marker, or `constant_text` behavior, and the server's 60,000-byte check
 plus the native `maxlength` remain authoritative.
-Root `ocr_helper.js` has no `constant_text` integration. A
-passage/cloze-shaped paste may follow the ordinary-question fallback and carry
-review flags, but it must never populate Constant Text.
+Under `D-116`, both the stimulus bookmarklet and `ocr_helper.js` populate
+`#constant_text` from `q.constantText || ''` (comprehension/cloze/text-stimulus
+bodies without titles or intro lines, cleared on standalone/diagram items).
 
 `deployed/admin_questions.php` logs every question save/update `PDOException`
 and, under D-106, also appends its exact message to the existing failure lead-in
