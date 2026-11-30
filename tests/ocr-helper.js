@@ -1152,6 +1152,171 @@ test('manual Load keeps an all-caps final list entry in a leading paste (LF01 BL
     'source-case S3 control keeps seven list lines');
 });
 
+test('LF02 BLOCK-1: visible Show paste box button enables mid-queue key-only paste', () => {
+  const two = [
+    '1. First active question?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '2. Second active question?',
+    'A. one', 'B. two', 'C. three', 'D. four'
+  ].join('\n');
+  for (const initialKey of ['', '\n\n=== ANSWER KEY ===\n1. A\n2. B']) {
+    const result = loadThroughForm(two + initialKey);
+    const initialQueue = JSON.parse(result.storage.get('ocrQueue'));
+    const initialMeta = result.storage.get('ocrMeta');
+    assert.strictEqual(result.field('ocr_input').hidden, true, 'paste box starts hidden when active');
+    assert.strictEqual(result.field('ocr_show').hidden, false, 'Show paste box button is visible');
+
+    result.field('ocr_show').onclick();
+    assert.strictEqual(result.field('ocr_input').hidden, false, 'clicking Show paste box reveals input');
+
+    result.field('ocr_text').value = '=== ANSWER KEY ===\n1. D\n2. C';
+    result.field('ocr_load').onclick();
+    const afterKey = JSON.parse(result.storage.get('ocrQueue'));
+    assert.strictEqual(afterKey.batchId, initialQueue.batchId, 'batchId kept');
+    assert.strictEqual(afterKey.i, 0, 'stays at Q1');
+    assert.strictEqual(afterKey.items.length, 2, 'items kept');
+    assert.strictEqual(result.storage.get('ocrMeta'), initialMeta, 'ocrMeta kept');
+    assert.deepStrictEqual(JSON.parse(result.storage.get('ansKey')), { 1: 'D', 2: 'C' });
+    assert.strictEqual(JSON.parse(result.storage.get('ansKeyBatch')), initialQueue.batchId);
+    assert.deepStrictEqual(JSON.parse(result.storage.get('ansKeyConflicts')), []);
+    assert.deepStrictEqual(result.radios.map(r => r.checked), [false, false, false, true], 'Q1 ticks D');
+
+    result.field('ocr_skip').onclick();
+    assert.deepStrictEqual(result.radios.map(r => r.checked), [false, false, true, false], 'Q2 ticks C after Skip');
+
+    result.field('ocr_show').onclick();
+    result.field('ocr_text').value = '=== ANSWER KEY ===\n1. A\n2. B';
+    result.field('ocr_load').onclick();
+    assert.strictEqual(JSON.parse(result.storage.get('ocrQueue')).i, 1, 'stays at Q2');
+    assert.deepStrictEqual(result.radios.map(r => r.checked), [false, true, false, false], 'Q2 ticks B');
+  }
+});
+
+test('LF02 BLOCK-2/3/4: manual Load matches body routing and marker-only passage parsing', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+
+  const b2Comp = loadThroughForm([
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'Use public transport whenever you can.',
+    'It keeps the air cleaner.',
+    '',
+    tail
+  ].join('\n'));
+  assert.strictEqual(b2Comp.field('constant_text').value, 'Use public transport whenever you can.\nIt keeps the air cleaner.');
+
+  const mixed = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/sample-cloze-mixed.txt'), 'utf8');
+  const b2Cloze = loadThroughForm(mixed.slice(mixed.indexOf('SECTION 9')).replace('The nurse', 'Use this tool because the nurse'));
+  assert.strictEqual(b2Cloze.field('constant_text').value, "Use this tool because the nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.");
+  assert.strictEqual(b2Cloze.field('option_a').value, 'took');
+
+  const b3Wrap = loadThroughForm(['PASSAGE I', 'Read the passage below and answer', 'the questions that follow.', 'The body only line.', '', tail].join('\n'));
+  assert.strictEqual(b3Wrap.field('constant_text').value, 'The body only line.');
+
+  const b3Sec = loadThroughForm(['PASSAGE I', 'SECTION A', 'The body only line.', '', tail].join('\n'));
+  assert.strictEqual(b3Sec.field('constant_text').value, 'The body only line.');
+
+  const b3Div = loadThroughForm(mixed.slice(mixed.indexOf('SECTION 9')).replace('The nurse', '========\nThe nurse'));
+  assert.strictEqual(b3Div.field('constant_text').value, "The nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.");
+
+  const b4 = loadThroughForm(['PASSAGE IV', '[diagram]', '', tail].join('\n'));
+  assert.strictEqual(b4.field('constant_text').value, '');
+  assert.strictEqual(b4.field('question_text').value, 'First linked question?');
+  assert.deepStrictEqual(
+    ['option_a', 'option_b', 'option_c', 'option_d'].map(id => b4.field(id).value),
+    ['One', 'Two', 'Three', 'Four']
+  );
+  assert.strictEqual(/missing/.test(b4.field('ocr_status').innerHTML), false, 'no missing-option flag in status');
+});
+
+test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
+  const twoKeyed = [
+    '1. First active question?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '2. Second active question?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '=== ANSWER KEY ===',
+    '1. A',
+    '2. B'
+  ].join('\n');
+  const first = loadThroughForm(twoKeyed);
+  first.field('ocr_skip').onclick();
+  assert.deepStrictEqual(first.radios.map(r => r.checked), [false, true, false, false], 'Q2 starts ticked B');
+
+  first.field('exam_year').value = '2092';
+  first.field('question_text').value = 'Manually edited current question?';
+  first.field('option_a').value = 'my corrected option';
+  first.field('option_d').value = 'my corrected D';
+  first.field('constant_text').value = 'My edited shared body.';
+
+  first.field('ans_clear').onclick();
+  assert.strictEqual(first.field('exam_year').value, '2092', 'year edit preserved');
+  assert.strictEqual(first.field('question_text').value, 'Manually edited current question?', 'question edit preserved');
+  assert.strictEqual(first.field('option_a').value, 'my corrected option', 'option A edit preserved');
+  assert.strictEqual(first.field('option_d').value, 'my corrected D', 'option D edit preserved');
+  assert.strictEqual(first.field('constant_text').value, 'My edited shared body.', 'constant_text edit preserved');
+  assert.deepStrictEqual(first.radios.map(r => r.checked), [false, false, false, false], 'key-selected radio cleared');
+  for (const k of ['ansKey', 'ansKeyBatch', 'ansKeyConflicts']) {
+    assert.strictEqual(first.storage.has(k), false, k + ' deleted');
+  }
+  assert.strictEqual(JSON.parse(first.storage.get('ocrQueue')).i, 1, 'pointer unchanged');
+  assert.strictEqual(first.field('ans_msg').textContent, 'Key cleared.');
+
+  const single = loadThroughForm([
+    '1. Which answer was keyed for this review?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '=== ANSWER KEY ===',
+    '1. C'
+  ].join('\n'));
+  assert.deepStrictEqual(single.radios.map(r => r.checked), [false, false, true, false], 'C ticked initially');
+  single.field('ocr_clear').onclick();
+  single.field('ans_clear').onclick();
+  assert.deepStrictEqual(single.radios.map(r => r.checked), [false, false, false, false], 'C cleared after Clear list + Clear saved key');
+  assert.strictEqual(single.field('question_text').value, 'Which answer was keyed for this review?');
+  assert.strictEqual(single.field('ans_msg').textContent, 'Key cleared.');
+});
+
+test('LF02 BLOCK-6: Skip reads updated same-batch ansKey from storage instead of stale closure copy', () => {
+  const twoKeyed = [
+    '1. First question for current tab?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '2. Second question for current tab?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '=== ANSWER KEY ===',
+    '1. A',
+    '2. B'
+  ].join('\n');
+  const tabA = loadThroughForm(twoKeyed);
+  assert.deepStrictEqual(tabA.radios.map(r => r.checked), [true, false, false, false], 'Q1 ticks A');
+  tabA.storage.set('ansKey', JSON.stringify({ 1: 'D', 2: 'C' }));
+  tabA.storage.set('ansKeyConflicts', JSON.stringify([]));
+
+  tabA.field('ocr_skip').onclick();
+  assert.strictEqual(tabA.field('question_text').value, 'Second question for current tab?');
+  assert.deepStrictEqual(tabA.radios.map(r => r.checked), [false, false, true, false], 'Q2 ticks updated C');
+  assert(tabA.field('ans_msg').textContent.includes('ticked Option C'), tabA.field('ans_msg').textContent);
+
+  const unrelated = browserHelperWithCore({
+    storage: {
+      ocrQueue: JSON.stringify({
+        items: [{ num: 1, question: 'Legacy unbatched item?', a: 'one', b: 'two', c: 'three', d: 'four', flags: [] }],
+        i: 0
+      }),
+      ansKey: JSON.stringify({ 1: 'D' })
+    }
+  });
+  assert.deepStrictEqual(unrelated.radios.map(r => r.checked), [false, false, false, false], 'unrelated unbatched key stays inert');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

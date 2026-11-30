@@ -1047,8 +1047,8 @@ if (is_file(__DIR__ . '/header.php')) {
 </main>
 
 <script src="src/owner-tool/render.js?v=2.3.4"></script>
-<script src="src/parser/core.js?v=2.5.17"></script>
-<script src="ocr_helper.js?v=2.4.19"></script>
+<script src="src/parser/core.js?v=2.5.18"></script>
+<script src="ocr_helper.js?v=2.4.20"></script>
 <script src="src/underline-toolbar.js"></script>
 <script src="src/question-preview.js"></script>
 <script src="src/math-tool.js?v=1.1.2"></script>

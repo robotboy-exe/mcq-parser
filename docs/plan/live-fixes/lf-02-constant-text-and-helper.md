@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `done` — implemented and documented 2026-11-30; rigorous review pending
+- **Status:** `in progress` — implemented 2026-11-30; 2026-11-30 review returned `BLOCK` (`BLOCK-1`–`BLOCK-6`, `NOTE-1`); phase-2 fixes implemented (`D1` approved); re-review pending
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -109,10 +109,10 @@ request.**
 | `docs/DEPLOYMENT.md` | manifest reconciled 20/20 (`+7/−7`), tokens and core/helper rows updated |
 
 **Failing first (package base, before any production edit).** The base core
-(`2.5.16`) returned `constantText === undefined` for comprehension 21/22 and cloze
-11/12/81/82, and the base helper's real `parseAll` returned 2 items for the
-four-item cloze paste with no `constantText`. The base suites were 226 unit and
-58 helper checks.
+(`2.5.16`) returned `constantText === undefined` for comprehension Q21/Q22 and
+cloze Q11/Q12/Q81/Q82, and the base helper's real `parseAll` returned only 2
+comprehension items (missing the 2 cloze items) for `sample-cloze-mixed.txt`
+with no `constantText`. The base suites were 226 unit and 58 helper checks.
 
 **Acceptance evidence.** Node v24.22.1: `tests/runner.js` 87 PASS / 0 FAIL,
 `tests/unit.js` 230 PASS, `tests/ocr-helper.js` 61 PASS, underline-toolbar 10,
@@ -144,11 +144,12 @@ its 11 items, index, or batch identity, and reticked the current Q8 to A;
 radio, and showed `Key cleared.`. No `ocrSubmitted` flag was written; the helper
 panel showed only Manual load, Skip, Clear list, and Clear saved key.
 - Regenerated `src/bookmarklet.js` injected into the same staging page: Load of
-the keyed comprehension, cloze, and `regressedBug.txt` pastes filled/cleared
-`#constant_text` identically, ticked the same answers, and left `ocrSavedLog`
-empty and auto-save `IDLE` (no save or dry run was triggered). The helper and
-bookmarklet both filled `#constant_text` from the same `q.constantText`, which
-verifies the autosave parity path in `src/bookmarklets/stimulus/autosave.js`.
+  the keyed comprehension, cloze, and `regressedBug.txt` pastes filled/cleared
+  `#constant_text` identically, ticked the same answers, and left `ocrSavedLog`
+  empty and auto-save `IDLE` (`ui.js` scheduled dry checks on Load while live
+  auto-save remained `IDLE` and zero question POSTs occurred). Direct gate and
+  POST evidence in the review record exercises `formMatchesQuestion` and
+  `autosaveBlockers` in `src/bookmarklets/stimulus/autosave.js`.
 
 **Open items.** Rigorous review of the pushed ref is required before any merge.
 No deploy, live write, `main` merge, or `release-workspace` packaging was done.
@@ -157,3 +158,37 @@ The staged disposable SQLite database and browser session were local only.
 **Commit:** committed and pushed to the session branch on the owner's explicit
 request (`249062b`, also pushed to `scratch/lf02-constant-text-and-helper`); not
 merged into `scratch/live-fixes-cycle`.
+
+### Phase-2 Fix Note (`BLOCK-1`–`BLOCK-6`, `D1` approved)
+
+**2026-11-30 · branch `scratch/lf02-constant-text-and-helper` · target `37ef1a0`
+(reviewed candidate `8ed02bf` + `docs/plan/reviews/live-fixes-2026-12-phase-2.md`) ·
+package base `521a22b` · Gate 1 `go, approve D1`.**
+
+**Failing-first reproductions on unfixed `37ef1a0` (recorded before any product edit):**
+- `BLOCK-1`: `node tests/ocr-helper.js` threw `TypeError: result.field(...).onclick is not a function at tests/ocr-helper.js:1170` (`#ocr_show` absent while `#ocr_input.hidden === true`).
+- `BLOCK-2`: `node tests/unit.js` `[FAIL] LF02 BLOCK-2` — comprehension returned `'It keeps the air cleaner.'` instead of `'Use public transport whenever you can.\nIt keeps the air cleaner.'`; modified cloze returned `{ contexts: 0, items: [{ num: 81, q: 'took measured checked wrote', a: '', ct: undefined }, { num: 82, q: 'called informed warned saw', a: '', ct: undefined }], warnings: ['SECTION 9 cloze table for 81-82 has no numbered gaps in the passage; read as ordinary questions.'] }`.
+- `BLOCK-3`: `node tests/unit.js` `[FAIL] LF02 BLOCK-3` — wrapped comprehension rubric returned `'the questions that follow.\nThe body only line.'` instead of `'The body only line.'`; `SECTION A` comprehension returned `'SECTION A\nThe body only line.'`; cloze divider returned `"========\nThe nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately."`.
+- `BLOCK-4`: `node tests/unit.js` `[FAIL] LF02 BLOCK-4` — `Q11 stem` returned `'First linked question? (a) One (b) Two (c) Three (d) Four'` instead of `'First linked question?'`.
+- `BLOCK-5`: Node `vm` probe on `ocr_helper.js` — active Q2 edits wiped on `#ans_clear` (`{ year: '', q: 'Second?', checked: [false, false, false, false] }`); after `#ocr_clear` + `#ans_clear`, radio C stayed checked (`{ checked: [false, false, true, false], msg: 'Key cleared.' }`).
+- `BLOCK-6`: Node `vm` probe on `ocr_helper.js` — after updating `ansKey` to `{1:'D',2:'C'}` in shared storage, `#ocr_skip` ticked stale Option B (`{ checked: [false, true, false, false], msg: 'Question 2: ticked Option B from the answer key. Check it before saving.' }`).
+
+**Closure mapping:**
+1. `BLOCK-1` (`D1` approved): `ocr_helper.js` adds `#ocr_show` (**Show paste box**), hidden when no active item (`!q`) and visible when an item is active (`q !== undefined`). Clicking it opens `#ocr_input` and focuses `#ocr_text`, keeping `items`, `batchId`, `i`, and `ocrMeta` intact while loading key-only pastes into `ansKey`/`ansKeyBatch`/`ansKeyConflicts` and ticking the active/skipped item.
+2. `BLOCK-2`: `src/parser/core.js` replaces bare-verb `PASSAGE_INTRO_LINE` with `PASSAGE_INTRO_CUE` / `passageIntroEnd` requiring passage/extract/comprehension or question-answering cues (excluding `STIMULUS_IMAGE_NOUN` without a passage cue and lines with cloze gaps), keeping leading prose (`Use public transport...` and `Use this tool because the nurse...`).
+3. `BLOCK-3`: `src/parser/core.js` `stripPassageIntro` filters `PASSAGE_DIVIDER_LINE` (`={3,}`) and `STIMULUS_MARKER_LINE`, skips leading `isPassageHeadingLine` (`SECTION`/`PART`/`PAPER`), and consumes wrapped rubric continuations (`passageIntroEnd`) across single sentence wraps without swallowing unrelated prose.
+4. `BLOCK-4`: `src/parser/core.js` `OCRComprehension.scanContexts` removes heading/marker lines (`removeFrom..start`) when a multi-question `PASSAGE` block has empty stripped body text and no image-stimulus intro, keeping `contexts` empty and `constantText` undefined without triggering `unlinkedPassage` so inline `(a)`–`(d)` options parse normally.
+5. `BLOCK-5`: `ocr_helper.js` `#ans_clear` deletes `ansKey`, `ansKeyBatch`, `ansKeyConflicts` (and unbatched `queue.how`), clears all `[name=correct_option]` radios directly without calling `fillForm`, runs `render()`, and sets `#ans_msg` to `'Key cleared.'` — preserving unsaved edits when active and clearing the radio after `Clear list`.
+6. `BLOCK-6`: `ocr_helper.js` adds `syncKeyFromStorage()` called at startup, inside `fillForm(q)`, and in `render()` when `!q`, re-reading `ansKey`, `ansKeyConflicts`, and unbatched `ocrQueue.how` from `localStorage` so a same-batch key correction in another tab ticks on **Skip this question** while unbatched/different-batch keys stay inert.
+
+**Files from original package base `521a22b`:**
+- `src/parser/core.js` (canonical pure parser, version `2.5.18`): 2,637 L / 102,091 B → 2,698 L / 105,221 B, `+69/−8` from `521a22b`, SHA-256 `88c4d59cd37bcc0ee3f3c8d834c40bca27eea0477115ea79fd554914be969876`. Direct evidence: `tests/runner.js`, `tests/unit.js`, `tests/ocr-helper.js`, and Chromium staging Loads on both products.
+- `ocr_helper.js` (site-root manual adapter, pin `2.5.18`): 131 L / 5,221 B → 287 L / 10,384 B, `+170/−14` from `521a22b` (`+211/−47` vs `archive/live-sources/ocr_helper-2026-11-01.js`, exempt per `D-116`), SHA-256 `49f40f0402b35c6190646738e65edf0da50b72ce03e0306764295faac3f7ccb7`. Direct evidence: `tests/ocr-helper.js` (65 checks) and Chromium staging replay (`BLOCK-1`, `BLOCK-2`–`BLOCK-6` at desktop & 390px).
+- `deployed/admin_questions.php` (site-root entry point, `?v=2.5.18` / `?v=2.4.20`): 1,057 L / 62,985 B → 1,057 L / 62,985 B, `+2/−2` from `521a22b` (live-origin `+99/−88` = **`+11` net**, cap ≤ +20 net), SHA-256 `595989a6824dad8c7452cd157f35005850c9a75deaba461dc3ca86c46b2f83eb`. Direct evidence: `php -l` (PHP 8.5.12 & 8.3.32) and staging HTTP asset loading.
+- **Excluded artifacts:** generated `src/bookmarklet.js` (1 L / 189,244 B, `+1/−1` from `521a22b`, SHA-256 `7a6cc93e93399afed0c7297a43929176d7b9a2a8221830c0b760a3e846bf6457`; `build.js --check` & `node --check` pass), `tests/unit.js` (`+168/−0`), `tests/ocr-helper.js` (`+263/−11`), and reconciled docs (`docs/DEPLOYMENT.md` 20/20, `docs/STATUS.md`, `docs/plan/README.md`, this handoff, and `NOTE-1` reconciled).
+
+**Verification after final edits:**
+- Node v26.13.0: `tests/runner.js` 87/87 PASS, `tests/unit.js` 233 PASS / 0 FAIL, `tests/ocr-helper.js` 65 PASS, `underline-toolbar.js` 10, `question-preview.js` 7, `math-tool.js` 26, `render-markup.js` 69, `single-source.js` 10, `extract-bank.js --check` OK, `build.js --check` OK, `node --check` on bookmarklet body OK.
+- PHP 8.5.12 & static PHP 8.3.32: `php-render.php` 33 PASS, `admin-question-store.php` 8 PASS, `cbt-question-order.php` 14 PASS, `php -l deployed/*.php` 7/7 clean.
+- Disposable SQLite/Chromium staging (`127.0.0.1:18120`, authenticated Add page, zero POSTs, zero console errors): verified `core.js?v=2.5.18` + `ocr_helper.js?v=2.4.20`, `BLOCK-1` (keyless & keyed, desktop + 390px), `BLOCK-2`/`BLOCK-3`/`BLOCK-4` on both native helper and injected `src/bookmarklet.js` (plus governed image pause `PAUSED (IMAGE)` with 0 POSTs), `BLOCK-5` (edits preserved + `FormData` radio cleared), and `BLOCK-6` (two-tab native helper + bookmarklet key-only correction replay).
+- **Commit: deferred** (independent re-review required; nothing committed, merged, deployed, or written live).

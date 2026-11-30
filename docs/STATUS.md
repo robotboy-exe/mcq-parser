@@ -9,11 +9,11 @@ Last updated: 2026-11-30.
   condensed 2026-11-30 from 4 phases to 3 after `LF01` settled).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
-  returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, `LF03`
+  returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `in progress`, `LF03`
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`done`, implemented 2026-11-30, rigorous review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, phase-2 `BLOCK-1`–`BLOCK-6` fixed 2026-11-30; re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -138,6 +138,32 @@ Last updated: 2026-11-30.
   key, no save/autosave). Rigorous review is required; the implementation was
   committed and pushed on the owner's explicit request; nothing was merged,
   deployed, or written live.
+- `LF02` phase-2 fix session (2026-11-30, Gate 1 `go, approve D1`, target
+  `37ef1a0` = reviewed `8ed02bf` plus [phase-2 review](plan/reviews/live-fixes-2026-12-phase-2.md)):
+  `BLOCK-1`–`BLOCK-6` were reproduced failing-first on the unfixed candidate and
+  are fixed. `src/parser/core.js` (2,698 L / 105,221 B, `88c4d59c…`, version
+  `2.5.18`, `+69/−8` from package base `521a22b`) now requires passage/rubric
+  cues in `stripPassageIntro` (keeping prose starting with `Use`/`Read`/`Study`/
+  `Refer to`), strips wrapped rubric continuations, below-heading `SECTION`
+  lines, and `={3,}` cloze dividers (`BLOCK-2`, `BLOCK-3`), and drops
+  marker-only `PASSAGE` headings/markers without image-intro lines so inline
+  `(a)`–`(d)` options parse cleanly (`BLOCK-4`). `ocr_helper.js` (287 L / 10,384
+  B, `49f40f04…`, pin `2.5.18`, `+170/−14` from package base, `+211/−47` vs
+  live snapshot, exempt per `D-116`) adds `#ocr_show` (`Show paste box`, `D1`)
+  for active mid-queue key-only pastes (`BLOCK-1`), clears `correct_option`
+  radios directly in `#ans_clear` without calling `fillForm` (`BLOCK-5`), and
+  re-reads `ansKey`/`ansKeyConflicts`/unbatched `how` from `localStorage` on
+  fill/render (`BLOCK-6`). `deployed/admin_questions.php` (1,057 L / 62,985 B,
+  `595989a6…`, `?v=2.5.18`/`?v=2.4.20`, live-origin `+99/−88`, `+11` net) and
+  rebuilt `src/bookmarklet.js` (1 L / 189,244 B, `7a6cc93e…`) are reconciled
+  with `docs/DEPLOYMENT.md` 20/20 and `NOTE-1` in the handoff. Additive tests:
+  233 unit, 65 helper. Full Node v26.13.0 and PHP 8.5.12 / 8.3.32 baseline
+  green (87 runner, 10 underline, 7 preview, 26 math-tool, 69 render-markup, 10
+  single-source, 7 bank hashes, `build.js --check`, `node --check`; 33 renderer,
+  8 store, 14 ordering, 7/7 lint), plus Chromium staging checks on both the
+  deployed helper (desktop + 390px) and generated bookmarklet including the
+  two-tab `BLOCK-6` replay and governed image pause (zero POSTs). Re-review is
+  required; nothing was committed, merged, deployed, or written live.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

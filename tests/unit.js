@@ -949,6 +949,107 @@ test('LF02: standalone and diagram-only items keep constantText empty', () => {
   for (const item of diagram.items) eq(item.constantText, undefined, 'book number ' + item.num);
 });
 
+test('LF02 BLOCK-2: keeps leading prose starting with Use/Read/Study/Refer to', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const comp = parser.parsePaste([
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'Use public transport whenever you can.',
+    'It keeps the air cleaner.',
+    '',
+    tail
+  ].join('\n'));
+  eq(comp.contexts.length, 1, 'comprehension context count');
+  const wantComp = 'Use public transport whenever you can.\nIt keeps the air cleaner.';
+  eq(comp.contexts[0].text, wantComp, 'comprehension keeps prose');
+  for (const item of comp.items) eq(item.constantText, wantComp, 'Q' + item.num + ' constantText');
+
+  const mixed = fs.readFileSync(path.join(INPUT_DIR, 'sample-cloze-mixed.txt'), 'utf8');
+  const sec9 = mixed.slice(mixed.indexOf('SECTION 9')).replace('The nurse', 'Use this tool because the nurse');
+  const clozeParsed = parser.parsePaste(sec9);
+  const wantCloze = "Use this tool because the nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.";
+  eq(clozeParsed.contexts.length, 1, 'cloze context count');
+  eq(clozeParsed.contexts[0].type, 'cloze', 'cloze type');
+  eq(clozeParsed.contexts[0].text, wantCloze, 'cloze prose body');
+  eq(clozeParsed.items.length, 2, 'two cloze items');
+  eq(clozeParsed.items[0].num, 81, 'Q81');
+  eq(clozeParsed.items[1].num, 82, 'Q82');
+  eq(clozeParsed.items[0].contextPosition, '1', 'Q81 pos');
+  eq(clozeParsed.items[1].contextPosition, '2', 'Q82 pos');
+  eq(clozeParsed.items[0].constantText, wantCloze, 'Q81 constantText');
+  eq(clozeParsed.items[1].constantText, wantCloze, 'Q82 constantText');
+  eq([clozeParsed.items[0].a, clozeParsed.items[0].b, clozeParsed.items[0].c, clozeParsed.items[0].d].join('/'), 'took/measured/checked/wrote', 'Q81 cells');
+  eq([clozeParsed.items[1].a, clozeParsed.items[1].b, clozeParsed.items[1].c, clozeParsed.items[1].d].join('/'), 'called/informed/warned/saw', 'Q82 cells');
+  eq(clozeParsed.items[0].flags.length, 0, 'Q81 no flags');
+  eq(clozeParsed.items[1].flags.length, 0, 'Q82 no flags');
+  eq(clozeParsed.warnings.some(w => /no numbered gaps/i.test(w)), false, 'no missing-gap warning');
+});
+
+test('LF02 BLOCK-3: drops wrapped below-heading rubric, SECTION A, and cloze divider', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const wrapped = parser.parsePaste([
+    'PASSAGE I',
+    'Read the passage below and answer',
+    'the questions that follow.',
+    'The body only line.',
+    '',
+    tail
+  ].join('\n'));
+  eq(wrapped.contexts.length, 1, 'wrapped rubric context');
+  eq(wrapped.contexts[0].text, 'The body only line.', 'wrapped rubric dropped');
+  for (const item of wrapped.items) eq(item.constantText, 'The body only line.', 'wrapped Q' + item.num);
+
+  const secHeading = parser.parsePaste([
+    'PASSAGE I',
+    'SECTION A',
+    'The body only line.',
+    '',
+    tail
+  ].join('\n'));
+  eq(secHeading.contexts.length, 1, 'section heading context');
+  eq(secHeading.contexts[0].text, 'The body only line.', 'SECTION A dropped');
+  for (const item of secHeading.items) eq(item.constantText, 'The body only line.', 'SECTION A Q' + item.num);
+
+  const mixed = fs.readFileSync(path.join(INPUT_DIR, 'sample-cloze-mixed.txt'), 'utf8');
+  const sec9Div = mixed.slice(mixed.indexOf('SECTION 9')).replace('The nurse', '========\nThe nurse');
+  const clozeDiv = parser.parsePaste(sec9Div);
+  const wantCloze = "The nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.";
+  eq(clozeDiv.contexts.length, 1, 'cloze divider context');
+  eq(clozeDiv.contexts[0].text, wantCloze, 'cloze divider dropped');
+  eq(clozeDiv.items.length, 2, 'two cloze rows');
+  for (const item of clozeDiv.items) {
+    eq(item.constantText, wantCloze, 'cloze Q' + item.num);
+    eq(item.question.includes('========'), false, 'no divider in stem');
+  }
+});
+
+test('LF02 BLOCK-4: marker-only PASSAGE IV drops heading/marker and keeps inline (a)-(d) options', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const parsed = parser.parsePaste(['PASSAGE IV', '[diagram]', '', tail].join('\n'));
+  eq(parsed.contexts.length, 0, 'no empty context retained');
+  eq(parsed.items.length, 2, 'two items');
+  eq(parsed.items[0].question, 'First linked question?', 'Q11 stem');
+  eq(parsed.items[1].question, 'Second linked question?', 'Q12 stem');
+  for (const item of parsed.items) {
+    eq([item.a, item.b, item.c, item.d].join('/'), 'One/Two/Three/Four', 'Q' + item.num + ' options');
+    eq(item.constantText, undefined, 'Q' + item.num + ' empty constantText');
+    eq(item.sectionInstruction, undefined, 'Q' + item.num + ' no PASSAGE IV leak');
+    eq(item.flags.some(f => /missing/.test(f)), false, 'Q' + item.num + ' no missing-option flags');
+  }
+  const plainTail = parser.parsePaste(tail);
+  eq(plainTail.items[0].question, 'First linked question?', 'header-free tail Q11');
+  eq([plainTail.items[0].a, plainTail.items[0].b, plainTail.items[0].c, plainTail.items[0].d].join('/'), 'One/Two/Three/Four', 'header-free tail options');
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

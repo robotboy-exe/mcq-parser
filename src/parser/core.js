@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.17
+// Version: 2.5.18
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.17";
+const PARSER_VERSION = "2.5.18";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -1967,19 +1967,55 @@ function parseKey(t) {
   return parseKeyDetailed(t).key;
 }
 
-const PASSAGE_INTRO_LINE = /^\s*(?:read|study|use|refer\s+to|(?:the\s+following|below|above)[^.!?]*\b(?:passage|extract|comprehension))\b/i;
+const PASSAGE_DIVIDER_LINE = /^\s*={3,}\s*$/;
+const PASSAGE_GAP_TOKEN = /\.{2,}\s*\d{1,3}\.?\s*\.{2,}/;
+const PASSAGE_SECTION_LINE = /^\s*(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\b[^\n]*$/i;
+const PASSAGE_INTRO_CUE = /^\s*(?:(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|the\s+following|below|above)\b[^\n]*(?:\b(?:passage|extract|comprehension)\b|\b(?:answer\b[^\n]{0,40}\bquestions?|questions?\s+(?:\d{1,3}|that\s+follow|below|on\s+it))\b)|answer\s+(?:all\s+)?(?:the\s+)?questions?\b)/i;
+const PASSAGE_INTRO_START = /^\s*(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|answer|the\s+following)\b/i;
 
-// LF02 D-116: a passage/cloze body starts after any leading intro line, whether
-// the intro sits above the heading or directly below it.
-function stripPassageIntro(text) {
-  const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
-  let start = 0;
-  while (start < lines.length && !lines[start].trim()) start++;
-  while (start < lines.length && PASSAGE_INTRO_LINE.test(lines[start])) {
-    start++;
-    while (start < lines.length && !lines[start].trim()) start++;
+function isPassageHeadingLine(line) {
+  const t = String(line == null ? '' : line).trim();
+  if (!t || t.length > 90 || /\?$/.test(t) || PASSAGE_GAP_TOKEN.test(t)) return false;
+  return PASSAGE_SECTION_LINE.test(t);
+}
+
+function passageIntroEnd(lines, start) {
+  const first = String(lines[start] || '').trim();
+  if (!first || PASSAGE_GAP_TOKEN.test(first) || !PASSAGE_INTRO_START.test(first)) return -1;
+  let joined = first;
+  let end = start + 1;
+  if (!(PASSAGE_INTRO_CUE.test(first) && /[.!?:]$/.test(first))) {
+    for (let i = start + 1; i < lines.length && i < start + 4; i++) {
+      if (/[.!?:]$/.test(joined)) break;
+      const next = String(lines[i] || '').trim();
+      if (!next || PASSAGE_DIVIDER_LINE.test(next) || isPassageHeadingLine(next) || PASSAGE_GAP_TOKEN.test(next)) break;
+      if (!/^(?:[a-z]|questions?\b|on\s+it\b|that\s+follow\b|\d)/i.test(next)) break;
+      if (/^[A-Z]/.test(next) && !/^(?:questions?\b|on\s+it\b|that\s+follow\b)/i.test(next)) break;
+      joined += ' ' + next;
+      end = i + 1;
+      if (joined.length > 280) return -1;
+    }
   }
-  return lines.slice(start).filter(line => !STIMULUS_MARKER_LINE.test(line)).join('\n').trim();
+  if (joined.length > 280 || !PASSAGE_INTRO_CUE.test(joined)) return -1;
+  if (STIMULUS_IMAGE_NOUN.test(joined) && !/\b(?:passage|extract|comprehension)\b/i.test(joined)) return -1;
+  return end;
+}
+
+// LF02 D-116: a passage/cloze body starts after any leading intro/rubric or
+// section-heading lines, whether above or below the heading, and drops markers/dividers.
+function stripPassageIntro(text) {
+  const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n')
+    .filter(line => !STIMULUS_MARKER_LINE.test(line) && !PASSAGE_DIVIDER_LINE.test(line));
+  let start = 0;
+  while (start < lines.length) {
+    while (start < lines.length && !lines[start].trim()) start++;
+    if (start >= lines.length) break;
+    if (isPassageHeadingLine(lines[start])) { start++; continue; }
+    const nextStart = passageIntroEnd(lines, start);
+    if (nextStart > start) { start = nextStart; continue; }
+    break;
+  }
+  return lines.slice(start).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 const OCRComprehension = (function () {
@@ -2105,13 +2141,18 @@ function scanContexts(lines, warnings, removed) {
       const num = +match[1];
       if (num > 0 && targets.indexOf(num) === -1) targets.push(num);
     }
-    const text = stripPassageIntro(paragraphs(lines.slice(i + 1, start)));
+    const bodyLines = lines.slice(i + 1, start);
+    const text = stripPassageIntro(paragraphs(bodyLines));
     if (targets.length < 2) {
       warnings.push(title + ' links fewer than two questions; read as ordinary text.');
       continue;
     }
     if (!text) {
       warnings.push(title + ' has no passage text; left unlinked.');
+      if (!bodyLines.some(line => STIMULUS_INTRO.test(line) && STIMULUS_IMAGE_NOUN.test(line))) {
+        for (let r = removeFrom; r < start; r++) removed.push(r);
+        i = start - 1;
+      }
       continue;
     }
     const expectedCount = range ? range.to - range.from + 1 : targets.length;

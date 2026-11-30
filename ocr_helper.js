@@ -1,7 +1,7 @@
 (function () {
   // Production adapter over the canonical parser core in src/parser/core.js.
   // The admin page loads the core first; Node tests resolve it through require.
-  const EXPECTED_CORE_VERSION = '2.5.17';
+  const EXPECTED_CORE_VERSION = '2.5.18';
   const isNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
   const core = isNode
     ? require('./src/parser/core.js')
@@ -114,6 +114,7 @@
   }
 
   function fillForm(q) {
+    syncKeyFromStorage();
     Object.entries(store.get('ocrMeta') || {}).forEach(([id, v]) => ($(id).value = v));
     $('question_text').value = q.question;
     const answer = keyAppliesForQueue() ? key[q.num] : null;
@@ -157,6 +158,7 @@
     <div id="ocr_status" class="admin-note"></div>
     <button type="button" class="admin-btn admin-btn-muted" id="ocr_skip">Skip this question</button>
     <button type="button" class="admin-btn admin-btn-muted" id="ocr_clear">Clear list</button>
+    <button type="button" class="admin-btn admin-btn-muted" id="ocr_show">Show paste box</button>
     <button type="button" class="admin-btn admin-btn-muted" id="ans_clear">Clear saved key</button>
     <div id="ans_msg" class="admin-note"></div>`;
   form.before(panel);
@@ -164,11 +166,29 @@
   let queue = normalizeQueue(store.get('ocrQueue'));
   const save = () => store.set('ocrQueue', queue);
 
-  const storedKey = store.get('ansKey');
-  let key = isPlainObject(storedKey) ? storedKey : {};
-  if (storedKey !== null && storedKey !== undefined && !isPlainObject(storedKey)) store.del('ansKey');
-  const storedConflicts = store.get('ansKeyConflicts');
-  let keyConflicts = Array.isArray(storedConflicts) ? storedConflicts : [];
+  let key = {};
+  let keyConflicts = [];
+
+  function syncKeyFromStorage() {
+    const storedKey = store.get('ansKey');
+    if (isPlainObject(storedKey)) {
+      key = storedKey;
+    } else {
+      key = {};
+      if (storedKey !== null && storedKey !== undefined) store.del('ansKey');
+    }
+    const storedConflicts = store.get('ansKeyConflicts');
+    keyConflicts = Array.isArray(storedConflicts) ? storedConflicts : [];
+    if (!queue.batchId) {
+      const storedQueue = store.get('ocrQueue');
+      if (isPlainObject(storedQueue) && !storedQueue.batchId && storedQueue.how === 'key-paste') {
+        queue.how = 'key-paste';
+      } else if (queue.how && isPlainObject(storedQueue) && !storedQueue.batchId && !storedQueue.how) {
+        delete queue.how;
+      }
+    }
+  }
+  syncKeyFromStorage();
 
   function render() {
     const q = queue.items[queue.i];
@@ -176,10 +196,14 @@
     $('ocr_input').hidden = q !== undefined;
     $('ocr_skip').hidden = !q;
     $('ocr_clear').hidden = !active;
+    $('ocr_show').hidden = !q;
     $('ocr_status').innerHTML = !active ? '' : !q ? `All ${queue.items.length} questions done.`
       : `Question ${queue.i + 1} of ${queue.items.length} (book number ${q.num ?? '?'})` +
         (q.flags.length ? `<div class="admin-alert admin-error">Check this one: ${q.flags.join(', ')}</div>` : '');
-    if (!q) keyMessage(null, null, -1, '');
+    if (!q) {
+      syncKeyFromStorage();
+      keyMessage(null, null, -1, '');
+    }
   }
 
   function show() {
@@ -228,6 +252,11 @@
   };
   $('ocr_skip').onclick = () => { queue.i++; save(); show(); };
   $('ocr_clear').onclick = () => { queue = { items: [], i: 0 }; save(); render(); };
+  $('ocr_show').onclick = () => {
+    $('ocr_input').hidden = false;
+    $('ocr_show').hidden = true;
+    if (typeof $('ocr_text').focus === 'function') $('ocr_text').focus();
+  };
   $('ans_clear').onclick = () => {
     key = {};
     keyConflicts = [];
@@ -238,8 +267,8 @@
       delete queue.how;
       save();
     }
-    if (queue.items[queue.i]) fillForm(queue.items[queue.i]);
-    else render();
+    form.querySelectorAll('[name=correct_option]').forEach((r) => (r.checked = false));
+    render();
     $('ans_msg').textContent = 'Key cleared.';
   };
 
