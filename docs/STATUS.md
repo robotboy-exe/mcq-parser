@@ -6,8 +6,9 @@ Last updated: 2026-11-29.
 
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
   `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
-- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01` fix
-  implemented and awaiting re-review; `LF02`–`LF04` `not started`).
+- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
+  phase-1 and re-review fixes implemented, awaiting re-review; `LF02`–`LF04`
+  `not started`).
 - Scope:
   1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
@@ -55,6 +56,23 @@ Last updated: 2026-11-29.
   staging plus a real Chromium Load passed every frozen manual and generated-
   artifact vector, and the stale helper URL was never requested. Independent
   re-review of the frozen matrix is required; no merge, deploy, or live action.
+- `LF01` phase-1 re-review fix session (2026-11-29, Gate 1 `go` with no owner
+  decisions, target `df72a07` = reviewed `6d60700` plus its published record):
+  `BLOCK-6`–`BLOCK-8` were reproduced failing-first through the real manual and
+  bookmarklet paths and are fixed in `src/parser/core.js` (2,572 L / 98,765 B,
+  `667cdba7…`, version `2.5.14`): a separator-only compact-footer remainder keeps
+  `The sum: 3 a + 2 b = 7` in Option D, a case-insensitive letter scan keeps
+  lowercase `(see c.)`/`(see a.)` references inside their field, and a heading
+  after a governed list binds to the following stems instead of Constant Text.
+  `ocr_helper.js` pins `2.5.14` (`eda80318…`), `deployed/admin_questions.php`
+  loads `?v=2.5.14` then `?v=2.4.16` (`91f59c2e…`, live-origin `+99/−88`), the
+  rebuilt `src/bookmarklet.js` is 1 L / 184,604 B (`1ccc4a42…`), and
+  `docs/DEPLOYMENT.md` is 20/20. Tests are additive only (222 unit, 54 helper).
+  Baseline green on Node v24.22.1 and static PHP 8.3.32 (87 runner, 10 underline,
+  7 preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
+  build check; 33 renderer, 8 store, 14 ordering, 7/7 lint) plus real native and
+  regenerated-bookmarklet Loads on disposable SQLite staging. Re-review is
+  required; nothing was committed, merged, deployed or written live.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

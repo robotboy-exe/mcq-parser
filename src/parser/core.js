@@ -2,7 +2,7 @@
 // Version: 2.5.13
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.13";
+const PARSER_VERSION = "2.5.14";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -253,6 +253,9 @@ function splitRegions(text) {
   let sawOption = false;
   let bareOption = false;
   let inStimulusBlock = false;
+  // LF01 BLOCK-8: once a governed list entry has been owned by the active
+  // stimulus body, a following heading is a real section heading again.
+  let listStarted = false;
 
   function finish() {
     if (!current) return;
@@ -261,6 +264,7 @@ function splitRegions(text) {
     sawOption = false;
     bareOption = false;
     inStimulusBlock = false;
+    listStarted = false;
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -282,6 +286,7 @@ function splitRegions(text) {
       sawOption = inlineOptionSet(REGION_STEM.exec(line)[2]);
       bareOption = false;
       inStimulusBlock = false;
+      listStarted = false;
       continue;
     }
     if (kind === 'blank') {
@@ -292,7 +297,10 @@ function splitRegions(text) {
       if (inStimulusBlock === 'body') {
         let next = i + 1;
         while (next < lines.length && kinds[next] === 'blank') next++;
-        if (next >= lines.length || !stimulusListEntry(lines[next])) inStimulusBlock = false;
+        if (next >= lines.length || !stimulusListEntry(lines[next])) {
+          inStimulusBlock = false;
+          listStarted = false;
+        }
       }
       continue;
     }
@@ -302,22 +310,28 @@ function splitRegions(text) {
         sawOption = true;
         bareOption = false;
         inStimulusBlock = false;
+        listStarted = false;
       } else {
         head.push(line);
       }
       continue;
     }
     const governedListLine = Boolean(inStimulusBlock && stimulusListEntry(line));
+    if (governedListLine) listStarted = true;
     // LF01 BLOCK-4: a caption that follows an active stimulus intro belongs to
     // that stimulus body, not to a heading region (S2). Real section headings
     // still take ownership.
-    const stimulusCaption = Boolean(inStimulusBlock && kind === 'heading'
+    // LF01 BLOCK-8: that caption ownership ends once the governed list has
+    // started, so an after-list heading binds to the following stems instead of
+    // being copied into Constant Text.
+    const stimulusCaption = Boolean(inStimulusBlock && !listStarted && kind === 'heading'
       && !/^(?:SECTION|PART|PAPER)\b/i.test(line.trim()));
     if (current && !governedListLine && !stimulusCaption && (kind === 'heading' ||
       (kind === 'instruction' && sawOption && !(bareOption && /^["'\u201c\u2018].*["'\u201d\u2019]$/.test(line.trim())) && !stimulusIntroLine(line)))) {
       pending.push({ kind, text: line.trim() });
       bareOption = false;
       inStimulusBlock = false;
+      listStarted = false;
       continue;
     }
     if (kind === 'text' && current && sawOption && !bareOption && !inStimulusBlock) {
@@ -409,7 +423,10 @@ function keyRunLine(line) {
   const t = String(line == null ? '' : line).trim();
   if (!t || keyPairs(t).length < 2) return false;
   const rest = t.replace(/(\d{1,3})\s*[.\-:)]*\s*\(?([A-Fa-f])\)?(?![A-Za-z])/g, '');
-  return !/[A-Za-z]/.test(rest);
+  // LF01 BLOCK-6: only separators may remain. A wrapped authored option line
+  // such as `3 a + 2 b = 7` also looks like two pairs, but its remaining
+  // operators and digits prove it is expression text, not a key footer.
+  return /^[\s,;:|·•\/\\\-–—.()&]*$/.test(rest);
 }
 
 function withoutManualFooter(text) {
@@ -702,7 +719,10 @@ function parentheticalReference(raw, token) {
   // introduced by a reference word counts, and the real label must exist.
   const text = String(raw == null ? '' : raw);
   let at = token.start;
-  while (at < token.end && text.charAt(at) !== token.letter) at++;
+  // LF01 BLOCK-7: the raw span keeps its original case, so the label position
+  // must be found case-insensitively; otherwise a lowercase `(see c.)` never
+  // looks like a reference and its letter becomes a false boundary.
+  while (at < token.end && text.charAt(at).toUpperCase() !== token.letter) at++;
   const reference = /\(\s*(?:see(?:\s+also)?|refer\s+to|compare|cf\.?)\s*:?\s*$/i;
   const lineStart = text.lastIndexOf('\n', at - 1) + 1;
   let before = text.slice(lineStart, at);

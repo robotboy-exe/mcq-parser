@@ -934,6 +934,65 @@ test('manual Load keeps the governed list through a caption, blank line, or lead
   }
 });
 
+test('manual Load keeps a wrapped expression inside Option D (LF01 BLOCK-6)', () => {
+  const wrapped = '19. Which expression is correct?\nA. Formula one\nB. Formula two\n'
+    + 'C. Formula three\nD. The sum:\n    3 a + 2 b = 7';
+  const items = helper.parseAll(wrapped);
+  assert.strictEqual(items.length, 1);
+  assert.deepStrictEqual(
+    { question: items[0].question, a: items[0].a, b: items[0].b, c: items[0].c, d: items[0].d },
+    {
+      question: 'Which expression is correct?',
+      a: 'Formula one',
+      b: 'Formula two',
+      c: 'Formula three',
+      d: 'The sum: 3 a + 2 b = 7'
+    }
+  );
+  assert.deepStrictEqual(items[0].flags, [], 'no key-footer advisory');
+  const followed = helper.parseAll(wrapped + '\n\n20. Which statement is true?\nA. first\n'
+    + 'B. second\nC. third\nD. fourth');
+  assert.strictEqual(followed.length, 2);
+  assert.strictEqual(followed[0].d, 'The sum: 3 a + 2 b = 7', 'wrapped option before Q20');
+  assert.strictEqual(followed[1].d, 'fourth', 'Q20 unchanged');
+});
+
+test('manual Load keeps lowercase references ahead of a real boundary (LF01 BLOCK-7)', () => {
+  const vectors = [
+    ['1. Pick the correct answer a. one b. two (see c.) c. three d. four',
+      'Pick the correct answer', ['one', 'two (see c.)', 'three', 'four']],
+    ['1. Pick the correct answer\nA. one\nB. two (see\nc.)\nC. three\nD. four',
+      'Pick the correct answer', ['one', 'two (see c.)', 'three', 'four']],
+    ['1. Pick the correct answer (see a.) here a. one b. two c. three d. four',
+      'Pick the correct answer (see a.) here', ['one', 'two', 'three', 'four']]
+  ];
+  for (const [text, question, options] of vectors) {
+    const item = helper.parseAll(text)[0];
+    assert.deepStrictEqual(
+      { question: item.question, a: item.a, b: item.b, c: item.c, d: item.d },
+      { question, a: options[0], b: options[1], c: options[2], d: options[3] },
+      text
+    );
+    assert.deepStrictEqual(item.flags, [], text);
+  }
+});
+
+test('manual Load binds a heading after a governed list to the following questions (LF01 BLOCK-8)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const items = helper.parseAll(civic.replace('VII. Fundamental human right',
+    'VII. Fundamental human right\nOBJECTIVE QUESTIONS'));
+  for (const num of [8, 9, 10, 11]) {
+    const item = items.find(entry => entry.num === num);
+    assert.strictEqual(item.constantText, list, 'Q' + num + ' keeps only the governed list');
+    assert.strictEqual(item.sectionInstruction, 'OBJECTIVE QUESTIONS',
+      'Q' + num + ' sectionInstruction');
+  }
+  assert.strictEqual(items.find(entry => entry.num === 7).d, 'Fair play', 'Q7-D unchanged');
+  assert.strictEqual(items.find(entry => entry.num === 11).d, 'I and II', 'Q11-D unchanged');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

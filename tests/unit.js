@@ -352,6 +352,67 @@ test('parseQuestion keeps `(see X.)` inside its option across inline and folded 
     'no-reference lowercase inline control');
 });
 
+test('splitQuestions keeps a wrapped expression inside manual Option D (BLOCK-6)', () => {
+  const wrapped = '19. Which expression is correct?\nA. Formula one\nB. Formula two\n'
+    + 'C. Formula three\nD. The sum:\n    3 a + 2 b = 7';
+  const q19 = parser.parseQuestion(parser.splitQuestions(wrapped).slice(-1)[0]);
+  eq([q19.question, q19.a, q19.b, q19.c, q19.d],
+    ['Which expression is correct?', 'Formula one', 'Formula two', 'Formula three',
+      'The sum: 3 a + 2 b = 7'], 'wrapped option at EOF');
+  eq(q19.flags, [], 'no flag from the wrapped expression');
+
+  const followed = wrapped + '\n\n20. Which statement is true?\nA. first\nB. second\n'
+    + 'C. third\nD. fourth';
+  const chunks = parser.splitQuestions(followed);
+  eq(chunks.length, 2, 'two manual chunks');
+  const first = parser.parseQuestion(chunks[0]);
+  eq(first.d, 'The sum: 3 a + 2 b = 7', 'wrapped option before Q20');
+  const second = parser.parseQuestion(chunks[1]);
+  eq([second.question, second.a, second.b, second.c, second.d],
+    ['Which statement is true?', 'first', 'second', 'third', 'fourth'], 'Q20 unchanged');
+
+  const single = '19. Which expression is correct?\nA. Formula one\nB. Formula two\n'
+    + 'C. Formula three\nD. The sum: 3 a + 2 b = 7';
+  const control = parser.parseQuestion(parser.splitQuestions(single).slice(-1)[0]);
+  eq(control.d, 'The sum: 3 a + 2 b = 7', 'single-line control');
+});
+
+test('parsePaste keeps lowercase references ahead of a real boundary (BLOCK-7)', () => {
+  const vectors = [
+    ['1. Pick the correct answer a. one b. two (see c.) c. three d. four',
+      'Pick the correct answer', ['one', 'two (see c.)', 'three', 'four']],
+    ['1. Pick the correct answer\nA. one\nB. two (see\nc.)\nC. three\nD. four',
+      'Pick the correct answer', ['one', 'two (see c.)', 'three', 'four']],
+    ['1. Pick the correct answer (see a.) here a. one b. two c. three d. four',
+      'Pick the correct answer (see a.) here', ['one', 'two', 'three', 'four']]
+  ];
+  for (const [text, question, options] of vectors) {
+    const q = parser.parsePaste(text).items[0];
+    eq([q.question, q.a, q.b, q.c, q.d], [question].concat(options), text);
+    eq(q.flags, [], text);
+  }
+});
+
+test('splitRegions binds a real heading after a governed list to the following questions (BLOCK-8)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const parsed = parser.parsePaste(civic.replace('VII. Fundamental human right',
+    'VII. Fundamental human right\nOBJECTIVE QUESTIONS'));
+  for (const num of [8, 9, 10, 11]) {
+    const q = parsed.items.find(item => item.num === num);
+    eq(q.constantText, list, 'Q' + num + ' keeps only the governed list');
+    eq(q.sectionInstruction, 'OBJECTIVE QUESTIONS', 'Q' + num + ' sectionInstruction');
+  }
+  const heading = parsed.regions.find(region => region.text === 'OBJECTIVE QUESTIONS');
+  eq(heading && [heading.kind, heading.from, heading.to], ['heading', 8, 11],
+    'the added heading is its own Q8-11 region');
+  eq(parsed.items.find(item => item.num === 7).d, 'Fair play', 'Q7-D unchanged');
+  eq(parsed.items.find(item => item.num === 11).d, 'I and II', 'Q11-D unchanged');
+  eq(parsed.key, { 1: 'A', 2: 'C', 3: 'C', 4: 'A', 5: 'B', 6: 'B', 7: 'D', 8: 'D', 9: 'C', 10: 'D', 11: 'A' },
+    'answer key unchanged');
+});
+
 test('splitRegions keeps a governed list through a caption, blank line, or leading paste (BLOCK-4)', () => {
   const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
   const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'

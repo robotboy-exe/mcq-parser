@@ -70,6 +70,26 @@ Last updated: 2026-11-29.
   PHP renderer, 8 store, 14 ordering, 7/7 lint. Real manual and generated
   artifact Loads pass every frozen vector, and the old helper URL is never
   requested. Re-review of the frozen matrix is required; nothing was merged.
+- LF01 phase-1 re-review fix session (2026-11-29, Gate 1 `go` with no owner
+  decisions, target `df72a07` = reviewed `6d60700` + its published record):
+  `BLOCK-6`–`BLOCK-8` are reproduced failing-first and fixed in
+  `src/parser/core.js` (2,572 L / 98,765 B, `667cdba7…`, version `2.5.14`,
+  +134/−13 from package base): the compact-footer filter now requires a
+  separator-only remainder, so a wrapped expression stays its option's text;
+  parenthetical-reference detection finds its letter case-insensitively; and
+  caption ownership ends once a governed list has started, so an after-list
+  heading binds to the following stems. `ocr_helper.js` pins `2.5.14`
+  (`eda80318…`), `deployed/admin_questions.php` loads
+  `src/parser/core.js?v=2.5.14` then `ocr_helper.js?v=2.4.16` (`91f59c2e…`),
+  the rebuilt `src/bookmarklet.js` is 1 L / 184,604 B (`1ccc4a42…`), and
+  `docs/DEPLOYMENT.md` is reconciled 20/20. Tests are additive only: 222 unit
+  and 54 helper checks, with no existing assertion, fixture or expected output
+  changed. Baseline green on Node v24.22.1 and static PHP 8.3.32 (87 runner, 10
+  underline, 7 preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank
+  hashes, build check; 33 renderer, 8 store, 14 ordering, 7/7 lint), plus real
+  native and regenerated-bookmarklet Loads on disposable SQLite staging. Re-review
+  of the frozen matrix is required; nothing was merged, committed, deployed or
+  written live.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -462,7 +482,7 @@ verifies the detail path with the rest of Release A.
 
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
-| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | fix implemented; re-review pending |
+| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | phase-1 and re-review findings fixed; re-review pending |
 | phase 2 | LF02 bookmarklet passage & cloze `constant_text` convergence | rigorous | not started |
 | phase 3 | LF03 deployed `ocr_helper.js` answer key & `constant_text` filling | rigorous | not started |
 | phase 4 | LF04 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
@@ -471,12 +491,12 @@ verifies the detail path with the rest of Release A.
 
 ## Current path to cycle close
 
-1. **LF01** — `done` (implementation; phase-1 findings fixed; independent
-   re-review pending): `regressedBug.txt` Q8–11 now stay in the governed
-   stimulus `constantText` and `(see A.)`–`(see D.)` references stay inside
-   their stem or option, both fixed at their architectural root causes in
-   `src/parser/core.js`; the phase-1 `BLOCK-1`–`BLOCK-5` and `FIX-1` fix note is
-   in the package handoff.
+1. **LF01** — `done` (implementation; phase-1 and re-review findings fixed;
+   independent re-review pending): `regressedBug.txt` Q8–11 now stay in the
+   governed stimulus `constantText` and `(see A.)`–`(see D.)` references stay
+   inside their stem or option, both fixed at their architectural root causes in
+   `src/parser/core.js`; the phase-1 `BLOCK-1`–`BLOCK-5`/`FIX-1` and the
+   re-review `BLOCK-6`–`BLOCK-8` fix notes are in the package handoff.
 2. **LF02** — `not started`: populate `q.constantText` with passage body only
    for linked comprehension passages and cloze tables in `core.parsePaste` and
    verify bookmarklet `#constant_text` + `autosave.js` parity.

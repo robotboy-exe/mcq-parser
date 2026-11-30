@@ -1,6 +1,6 @@
 # LF01 — Parser Robustness: `regressedBug.txt` & Parenthetical Option References
 
-- **Status:** `done` (implementation; phase-1 review findings fixed; independent re-review pending)
+- **Status:** `done` (implementation; phase-1 review and re-review findings fixed; independent re-review pending)
 - **Cycle:** `live-fixes-2026-12` (Phase 1)
 - **Package base:** `5e39d69` (`owner-tool-integration` latest; cycle integration line `scratch/live-fixes-cycle`)
 - **Implementation branch:** short-lived `scratch/lf01-parser-robustness`
@@ -194,3 +194,97 @@ Chromium through the chat's preview origin):
 LF01 is review-settled or merge-ready. No deployment, live write, real-branch
 edit, or cycle-line merge was performed. Commit and push targeted only
 `scratch/lf01-parser-robustness` on the explicit owner request.
+
+## Fix note 2 — phase-1 re-review findings (`BLOCK-6`, `BLOCK-7`, `BLOCK-8`)
+
+**2026-11-29 · Gate 1 `go` with no owner decisions · branch
+`scratch/lf01-parser-robustness` · target `df72a07` (reviewed `6d60700` plus its
+published review record) · review
+[`live-fixes-2026-12-phase-1-re-review.md`](../reviews/live-fixes-2026-12-phase-1-re-review.md).**
+`NOTE-2` is outside the requested ID list and remains non-blocking; no review
+record was edited, and no existing test, assertion, fixture or expected output
+was changed (every new case is additive).
+
+**Failing first on `df72a07`** through the real production paths
+(`core.splitQuestions` + `core.parseQuestion` for the manual adapter,
+`core.parsePaste` for the bookmarklet):
+
+| Finding | Observed before the fix |
+|---|---|
+| `BLOCK-6` | Manual Q19 D = `The sum:` at EOF and before the exact Q20; the wrapped `3 a + 2 b = 7` line was dropped. `parsePaste` kept the full D, which is why only the manual surface regressed. |
+| `BLOCK-7` | L1 B=`two (see`, C=`) c. three`; L2 B=`two (see`, C=`) C. three`; L3 Question=`Pick the correct answer (see`, A=`) here a. one`; flags `[]`. |
+| `BLOCK-8` | The inserted `OBJECTIVE QUESTIONS` was appended to all four `constantText` values, the region list stayed one heading covering Q1–11, and `sectionInstruction` stayed the original two-line heading. |
+
+Unit 222 FAIL / helper exits on the first assertion at `BLOCK-6` on that
+unfixed code (quoted values as above); runner 87 PASS, so the frozen fixtures
+were already green.
+
+**Implementation (canonical core; no new modules).** `keyRunLine` now accepts a
+line only when the characters left after removing number/letter pairs are
+separators alone, so a wrapped expression line can no longer be mistaken for a
+compact answer key (`BLOCK-6`). `parentheticalReference` locates the label
+letter case-insensitively in the original raw span, so a lowercase `(see c.)` or
+`(see a.)` is recognised as a reference and dropped only when a real label for
+that letter exists (`BLOCK-7`). `splitRegions` tracks whether a governed list
+entry has been owned by the active stimulus body and stops treating a following
+heading as a stimulus caption once the list has started, so an after-list
+`OBJECTIVE QUESTIONS` becomes the Q8–11 `sectionInstruction` region instead of
+Constant Text (`BLOCK-8`).
+
+**Frozen closure matrix.**
+
+| ID | Criterion | Implementation | Evidence |
+|---|---|---|---|
+| `BLOCK-6` | Wrapped paste at EOF and before the exact Q20 keeps Q19 A–D with D=`The sum: 3 a + 2 b = 7`; single-line control; Q20 unchanged; same vectors on the bookmarklet; frozen `BLOCK-1` civic/footer controls. | `keyRunLine` separator-only remainder | `tests/unit.js` manual-path test, `tests/ocr-helper.js` real `parseAll`, real native Load/Skip, real bookmarklet Load, civic walk below |
+| `BLOCK-7` | L1/L2/L3 exact fields with the other options unchanged, L2 folded wrap, flags `[]`; uppercase controls, frozen P1–P4 and D-91 baseline green. | `parentheticalReference` case-insensitive letter scan | `tests/unit.js` (`parsePaste`), `tests/ocr-helper.js` (`parseAll`), real native Load, real bookmarklet Load; existing P1–P4/uppercase/D-91 assertions unchanged and green |
+| `BLOCK-8` | Q8–11 exact seven-entry Constant Text with neither intro nor added heading, `sectionInstruction` exactly `OBJECTIVE QUESTIONS`, heading a separate 8–11 region; Q7-D `Fair play`, Q11-D `I and II`, key unchanged, manual isolation. | `splitRegions` `listStarted` ownership state | `tests/unit.js` metadata/region/key assertions, `tests/ocr-helper.js` `parseAll`, real native queue metadata, real bookmarklet `#constant_text` and queue metadata; frozen S1–S3, uppercase II and `SECTION B` controls still green |
+
+**Files (cumulative from package base `e7fe12b`; this session in brackets).**
+
+| File | Result |
+|---|---|
+| `src/parser/core.js` | 2,572 L / 98,765 B, `667cdba7a931339bb884f779e94dfbbaadd777a3511b6ecbdc40c3b2daffac5c`, version `2.5.14`, `+134/−13` [`+25/−5`]; not live-origin, no cap |
+| `ocr_helper.js` | 131 L / 5,221 B, `eda80318d8c345217a6dfaab3e5afe0e792a95a684b699b340fba12db7b55ebb`, pin `2.5.14`, `+1/−1` [`+1/−1`]; live-origin `+55/−47` unchanged |
+| `deployed/admin_questions.php` | 1,057 L / 62,985 B, `91f59c2e4d9b9a089e63df883ef4dd9b20f43bce0288c87af0713bb30afe0745`, `?v=2.5.14` / `?v=2.4.16`, `+2/−2` [`+2/−2`]; live-origin `+99/−88` unchanged (cap 100, no exception) |
+| `src/bookmarklet.js` | regenerated artifact, 1 L / 184,604 B, `1ccc4a42aed84662679f0bb63dbb7ab73581b20543d42e0fd2b4bfdf2bec1945` (excluded) |
+| `tests/unit.js` | 222 checks, `+61/−0` this session (additive) |
+| `tests/ocr-helper.js` | 54 vectors, `+59/−0` this session (additive) |
+| `docs/DEPLOYMENT.md` | 20/20 manifest rows plus load-order, token and stop text reconciled |
+
+**Evidence.** Node v24.22.1: 87 runner, 222 unit, 54 helper, 10 underline, 7
+preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
+`build.js --check` current, rebuilt body `node --check` OK and one line. PHP
+8.3.32 (static CLI with `pdo_sqlite`): 33 renderer, 8 store, 14 ordering
+(0 fail), 7/7 `php -l` on `deployed/*.php`. Manifest recheck: 20 rows, 0
+mismatches. `git diff --check` exit 0.
+
+Real surface (disposable SQLite staging on PHP 8.3.32, real Chromium through
+this chat's preview origin, served `src/parser/core.js?v=2.5.14` then
+`ocr_helper.js?v=2.4.16`, core reported `2.5.14`):
+
+- Native Load, `BLOCK-6`: Q19 D=`The sum: 3 a + 2 b = 7` at EOF and in the
+  Q19/Q20 paste; Skip gave Q20 `first/second/third/fourth`; the single-line D
+  control matched. A hand-typed `SENTINEL` Constant Text stayed untouched.
+- Native Load, `BLOCK-7`: L1 and L2 gave `Pick the correct answer` with
+  `one` / `two (see c.)` / `three` / `four`; L3 gave
+  `Pick the correct answer (see a.) here` with `one/two/three/four`.
+- Native Load, `BLOCK-8`: the one-line insertion produced 11 items; Q8–11 each
+  carried exactly the seven-entry list and `sectionInstruction`
+  `OBJECTIVE QUESTIONS`; Q7-D `Fair play`, Q11-D `I and II`, Q3 body intact,
+  Q5 `needsImage` with no Constant Text; the manual sentinel stayed.
+- Regenerated bookmarklet (served artifact body, only `javascript:` removed):
+  L1/L2/L3, `BLOCK-6` and its single-line control matched; the `BLOCK-8` civic
+  insertion gave Q8 and Q11 exactly the seven-entry `#constant_text`, Q11-D
+  `I and II`, and the unchanged 11-entry key; queue metadata carried
+  `sectionInstruction` `OBJECTIVE QUESTIONS` for Q8–11.
+- Frozen controls rechecked on those surfaces: `BLOCK-1` civic Q11-D stays
+  `I and II` with the footer excluded, and no key, radio tick or Constant Text
+  write appeared on the native path.
+
+**Excluded artifacts.** `src/bookmarklet.js` is generated and reported above;
+`src/bookmarklet.min.js` was not used. `archive/`, `release-workspace/`,
+`deployed/sql/`, `tools/` and the fixtures are unchanged by this session.
+
+**Open items.** Independent re-review of this frozen matrix is required before
+LF01 is review-settled or merge-ready. No commit, push, merge, deployment, live
+write or real-branch edit was performed. **Commit: deferred.**
