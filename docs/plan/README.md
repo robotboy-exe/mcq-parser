@@ -8,13 +8,14 @@ Last updated: 2026-11-30.
 
 ## Current state
 
-- Active cycle: `live-fixes-2026-12` (`LF01`–`LF04`, started 2026-11-29 from
-  `owner-tool-integration` latest commit `5e39d69`). Active map:
-  [`phase-map.md`](prompts/phase-map.md).
+- Active cycle: `live-fixes-2026-12` (`LF01`–`LF03`, started 2026-11-29 from
+  `owner-tool-integration` latest commit `5e39d69`; condensed after `LF01`
+  settled from 4 phases to 3). Active map: [`phase-map.md`](prompts/phase-map.md).
 - Cycle base: `5e39d69`. Cycle scratch integration line:
-  `scratch/live-fixes-cycle` (each package is implemented on a short-lived
-  `scratch/lfNN-*` branch and pushed for independent review before merging into
-  the scratch cycle line).
+  `scratch/live-fixes-cycle` (`LF01` fast-forward integrated at `f4613b0`;
+  each remaining package is implemented on a short-lived `scratch/lfNN-*`
+  branch and pushed for independent review before merging into the scratch cycle
+  line).
 - `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
   `experiments-alt` remain read-only during phases; any `release-workspace`
   packaging or `main` merge waits for a separate explicit owner authorization
@@ -131,6 +132,14 @@ Last updated: 2026-11-30.
   Loads on disposable SQLite staging. Re-review of the frozen matrix is
   required; the fix was committed and pushed to `scratch/lf01-parser-robustness`
   on the owner's explicit request; nothing was merged, deployed or written live.
+- LF01 phase-1 re-review 4 (2026-11-30, candidate `0a91cfb`, published at
+  `f4613b0`): [`live-fixes-2026-12-phase-1-re-review-4.md`](reviews/live-fixes-2026-12-phase-1-re-review-4.md)
+  returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-12` (`BLOCK-1`–`BLOCK-11`
+  and `FIX-1` previously closed) with no new `BLOCK`/`FIX` and non-blocking
+  `NOTE-5` (round `src/parser/core.js` diff `+23/−8`, cumulative `+204/−18`).
+  `LF01` is `done` and fast-forward integrated into `scratch/live-fixes-cycle`
+  at `f4613b0`; the remaining work was condensed into `LF02` and `LF03` (3 phases
+  total).
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -446,10 +455,9 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
-| 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done | none; parser and real-surface evidence |
-| 2 | LF02 | [Bookmarklet Passage & Cloze `constant_text` Convergence](live-fixes/lf-02-passage-cloze-constant.md) | LF01 rigorous review settled | not started | disposable SQLite/Chromium staging check |
-| 3 | LF03 | [Deployed Helper Answer Key & `constant_text` Filling](live-fixes/lf-03-helper-key-constant.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check |
-| 4 | LF04 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-04-option-math-previews.md) | LF03 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
+| 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
+| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | not started | disposable SQLite/Chromium staging check (bookmarklet + helper) |
+| 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
@@ -510,7 +518,7 @@ verifies the detail path with the rest of Release A.
   `scratch/live-fixes-cycle` on a separate explicit owner request. Delete the
   phase branch only after the merge is verified and reachable.
 - `main`, `owner-tool-integration`, `experiments`, and `experiments-alt` remain
-  read-only until `LF04` and the cycle-wide review settle. Real-branch
+  read-only until `LF03` and the cycle-wide review settle. Real-branch
   integration and `release-workspace` packaging require separate explicit owner
   authorization.
 - `scratch/stimulus-followups` (`f3f5957`) is preserved evidence. The dirty
@@ -523,35 +531,31 @@ verifies the detail path with the rest of Release A.
 
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
-| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | phase-1, re-review 1, re-review 2 and re-review 3 findings fixed; re-review pending |
-| phase 2 | LF02 bookmarklet passage & cloze `constant_text` convergence | rigorous | not started |
-| phase 3 | LF03 deployed `ocr_helper.js` answer key & `constant_text` filling | rigorous | not started |
-| phase 4 | LF04 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
-| cycle | LF01–LF04 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
+| phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
+| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | not started |
+| phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
+| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
 
 ## Current path to cycle close
 
-1. **LF01** — `done` (implementation; phase-1, re-review 1, re-review 2 and
-   re-review 3 findings fixed; independent re-review pending): `regressedBug.txt`
-   Q8–11 now stay in the governed stimulus `constantText` and `(see A.)`–`(see D.)`
-   references stay inside their stem or option, both fixed at their architectural
-   root causes in `src/parser/core.js`; the phase-1 `BLOCK-1`–`BLOCK-5`/`FIX-1`,
-   the re-review 1 `BLOCK-6`–`BLOCK-8`, the re-review 2 `BLOCK-9`–`BLOCK-11` and
-   the re-review 3 `BLOCK-12` fix notes are in the package handoff.
+1. **LF01** — `done` (2026-11-30 re-review 4 `PASS WITH ACCEPTED FINDINGS`;
+   integrated onto `scratch/live-fixes-cycle` at `f4613b0`): `regressedBug.txt`
+   Q8–11 stay in governed stimulus `constantText` and `(see A.)`–`(see D.)`
+   references stay inside their stem or option (`src/parser/core.js` `2.5.16`).
 2. **LF02** — `not started`: populate `q.constantText` with passage body only
-   for linked comprehension passages and cloze tables in `core.parsePaste` and
-   verify bookmarklet `#constant_text` + `autosave.js` parity.
-3. **LF03** — `not started`: add Answer Key (`ansKey` combined/key-only paste,
-   E/F→D tick, `#ans_clear`) and `#constant_text` fill/clear to manual
-   `ocr_helper.js` (zero `needsImage`/autosave/blocking), update
-   `tests/ocr-helper.js`, `AGENTS.md`, `docs/SPEC.md`, and `docs/DEPLOYMENT.md`.
-4. **LF04** — `not started`: extend `src/math-tool.js` (`lastFocused` across
+   for linked comprehension passages and cloze tables in `core.parsePaste`
+   (bookmarklet `#constant_text` + `autosave.js` parity), **and** add Answer
+   Key (`ansKey` combined/key-only paste, E/F→D tick, `#ans_clear`) and
+   `#constant_text` fill/clear to manual `ocr_helper.js` (zero `needsImage`
+   blocking, dry run, or autosave), updating `tests/ocr-helper.js`, `AGENTS.md`,
+   `docs/SPEC.md`, and `docs/DEPLOYMENT.md`.
+3. **LF03** — `not started`: extend `src/math-tool.js` (`lastFocused` across
    `question_text` and `option_a`–`option_d` only, compact active-target
    indicator), add inline option previews and empty-hidden behavior across all
    previews in `src/question-preview.{js,css}`, and fix `.option span`
    line-height override in `deployed/cbt.php`.
-5. **Cycle-wide rigorous review & cycle close** — `not started`: full
+4. **Cycle-wide rigorous review & cycle close** — `not started`: full
    cycle-wide review on `scratch/live-fixes-cycle`, then cycle close (`main`
    merge and `release-workspace` packaging remain separate owner actions).
 

@@ -1,10 +1,10 @@
-# LF04 — Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS
+# LF03 — Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS
 
 - **Status:** `not started`
-- **Cycle:** `live-fixes-2026-12` (Phase 4)
-- **Package base:** reviewed `scratch/live-fixes-cycle` tip after `LF03` settles
-- **Implementation branch:** short-lived `scratch/lf04-option-math-previews`
-- **Depends on:** `LF03` done and rigorous review settled
+- **Cycle:** `live-fixes-2026-12` (Phase 3)
+- **Package base:** reviewed `scratch/live-fixes-cycle` tip after `LF02` settles
+- **Implementation branch:** short-lived `scratch/lf03-option-math-previews`
+- **Depends on:** `LF02` done and rigorous review settled
 - **Blocks:** cycle-wide rigorous review and cycle close
 - **Review level:** rigorous
 - **External gate:** disposable SQLite/Chromium staging check (desktop + 390px mobile viewport) of `admin_questions.php` and `cbt.php`
@@ -29,7 +29,7 @@ Enable authoring and previewing Math Tool inputs across Options A–D on `admin_
   - Fix `.option span { line-height: 1.45; }` (`deployed/cbt.php:393`) overriding `.cbt-sqrt-sign`, `.cbt-sqrt-body`, and `.cbt-matrix-bracket` inside `.option` (e.g., target `.option > span { line-height: 1.45; }`) so all six exact markers (`<u>`, `<frac>`, `<sup>`, `<sub>`, `<sqrt>`, `<matrix>`) render cleanly inside CBT options and result table cells.
   - Keep `deployed/cbt.php` and `deployed/answer_details.php` math shape rules aligned.
 - **Tokens & live-origin caps:**
-  - Rotate `?v=` tokens in `deployed/admin_questions.php` for modified scripts/stylesheets (`src/math-tool.js`, `src/math-tool.css`, `src/question-preview.js`, `src/question-preview.css`) and measure `deployed/admin_questions.php` and `deployed/cbt.php` against their archived live snapshots at Gate 1 (requesting explicit Gate 1 approval for any `admin_questions.php` >100 addition exception).
+  - Rotate `?v=` tokens in `deployed/admin_questions.php` for modified scripts/stylesheets (`src/math-tool.js`, `src/math-tool.css`, `src/question-preview.js`, `src/question-preview.css`), reconcile `docs/DEPLOYMENT.md`, and measure `deployed/admin_questions.php` (+99 baseline) and `deployed/cbt.php` (+78 baseline) against their archived live snapshots at Gate 1 (requesting explicit Gate 1 approval for any `admin_questions.php` >100 addition exception).
 - **Tests:**
   - Update `tests/math-tool.js`, `tests/question-preview.js`, and `tests/render-markup.js` (and `php tests/php-render.php` if shared rendering assertions apply) to verify option targeting, active-target indicator, `#constant_text` exclusion, empty-hidden preview state across all 6 previewed fields, and `cbt.php` option CSS parity.
 
@@ -49,8 +49,8 @@ Enable authoring and previewing Math Tool inputs across Options A–D on `admin_
 | Empty previews hidden | All 6 previewed fields (`constant_text`, `question_text`, `option_a`–`option_d`) and `#owner_tool_preview_panel` when empty hide their previews when their respective field is empty, and reveal immediately on input/load |
 | `cbt.php` option rendering | Math shapes (`<frac>`, `<sup>`, `<sub>`, `<sqrt>`, `<matrix>`, `<u>`) inside `.option-text` and result cells render without `.option span` line-height distortion; vinculum and fraction bar geometry remain intact |
 | Staging / browser check | Disposable SQLite/Chromium check (desktop + 390px mobile) confirms authoring math into options on `admin_questions.php`, empty-hidden toggle, saving/loading into `cbt.php`, and clean visual rendering in `cbt.php` options |
-| Baseline & live-origin cap | Full Node/PHP baseline (`tests/math-tool.js`, `tests/question-preview.js`, `tests/render-markup.js`, `php tests/php-render.php`, `php -l`) passes; live-origin caps verified/approved at Gate 1 |
-| Safety | Work happens on `scratch/lf04-option-math-previews` (or a sandbox-provisioned branch from that exact commit); no deploy, live action, or real-branch edit |
+| Baseline & live-origin cap | Full Node and PHP baseline (`tests/math-tool.js`, `tests/question-preview.js`, `tests/render-markup.js`, `php tests/php-render.php`, `php tests/admin-question-store.php`, `php tests/cbt-question-order.php`, `php -l deployed/*.php`) passes; live-origin caps verified/approved at Gate 1 |
+| Safety | Work happens on `scratch/lf03-option-math-previews` (or a sandbox-provisioned branch from that exact commit); no deploy, live action, or real-branch edit |
 
 ## Handoff
 

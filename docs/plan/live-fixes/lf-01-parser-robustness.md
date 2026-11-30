@@ -1,6 +1,6 @@
 # LF01 — Parser Robustness: `regressedBug.txt` & Parenthetical Option References
 
-- **Status:** `done` (implementation; phase-1, re-review 1 and re-review 2 findings fixed; independent re-review pending)
+- **Status:** `done` — integrated into `scratch/live-fixes-cycle` at `f4613b0` (2026-11-30 [re-review 4](../reviews/live-fixes-2026-12-phase-1-re-review-4.md) of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-12`; `BLOCK-1`–`BLOCK-11` and `FIX-1` previously closed; non-blocking `NOTE-5` reconciled below)
 - **Cycle:** `live-fixes-2026-12` (Phase 1)
 - **Package base:** `5e39d69` (`owner-tool-integration` latest; cycle integration line `scratch/live-fixes-cycle`)
 - **Implementation branch:** short-lived `scratch/lf01-parser-robustness`
@@ -435,7 +435,7 @@ Core is `2.5.16`; the helper pin is `2.5.16`, and the admin page loads
 
 | File | Result |
 |---|---|
-| `src/parser/core.js` | 2,637 L / 102,091 B, `bb7e2770329527923f9ef52f14c3bd926b31e1acd5fe7c833a4ba10f205522da`, version `2.5.16`, `+204/−18` [`+15/−0`]; not live-origin, no cap |
+| `src/parser/core.js` | 2,637 L / 102,091 B, `bb7e2770329527923f9ef52f14c3bd926b31e1acd5fe7c833a4ba10f205522da`, version `2.5.16`, `+204/−18` [`+23/−8` per `NOTE-5`]; not live-origin, no cap |
 | `ocr_helper.js` | 131 L / 5,221 B, `59137b6d845c5ced3f090a83a23c689e4758cef40b738ce3ec82f8bb2eb943a3`, pin `2.5.16`, `+1/−1`; live-origin `+55/−47` unchanged |
 | `deployed/admin_questions.php` | 1,057 L / 62,985 B, `919aca46d95efeed7e2109a3d5540e39c123f4588f82f9dbe27032c5acf61134`, `?v=2.5.16` / `?v=2.4.18`, `+2/−2`; live-origin `+99/−88` unchanged (cap 100, no exception) |
 | `src/bookmarklet.js` | regenerated artifact, 1 L / 186,445 B, `5497e370ec56f0d129318b8b7910b92cdb7a52e18dffdb7e4e5516585a07746e` (excluded) |
@@ -476,8 +476,4 @@ and `bookmarklet.js` to the exact Git blob hashes above):
 `src/bookmarklet.min.js` was not used. `archive/`, `release-workspace/`,
 `deployed/sql/`, `tools/` and the fixtures are unchanged by this session.
 
-**Open items.** Independent re-review of this frozen matrix is required before
-LF01 is review-settled or merge-ready. No deployment, live write, real-branch
-edit or cycle-line merge was performed. **Commit:** the package-branch commit and
-push were performed on the owner's explicit request and target only
-`scratch/lf01-parser-robustness`.
+**Settlement & integration (2026-11-30).** [Re-review 4](../reviews/live-fixes-2026-12-phase-1-re-review-4.md) of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-12` with no new `BLOCK` or `FIX`. Non-blocking `NOTE-5` (`git diff --numstat 8589a74 HEAD -- src/parser/core.js` round diff is `+23/−8` rather than net `+15/−0`; cumulative `+204/−18` was already accurate) is reconciled above. Fast-forward integrated onto `scratch/live-fixes-cycle` at `f4613b0`.

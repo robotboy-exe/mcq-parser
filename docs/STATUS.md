@@ -5,15 +5,15 @@ Last updated: 2026-11-30.
 ## Active cycle
 
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
-  `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
+  `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`,
+  condensed 2026-11-30 from 4 phases to 3 after `LF01` settled).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
-  phase-1, re-review 1, re-review 2 and re-review 3 fixes implemented, awaiting
-  re-review; `LF02`–`LF04` `not started`).
+  `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
+  returned `PASS WITH ACCEPTED FINDINGS`; `LF02`–`LF03` `not started`).
 - Scope:
-  1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
-  3. `LF03` — Deployed `ocr_helper.js` Answer Key + `constant_text` fill/clear (manual-submit only, zero stimulus-blocking/autosave).
-  4. `LF04` — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
+  1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
+  2. `LF02` (`not started`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
   deferred are fixed at their root causes. A governed enumerator list (`I.
