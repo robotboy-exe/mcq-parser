@@ -150,7 +150,7 @@ this file, stop and ask instead of silently changing the product direction.
 - This cycle is externalize-first. For each live-origin PHP production file,
   cumulative net line growth (`additions − deletions` by `git diff --numstat`)
   against its frozen `archive/live-sources/` snapshot must not exceed its cap
-  (`deployed/admin_questions.php` ≤ +20 net, `deployed/cbt.php` ≤ +70 net,
+  (`deployed/admin_questions.php` ≤ +20 net, `deployed/cbt.php` ≤ +60 net,
   `deployed/answer_details.php` ≤ +30 net), or the owner must approve the
   excess; the live-origin cap does not apply to `ocr_helper.js` (`D-116`). New
   production modules have no fixed line cap but stay cohesive and have an

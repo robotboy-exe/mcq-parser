@@ -2046,7 +2046,7 @@ supersedes the old truncated `(see …)` expectations.
 3. **Live-origin PHP net-line caps:** Replaced the old 100-raw-additions rule
    with **net line growth (`additions − deletions`)** against the frozen
    `archive/live-sources/` snapshots: `deployed/admin_questions.php` **≤ +20 net**
-   (currently `+11` net), `deployed/cbt.php` **≤ +70 net** (currently `+41`
+   (currently `+11` net), `deployed/cbt.php` **≤ +60 net** (currently `+41`
    net), and `deployed/answer_details.php` **≤ +30 net** (currently `+18` net);
    `ocr_helper.js` is exempt.
 4. **Preserved boundaries:** Lead-in/intro instruction lines, passage/cloze titles, `sectionInstruction`, dividers, and diagram/image-only blocks (`[diagram]`) never enter any form field. The deployed manual helper stays strictly manual-submit only (`ocrSubmitted`), with **zero** `needsImage` diagram blocking, image plan, dry run, auto-save, in-place `fetch` save, or batch history (those remain stimulus-bookmarklet-only).

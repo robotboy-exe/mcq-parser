@@ -36,7 +36,7 @@ Last updated: 2026-11-30.
 - Current live-origin baselines against frozen archived snapshots:
   `deployed/admin_questions.php` `+99/−88` (`+11` net, cap `+20` net) vs
   `archive/live-sources/admin_questions-2026-10-31.php`, `deployed/cbt.php`
-  `+78/−37` (`+41` net, cap `+70` net) vs
+  `+78/−37` (`+41` net, cap `+60` net) vs
   `archive/live-sources/cbt-2026-10-31.php`, `deployed/answer_details.php`
   `+21/−3` (`+18` net, cap `+30` net) vs
   `archive/live-sources/answer_details-2026-11-02.php`, and `ocr_helper.js`
@@ -368,7 +368,7 @@ and cycle close.
   (`additions − deletions` from `git diff --numstat`) against its frozen
   archived live snapshot must stay within its file cap:
   - `deployed/admin_questions.php` vs `archive/live-sources/admin_questions-2026-10-31.php`: **≤ +20 net lines**
-  - `deployed/cbt.php` vs `archive/live-sources/cbt-2026-10-31.php`: **≤ +70 net lines**
+  - `deployed/cbt.php` vs `archive/live-sources/cbt-2026-10-31.php`: **≤ +60 net lines**
   - `deployed/answer_details.php` vs `archive/live-sources/answer_details-2026-11-02.php`: **≤ +30 net lines**
   This protects the original live PHP entry points from bloat; the live-origin
   cap does not apply to `ocr_helper.js` (per owner direction, `D-116`).

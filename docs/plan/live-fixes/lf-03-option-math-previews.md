@@ -29,7 +29,7 @@ Enable authoring and previewing Math Tool inputs across Options A–D on `admin_
   - Fix `.option span { line-height: 1.45; }` (`deployed/cbt.php:393`) overriding `.cbt-sqrt-sign`, `.cbt-sqrt-body`, and `.cbt-matrix-bracket` inside `.option` (e.g., target `.option > span { line-height: 1.45; }`) so all six exact markers (`<u>`, `<frac>`, `<sup>`, `<sub>`, `<sqrt>`, `<matrix>`) render cleanly inside CBT options and result table cells.
   - Keep `deployed/cbt.php` and `deployed/answer_details.php` math shape rules aligned.
 - **Tokens & live-origin caps:**
-  - Rotate `?v=` tokens in `deployed/admin_questions.php` for modified scripts/stylesheets (`src/math-tool.js`, `src/math-tool.css`, `src/question-preview.js`, `src/question-preview.css`), reconcile `docs/DEPLOYMENT.md`, and verify net line growth against the frozen `archive/live-sources/` snapshots stays within cap (`deployed/admin_questions.php` `+11` net ≤ `+20` net; `deployed/cbt.php` `+41` net ≤ `+70` net).
+  - Rotate `?v=` tokens in `deployed/admin_questions.php` for modified scripts/stylesheets (`src/math-tool.js`, `src/math-tool.css`, `src/question-preview.js`, `src/question-preview.css`), reconcile `docs/DEPLOYMENT.md`, and verify net line growth against the frozen `archive/live-sources/` snapshots stays within cap (`deployed/admin_questions.php` `+11` net ≤ `+20` net; `deployed/cbt.php` `+41` net ≤ `+60` net).
 - **Tests:**
   - Update `tests/math-tool.js`, `tests/question-preview.js`, and `tests/render-markup.js` (and `php tests/php-render.php` if shared rendering assertions apply) to verify option targeting, active-target indicator, `#constant_text` exclusion, empty-hidden preview state across all 6 previewed fields, and `cbt.php` option CSS parity.
 
