@@ -1090,6 +1090,59 @@ test('LF02 BLOCK-7: keeps ordinary passage prose that starts with Section A', ()
   eq(control.contexts[0].text, 'The body only line.', 'genuine SECTION A heading still dropped');
 });
 
+test('LF02 BLOCK-9: titled section heading and its rubric stay out of Constant Text', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const want = 'The body only line.';
+  const parsed = parser.parsePaste([
+    'PASSAGE I',
+    'SECTION A Comprehension',
+    'Read the passage below and answer questions 11 and 12.',
+    want,
+    '',
+    tail
+  ].join('\n'));
+  eq(parsed.contexts.length, 1, 'one comprehension context');
+  eq(parsed.contexts[0].text, want, 'titled heading and rubric dropped');
+  eq(parsed.contexts[0].targets, [11, 12], 'context targets');
+  eq(parsed.items.length, 2, 'two linked items');
+  eq(parsed.items[0].question, 'First linked question?', 'Q11 stem');
+  eq(parsed.items[1].question, 'Second linked question?', 'Q12 stem');
+  eq(parsed.items[0].contextPosition, '1', 'Q11 position');
+  eq(parsed.items[1].contextPosition, '2', 'Q12 position');
+  for (const item of parsed.items) {
+    eq(item.constantText, want, 'Q' + item.num + ' constantText');
+    eq([item.a, item.b, item.c, item.d].join('/'), 'One/Two/Three/Four', 'Q' + item.num + ' options');
+    eq(item.flags.length, 0, 'Q' + item.num + ' no flags');
+  }
+  eq(parsed.warnings.some(w => /PASSAGE I/.test(w) && /no passage text/.test(w)), false, 'no empty-body warning');
+
+  for (const title of ['SECTION A: Comprehension', 'SECTION A COMPREHENSION']) {
+    const control = parser.parsePaste([
+      'PASSAGE I',
+      title,
+      'Read the passage below and answer questions 11 and 12.',
+      want,
+      '',
+      tail
+    ].join('\n'));
+    eq(control.contexts.length, 1, title + ' control context');
+    eq(control.contexts[0].text, want, title + ' control body');
+  }
+
+  const prose = parser.parsePaste([
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'Section A was closed after the storm.',
+    'The other halls stayed open.',
+    '',
+    tail
+  ].join('\n'));
+  eq(prose.contexts[0].text, 'Section A was closed after the storm.\nThe other halls stayed open.', 'BLOCK-7 prose kept');
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

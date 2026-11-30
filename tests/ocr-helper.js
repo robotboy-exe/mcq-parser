@@ -1264,6 +1264,39 @@ test('LF02 BLOCK-7: manual Load keeps prose that starts with Section A', () => {
   assert.strictEqual(loaded.field('constant_text').value, want, 'Q12 body keeps both lines');
 });
 
+test('LF02 BLOCK-9: manual Load drops a titled section heading and its rubric', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const loaded = loadThroughForm([
+    'PASSAGE I',
+    'SECTION A Comprehension',
+    'Read the passage below and answer questions 11 and 12.',
+    'The body only line.',
+    '',
+    tail
+  ].join('\n'));
+  assert.strictEqual(loaded.field('constant_text').value, 'The body only line.', 'Q11 body only');
+  assert.strictEqual(loaded.field('question_text').value, 'First linked question?');
+  assert.deepStrictEqual(
+    ['option_a', 'option_b', 'option_c', 'option_d'].map(id => loaded.field(id).value),
+    ['One', 'Two', 'Three', 'Four']
+  );
+  const queue = JSON.parse(loaded.storage.get('ocrQueue'));
+  assert.strictEqual(queue.items.length, 2, 'two items');
+  assert.strictEqual(queue.items[0].contextPosition, '1', 'Q11 position');
+  assert.strictEqual(queue.items[1].contextPosition, '2', 'Q12 position');
+  assert.deepStrictEqual(queue.items[0].flags, [], 'Q11 flags');
+  assert.deepStrictEqual(queue.items[1].flags, [], 'Q12 flags');
+  assert.strictEqual(queue.items[1].constantText, 'The body only line.', 'Q12 constantText');
+  assert.strictEqual(/Comprehension/.test(loaded.field('ocr_status').innerHTML), false, 'no title leak in status');
+
+  loaded.field('ocr_skip').onclick();
+  assert.strictEqual(loaded.field('question_text').value, 'Second linked question?');
+  assert.strictEqual(loaded.field('constant_text').value, 'The body only line.', 'Q12 body only after Skip');
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',

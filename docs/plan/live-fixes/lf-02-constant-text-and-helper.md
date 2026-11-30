@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — implemented 2026-11-30; 2026-11-30 review returned `BLOCK` (`BLOCK-1`–`BLOCK-6`, `NOTE-1`); phase-2 fixes implemented (`D1` approved); 2026-11-30 re-review closed `BLOCK-1`–`BLOCK-6` and opened `BLOCK-7`/`BLOCK-8`; both fixes implemented; re-review pending
+- **Status:** `in progress` — implemented 2026-11-30; 2026-11-30 review returned `BLOCK` (`BLOCK-1`–`BLOCK-6`, `NOTE-1`); phase-2 fixes implemented (`D1` approved); 2026-11-30 re-review 1 closed `BLOCK-1`–`BLOCK-6` and opened `BLOCK-7`/`BLOCK-8`; both fixed; re-review 2 closed `BLOCK-7`/`BLOCK-8` and opened `BLOCK-9`, fixed 2026-11-30; re-review pending
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -310,3 +310,105 @@ re-review of that exact candidate. No merge, deploy, live write, or
 **Commit:** deferred.
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-7 BLOCK-8
+
+
+### Phase-2 Re-review 2 Fix Note (`BLOCK-9`, `D1` approved)
+
+**2026-11-30 · branch `scratch/lf02-constant-text-and-helper` · target `c43b23e`
+(reviewed candidate `2a34aa9` + published
+`docs/plan/reviews/live-fixes-2026-12-phase-2-re-review-2.md`) · package base
+`521a22b` · Gate 1 `go, approve D1`.**
+
+**Failing-first reproductions on the unfixed candidate (`2.5.19`):**
+- `BLOCK-9` core: the additive `tests/unit.js` regression
+  `LF02 BLOCK-9: titled section heading and its rubric stay out of Constant Text`
+  failed on `titled heading and rubric dropped`, actual
+  `'SECTION A Comprehension\nRead the passage below and answer questions 11 and 12.\nThe body only line.'`,
+  expected `'The body only line.'`.
+- `BLOCK-9` helper: the additive `tests/ocr-helper.js` regression
+  `LF02 BLOCK-9: manual Load drops a titled section heading and its rubric`
+  threw `AssertionError [ERR_ASSERTION]: Q11 body only`, actual the same
+  three-line leak and expected `'The body only line.'`.
+- Staging before (`core.js?v=2.5.19` / `ocr_helper.js?v=2.4.21`, port `18151`):
+  the exact vector leaked `SECTION A Comprehension` and its rubric into
+  `#constant_text`/`constantText` on both the native helper and the injected
+  generated bookmarklet for both Q11 and Q12. The colon, all-caps, bare-heading,
+  `BLOCK-7` prose, and combined wrapped-rubric controls already passed.
+
+**Closure mapping:**
+1. `BLOCK-9`: `src/parser/core.js` `isPassageHeadingLine` now also treats a
+   title-shaped remainder after `SECTION <letter>` as a heading:
+   `|| /^[A-Z][^.!?]*$/.test(rest)`. `SECTION A Comprehension` drops, while
+   `SECTION A was closed after the storm.` (lowercase start and terminal
+   punctuation) stays passage prose, so the `BLOCK-7` vector is unchanged. The
+   `SECTION A: Comprehension` and `SECTION A COMPREHENSION` controls continue to
+   drop through the separator-led and all-caps branches.
+2. `D1` rotation: `src/parser/core.js` version `2.5.20`; `ocr_helper.js`
+   `EXPECTED_CORE_VERSION` `2.5.20`; `deployed/admin_questions.php` loads
+   `src/parser/core.js?v=2.5.20` and `ocr_helper.js?v=2.4.22`;
+   `docs/DEPLOYMENT.md` reconciles the bytes, hashes, tokens, and pin.
+
+**Closure-to-evidence matrix:**
+- Exact titled vector: core and real-helper assertions pass; before/after
+  Chromium staging on both products (ports `18151`/`18152`) returns
+  `The body only line.` for Q11 and Q12, with both stems,
+  `One/Two/Three/Four`, positions `1`/`2`, and `flags: []` intact and the
+  title/rubric absent. Before the fix the same replay leaked the title and
+  rubric on both products.
+- Controls: colon `SECTION A: Comprehension`, all-caps
+  `SECTION A COMPREHENSION`, bare `SECTION A`, the `BLOCK-7`
+  `Section A was closed after the storm.` prose, and the combined
+  `SECTION A` + wrapped rubric + `Use public transport...` paste all returned
+  body only on the native helper and the generated bookmarklet.
+- Safety: zero question POSTs during the Load/Skip replays on both products;
+  the only console/network error was the existing `favicon.ico` 404.
+
+**Files from original package base `521a22b`:**
+- `src/parser/core.js` (canonical pure parser, version `2.5.20`): 2,637 L /
+  102,091 B → 2,701 L / 105,405 B, `+72/−8`, SHA-256
+  `03fd8c00c4953bfc9ab46dd7fff9878988b69297dc0f704cddbbad01f6967770`.
+  Direct evidence: `tests/runner.js`, `tests/unit.js`, `tests/ocr-helper.js`,
+  and Chromium Loads on both products.
+- `ocr_helper.js` (site-root manual adapter, pin `2.5.20`): 131 L / 5,221 B →
+  287 L / 10,419 B, `+170/−14` from `521a22b` (`+211/−47` vs
+  `archive/live-sources/ocr_helper-2026-11-01.js`, exempt per `D-116`), SHA-256
+  `7add224d2c1c9a7da5254c9145d7766fad64aa3a8aac5c6feab1d7e737d88743`.
+  Direct evidence: `tests/ocr-helper.js` (68 checks) and the native Chromium
+  Load/Skip replay.
+- `deployed/admin_questions.php` (site-root entry point, `?v=2.5.20` /
+  `?v=2.4.22`): 1,057 L / 62,985 B, `+2/−2` from `521a22b` (live-origin
+  `+99/−88` = **`+11` net**, cap ≤ +20 net), SHA-256
+  `a6895b4902542642f63cdd800a0cad5186d285f55f700ca58fc5e5ba281517c4`.
+  Direct evidence: `php -l` (PHP 8.5.12 & 8.3.32) and staging HTTP loading.
+- **Excluded artifacts:** generated `src/bookmarklet.js` (1 L / 189,422 B,
+  `+1/−1` from `521a22b`, SHA-256
+  `30cc5a1ead9d9ef6c110ebf7d8ddb21e6ca2d5233382df68928ccc7129d74db9`;
+  `build.js --check` and `node --check` pass), `tests/unit.js` (`+261/−0`,
+  235 checks; `+53/−0` this round), `tests/ocr-helper.js` (`+358/−11`,
+  68 checks; `+33/−0` this round), and reconciled docs
+  (`docs/DEPLOYMENT.md` 20/20, `docs/STATUS.md`, `docs/plan/README.md`, this
+  handoff). No `fixtures/`, `tests/fixtures/`, `archive/`, `release-workspace/`,
+  or PHP product change beyond the token rotation.
+
+**Verification after final edits:**
+- Node v26.13.0: `tests/runner.js` 87/87 PASS, `tests/unit.js` 235 PASS / 0
+  FAIL, `tests/ocr-helper.js` 68 PASS, `underline-toolbar.js` 10,
+  `question-preview.js` 7, `math-tool.js` 26, `render-markup.js` 69,
+  `single-source.js` 10, `extract-bank.js --check` OK, `build.js --check` OK,
+  `node --check` on the bookmarklet body OK.
+- PHP 8.5.12 & static PHP 8.3.32: `php-render.php` 33 PASS,
+  `admin-question-store.php` 8 PASS, `cbt-question-order.php` 14 PASS, and
+  `php -l deployed/*.php` 7/7 clean.
+- Disposable SQLite/Chromium staging (`127.0.0.1:18151` before,
+  `127.0.0.1:18152` after, authenticated Add page): served core/helper/
+  bookmarklet bytes matched Git; the exact `BLOCK-9` vector leaked before and
+  passed after on both products; all named controls passed; zero question POSTs.
+
+**Open items.** A separate explicit owner request must commit and push this fix
+to `scratch/lf02-constant-text-and-helper` before the next independent
+re-review of that exact candidate. No merge, deploy, live write, or
+`release-workspace` packaging was done.
+
+**Commit:** deferred.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-9

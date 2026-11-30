@@ -13,7 +13,7 @@ Last updated: 2026-11-30.
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, phase-2 `BLOCK-1`–`BLOCK-6` fixed 2026-11-30; re-review 1 closed 1–6 but opened `BLOCK-7`/`BLOCK-8`, both fixed 2026-11-30; re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, phase-2 `BLOCK-1`–`BLOCK-6` fixed 2026-11-30; re-review 1 closed 1–6 but opened `BLOCK-7`/`BLOCK-8`, both fixed; re-review 2 closed 7–8 and opened `BLOCK-9`, fixed 2026-11-30; re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -188,6 +188,27 @@ Last updated: 2026-11-30.
   two-tab `BLOCK-8` replay, and the `BLOCK-6` same-batch and deliberate-key
   controls with zero POSTs. Re-review is required; nothing was committed,
   merged, deployed, or written live.
+- `LF02` phase-2 re-review 2 fix session (2026-11-30, Gate 1 `go, approve D1`,
+  target `c43b23e` = reviewed `2a34aa9` plus
+  [re-review 2](plan/reviews/live-fixes-2026-12-phase-2-re-review-2.md)):
+  `BLOCK-9` was reproduced failing-first on both real products: a titled
+  `SECTION A Comprehension` heading and its `Read the passage...` rubric entered
+  `constantText` on both linked items. `src/parser/core.js` (2,701 L / 105,405
+  B, `03fd8c00…`, version `2.5.20`, `+72/−8` from package base `521a22b`) now
+  also treats a title-shaped, non-sentence remainder after `SECTION <letter>`
+  as a heading, so the exact vector keeps only `The body only line.` while
+  `Section A was closed after the storm.` stays prose. `ocr_helper.js` (287 L /
+  10,419 B, `7add224d…`, pin `2.5.20`, `+170/−14`, exempt per `D-116`) and
+  `deployed/admin_questions.php` (1,057 L / 62,985 B, `a6895b49…`,
+  `?v=2.5.20`/`?v=2.4.22`, live-origin `+99/−88`, `+11` net) rotate tokens;
+  rebuilt `src/bookmarklet.js` (1 L / 189,422 B, `30cc5a1e…`) is reconciled
+  with `docs/DEPLOYMENT.md` 20/20. Additive tests: 235 unit, 68 helper. Full
+  Node v26.13.0 and PHP 8.5.12 / 8.3.32 baseline green, plus before/after
+  disposable Chromium staging on both products: the leak reproduced before and
+  the exact titled vector, colon/all-caps/bare-heading, `BLOCK-7` prose, and
+  combined wrapped-rubric controls passed after, with zero question POSTs.
+  Re-review is required; nothing was committed, merged, deployed, or written
+  live.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

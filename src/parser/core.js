@@ -2,7 +2,7 @@
 // Version: 2.5.18
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.19";
+const PARSER_VERSION = "2.5.20";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -1979,7 +1979,7 @@ function isPassageHeadingLine(line) {
   const match = t.match(PASSAGE_SECTION_LINE);
   if (!match) return false;
   const rest = String(match[1] || '').trim();
-  return !rest || /^[:.\-–—]/.test(rest) || !/[a-z]/.test(rest);
+  return !rest || /^[:.\-–—]/.test(rest) || !/[a-z]/.test(rest) || /^[A-Z][^.!?]*$/.test(rest);
 }
 
 function passageIntroEnd(lines, start) {
