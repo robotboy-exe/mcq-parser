@@ -1297,6 +1297,38 @@ test('LF02 BLOCK-9: manual Load drops a titled section heading and its rubric', 
   assert.strictEqual(loaded.field('constant_text').value, 'The body only line.', 'Q12 body only after Skip');
 });
 
+test('LF02 BLOCK-10: manual Load keeps an OCR-wrapped body sentence that starts with Section A', () => {
+  const tail = [
+    '',
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ];
+  const head = [
+    'PASSAGE I',
+    'SECTION A: Comprehension',
+    'Read the passage below and answer questions 11 and 12.'
+  ];
+  const wrapped = 'Section A English classes were moved\nto the other halls after the storm.';
+  for (const [layout, body] of [['wrapped', wrapped], ['unwrapped', wrapped.replace('\n', ' ')]]) {
+    const loaded = loadThroughForm([...head, body, ...tail].join('\n'));
+    assert.strictEqual(loaded.field('constant_text').value, body, 'Q11 ' + layout + ' body kept');
+    const items = formState(loaded).queue.items;
+    assert.deepStrictEqual(items.map(item => item.num), [11, 12]);
+    assert.deepStrictEqual(items.map(item => item.contextPosition), ['1', '2']);
+    assert(items[0].contextRef && items[0].contextRef === items[1].contextRef);
+    for (const [i, stem] of ['First linked question?', 'Second linked question?'].entries()) {
+      const { question, a, b, c, d, queue } = formState(loaded);
+      assert.strictEqual(queue.i, i);
+      assert.strictEqual(question, stem);
+      assert.deepStrictEqual([a, b, c, d], ['One', 'Two', 'Three', 'Four']);
+      assert.strictEqual(queue.items[i].constantText, body);
+      assert.deepStrictEqual(queue.items[i].flags, []);
+      assert.strictEqual(loaded.field('constant_text').value, body);
+      if (i === 0) loaded.field('ocr_skip').onclick();
+    }
+  }
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',

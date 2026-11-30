@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — implemented 2026-11-30; 2026-11-30 review returned `BLOCK` (`BLOCK-1`–`BLOCK-6`, `NOTE-1`); phase-2 fixes implemented (`D1` approved); 2026-11-30 re-review 1 closed `BLOCK-1`–`BLOCK-6` and opened `BLOCK-7`/`BLOCK-8`; both fixed; re-review 2 closed `BLOCK-7`/`BLOCK-8` and opened `BLOCK-9`, fixed 2026-11-30; re-review pending
+- **Status:** `in progress` — `BLOCK-1`–`BLOCK-9` closed. [Re-review 3](../reviews/live-fixes-2026-12-phase-2-re-review-3.md) opened `BLOCK-10`; approved fix implemented and verified locally 2026-11-30, pending independent re-review of the next pushed candidate.
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -412,3 +412,98 @@ re-review of that exact candidate. No merge, deploy, live write, or
 **Commit:** deferred.
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-9
+
+### Phase-2 Re-review 3 Fix Note
+
+**2026-11-30 · `BLOCK-10` · `scratch/lf02-constant-text-and-helper` · package base
+`521a22b` · target `115d4c7` = `bf4d4ba` plus [published re-review 3](../reviews/live-fixes-2026-12-phase-2-re-review-3.md#L25-L48) ·
+Gate 1 `go, approve D1 D2, decline D3`.**
+
+**Failing first.** With only the additive tests applied over the reviewed
+`bf4d4ba` product bytes, `node tests/unit.js` exited 1 at `[FAIL] LF02 BLOCK-10`
+(`wrapped body kept`) and `node tests/ocr-helper.js` exited 1 with
+`AssertionError [ERR_ASSERTION]: Q11 wrapped body kept`. Both gave this exact diff:
+
+```diff
++ 'to the other halls after the storm.'
+- 'Section A English classes were moved\nto the other halls after the storm.'
+```
+
+**Fix.** In `src/parser/core.js`, the completed rubric anchors the start of
+comprehension prose. An immediately following title-shaped guess with a
+lowercase OCR continuation is kept as body, unless the continuation is itself a
+recognized rubric. The initial blanket stop after the rubric leaked genuine
+`SECTION A` and `SECTION A Comprehension` headings in an after-rubric probe
+that the reviewed parser handled correctly. The final rule keeps those headings
+out on the same probe and leaves the original paragraph break handling, cloze
+cleanup/recognition, and rubric-less heading rules in place. The helper and
+bookmarklet consume the exact linked body through their existing fill paths.
+
+| Frozen criterion | Implementation and evidence |
+|---|---|
+| Exact wrapped paste and the unwrapped control | `stripPassageIntro` → `OCRComprehension.scanContexts` → `linkComprehension`. The new `tests/unit.js` vector verifies one comprehension context targeting `[11,12]`, the exact two lines (one line for the control), both item values, a common context reference, positions `'1'`/`'2'`, both stems, `One/Two/Three/Four`, and empty flags and warnings. Exact text equality excludes both headings and the rubric. |
+| Both real Load/Skip paths on the authenticated Add page | The new `tests/ocr-helper.js` vector exercises the actual adapter handlers. Chromium exercised the page-loaded adapter and regenerated bookmarklet at 1280px and 390px; Q11 on Load and Q12 on Skip had the exact queue value, native textarea, and `FormData.get('constant_text')`, plus the expected question fields and linkage. The wrapped text kept the newline after `moved`; the unwrapped text kept the space there. |
+| `BLOCK-9` exact and all five frozen controls | Both products and widths passed the mixed-case title plus rubric, colon-title, all-caps title, bare `SECTION A`, `BLOCK-7` prose, and bare heading plus wrapped rubric and `Use` prose. The composed mixed-case title + wrapped rubric + `BLOCK-7` prose and both genuine-heading-after-rubric preservation checks also passed. |
+| Zero question POSTs | Playwright observed zero POSTs after staging login and zero product errors during the matrix. A read-only SQLite query verified the sole question is still seed ID `101`. |
+
+**Package acceptance replay.** Chromium `157.0.8103.38` with Playwright against
+`tools/start-phone-staging.sh` on disposable SQLite at `127.0.0.1:18310` checked
+15 pastes/49 item displays per product and viewport (196 total). In addition to
+the 11 passage vectors in the matrix, it walked `sample-cloze-mixed` (4 items),
+`sample-cloze-section6` (10), `sample-comprehension-key` (2), and
+`regressed-bug-civic` (11), from the committed inputs and expected data. Both
+cloze fixtures kept exact gap-marked bodies, row numbers, and options. The civic
+diagram items Q5/Q6 retained `needsImage` and empty Constant Text, and standalone
+items cleared the field. Both products ticked the combined key and applied
+`21. D` / `22. A` at Q22 without changing the queue or metadata; native Clear
+saved key cleared the three key values and radio and preserved the body. The
+manual panel had no dry/live/image-plan controls; E/F→D and the manual submit
+marker contract passed in the existing helper suite. The bookmarklet live state
+stayed `IDLE` with no save-log entries. HTTP bytes for core, helper and bookmarklet
+matched the working tree; the actual page requested `src/parser/core.js?v=2.5.21`
+before `ocr_helper.js?v=2.4.23` in all four runs. Staging and Chromium were stopped.
+
+The package-base `521a22b` core again returned undefined `constantText` for
+rice Q21 and mixed cloze Q81. On the corrected parsed items, direct calls to the
+real `formMatchesQuestion` and `autosaveBlockers` accepted matching values and
+60,000 UTF-8 bytes, returned `form-edited` for changed text, and returned
+`constant-long` at 60,001 bytes in each family.
+
+**Production files, from original package base `521a22b`.** D1 rotated the
+parser version/helper pin to `2.5.21` and the page tokens to `2.5.21`/`2.4.23`.
+The passage-boundary rule stays in the shared pure core; the existing consumers
+and include boundary require no new module.
+
+| File | Base → final (LF lines / bytes); package, round +/− | SHA-256 | Responsibility, deployment and direct evidence |
+|---|---|---|---|
+| `src/parser/core.js` | 2,637 / 102,091 → 2,712 / 105,975; +83/−8, +20/−9 | `7f28d630ee7a484702576b84cfd0d3a9982fdbea9f778df609d2393551cb19bb` | Pure comprehension body boundary and existing parser linkage. Site-root `src/parser/core.js`; also inlined in the bookmarklet. Fixture/unit tests and both real Loads/Skips. |
+| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `493b2a54067c38335ebed037b55870a002e17802514d4b6394b94036ac7eb9a3` | Site-root manual adapter; pin only in this round. Real helper suite and Chrome Load/Skip. D-116 cap exemption; +211/−47 vs live-origin snapshot. |
+| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `d2bdeba5884a806921d4b7684bc66a6f92adf2689a105165ba7cd6cfb63b5719` | Site-root `admin_questions.php`; two asset tokens only. Both PHP lints and actual HTTP script requests. Live-origin +99/−88 = +11 net (cap +20). |
+
+Other live-origin caps verified: `deployed/cbt.php` +78/−37 = +41 (cap +60),
+`deployed/answer_details.php` +21/−3 = +18 (cap +30). `docs/DEPLOYMENT.md` is
+reconciled 20/20, including the current tokens and smoke checks.
+
+**Excluded artifacts.** Generated `src/bookmarklet.js` is 1 line /
+189,785 bytes (base 186,445 bytes; +1/−1 package and round), SHA-256
+`cb23af865929afd7b3d04563f3d3b527e4502de273bd09ad553c8135b99070cb`. It is the
+bookmark install artifact, outside the 20-row server manifest. Tests this round
+are additive only: `tests/unit.js` +35/−0 (+296/−0 from base),
+`tests/ocr-helper.js` +32/−0 (+390/−11 from base, including the historical
+D-116 replacements). Fixture inputs and expected specs, the archived/supplied
+live snapshots, and published review records are unedited by this fix. The
+Playwright evidence runner under `.playwright-mcp/` is local and ignored.
+
+**Baseline.** Node v26.13.0: runner 87/87 (zero pending), unit 236/236, helper
+69/69, underline 10, preview 7, math 26, JS marker 69, single-source 10, seven
+bank hashes, `build.js --check`, and bookmarklet syntax/one-line/no-`%HH`
+checks passed. PHP 8.5.12 and 8.3.32 each passed 33 renderer vectors, 8
+store checks, 14 ordering checks and 7/7 `deployed/*.php` lints.
+
+**Continuation.** A separate explicit owner request is required to commit and
+push on `scratch/lf02-constant-text-and-helper`. Independently re-review the
+exact pushed ref against the frozen `BLOCK-10` matrix before integrating LF02.
+
+**Commit:** deferred.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-10

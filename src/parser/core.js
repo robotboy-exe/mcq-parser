@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.18
+// Version: 2.5.21
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.20";
+const PARSER_VERSION = "2.5.21";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -1973,13 +1973,14 @@ const PASSAGE_SECTION_LINE = /^\s*(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\b([^\n
 const PASSAGE_INTRO_CUE = /^\s*(?:(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|the\s+following|below|above)\b[^\n]*(?:\b(?:passage|extract|comprehension)\b|\b(?:answer\b[^\n]{0,40}\bquestions?|questions?\s+(?:\d{1,3}|that\s+follow|below|on\s+it))\b)|answer\s+(?:all\s+)?(?:the\s+)?questions?\b)/i;
 const PASSAGE_INTRO_START = /^\s*(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|answer|the\s+following)\b/i;
 
-function isPassageHeadingLine(line) {
+function isPassageHeadingLine(line, allowTitleGuess = true) {
   const t = String(line == null ? '' : line).trim();
   if (!t || t.length > 90 || /\?$/.test(t) || PASSAGE_GAP_TOKEN.test(t)) return false;
   const match = t.match(PASSAGE_SECTION_LINE);
   if (!match) return false;
   const rest = String(match[1] || '').trim();
-  return !rest || /^[:.\-–—]/.test(rest) || !/[a-z]/.test(rest) || /^[A-Z][^.!?]*$/.test(rest);
+  return !rest || /^[:.\-–—]/.test(rest) || !/[a-z]/.test(rest)
+    || (allowTitleGuess && /^[A-Z][^.!?]*$/.test(rest));
 }
 
 function passageIntroEnd(lines, start) {
@@ -2006,17 +2007,27 @@ function passageIntroEnd(lines, start) {
 
 // LF02 D-116: a passage/cloze body starts after any leading intro/rubric or
 // section-heading lines, whether above or below the heading, and drops markers/dividers.
-function stripPassageIntro(text) {
+function stripPassageIntro(text, { comprehension = false } = {}) {
   const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n')
     .filter(line => !STIMULUS_MARKER_LINE.test(line) && !PASSAGE_DIVIDER_LINE.test(line));
   let start = 0;
+  let afterRubric = false;
   while (start < lines.length) {
     while (start < lines.length && !lines[start].trim()) start++;
     if (start >= lines.length) break;
-    if (isPassageHeadingLine(lines[start])) { start++; continue; }
+    if (isPassageHeadingLine(lines[start])) {
+      // After a complete rubric, an adjacent lowercase continuation can make
+      // this title-shaped line prose. Still drop explicit headings and rubrics.
+      if (afterRubric && !isPassageHeadingLine(lines[start], false)
+          && /^[a-z]/.test(lines[start + 1] || '') && passageIntroEnd(lines, start + 1) < 0) break;
+      afterRubric = false;
+      start++;
+      continue;
+    }
     const nextStart = passageIntroEnd(lines, start);
-    if (nextStart > start) { start = nextStart; continue; }
-    break;
+    if (nextStart <= start) break;
+    afterRubric = comprehension && /[.!?:]$/.test(lines[nextStart - 1].trim());
+    start = nextStart;
   }
   return lines.slice(start).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -2145,7 +2156,7 @@ function scanContexts(lines, warnings, removed) {
       if (num > 0 && targets.indexOf(num) === -1) targets.push(num);
     }
     const bodyLines = lines.slice(i + 1, start);
-    const text = stripPassageIntro(paragraphs(bodyLines));
+    const text = stripPassageIntro(paragraphs(bodyLines), { comprehension: true });
     if (targets.length < 2) {
       warnings.push(title + ' links fewer than two questions; read as ordinary text.');
       continue;

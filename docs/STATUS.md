@@ -13,7 +13,7 @@ Last updated: 2026-11-30.
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, phase-2 `BLOCK-1`–`BLOCK-6` fixed 2026-11-30; re-review 1 closed 1–6 but opened `BLOCK-7`/`BLOCK-8`, both fixed; re-review 2 closed 7–8 and opened `BLOCK-9`, fixed 2026-11-30; re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-9` closed; `BLOCK-10` fix implemented, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -209,6 +209,16 @@ Last updated: 2026-11-30.
   combined wrapped-rubric controls passed after, with zero question POSTs.
   Re-review is required; nothing was committed, merged, deployed, or written
   live.
+- `LF02` phase-2 re-review 3 fix session (2026-11-30, `go, approve D1 D2,
+  decline D3`, target `115d4c7`): [re-review 3](plan/reviews/live-fixes-2026-12-phase-2-re-review-3.md)
+  closed `BLOCK-9` and opened `BLOCK-10`, a lost first line of OCR-wrapped
+  comprehension prose. The [additive fix](plan/live-fixes/lf-02-constant-text-and-helper.md#phase-2-re-review-3-fix-note)
+  takes account of a completed rubric and a lowercase continuation before
+  treating the first line as prose. Core `2.5.21` and helper `?v=2.4.23` were
+  verified on both products with the wrapped and unwrapped vectors, the prior
+  controls and the cloze fixtures at 1280px and 390px; zero question POSTs. Full
+  Node/PHP baseline passed (87 fixture, 236 unit, 69 helper). Commit/push and
+  independent re-review are pending.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

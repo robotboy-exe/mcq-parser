@@ -1143,6 +1143,41 @@ test('LF02 BLOCK-9: titled section heading and its rubric stay out of Constant T
   eq(prose.contexts[0].text, 'Section A was closed after the storm.\nThe other halls stayed open.', 'BLOCK-7 prose kept');
 });
 
+test('LF02 BLOCK-10: keeps an OCR-wrapped body sentence that starts with Section A', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ];
+  const rubric = 'Read the passage below and answer questions 11 and 12.';
+  const wrapped = 'Section A English classes were moved\nto the other halls after the storm.';
+  for (const [layout, body] of [['wrapped', wrapped], ['unwrapped', wrapped.replace('\n', ' ')]]) {
+    const parsed = parser.parsePaste(['PASSAGE I', 'SECTION A: Comprehension', rubric, body, '', ...tail].join('\n'));
+    eq(parsed.contexts.length, 1, 'one context');
+    const [context] = parsed.contexts;
+    eq(context.type, 'comprehension', 'context type');
+    eq(context.targets, [11, 12], 'context targets');
+    eq(context.text, body, layout + ' body kept');
+    eq(parsed.items.map(item => item.num), [11, 12], 'question numbers');
+    eq(parsed.items.map(item => item.question), ['First linked question?', 'Second linked question?'], 'stems');
+    eq(parsed.items.map(item => item.contextPosition), ['1', '2'], 'linked positions');
+    for (const item of parsed.items) {
+      eq(item.contextRef, context.id, 'Q' + item.num + ' context ref');
+      eq(item.constantText, body, 'Q' + item.num + ' constantText');
+      eq([item.a, item.b, item.c, item.d], ['One', 'Two', 'Three', 'Four'], 'Q' + item.num + ' options');
+      eq(item.flags, [], 'Q' + item.num + ' no flags');
+    }
+    eq(parsed.warnings, [], 'no warnings');
+  }
+
+  for (const [heading, body] of [
+    ['SECTION A', 'the body starts lowercase.'],
+    ['SECTION A Comprehension', 'The body only line.']
+  ]) {
+    const parsed = parser.parsePaste(['PASSAGE I', rubric, heading, body, '', ...tail].join('\n'));
+    eq(parsed.contexts[0].text, body, heading + ' still drops after the rubric');
+  }
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',
