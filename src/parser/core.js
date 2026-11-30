@@ -2,7 +2,7 @@
 // Version: 2.5.18
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.18";
+const PARSER_VERSION = "2.5.19";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -1969,14 +1969,17 @@ function parseKey(t) {
 
 const PASSAGE_DIVIDER_LINE = /^\s*={3,}\s*$/;
 const PASSAGE_GAP_TOKEN = /\.{2,}\s*\d{1,3}\.?\s*\.{2,}/;
-const PASSAGE_SECTION_LINE = /^\s*(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\b[^\n]*$/i;
+const PASSAGE_SECTION_LINE = /^\s*(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\b([^\n]*)$/i;
 const PASSAGE_INTRO_CUE = /^\s*(?:(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|the\s+following|below|above)\b[^\n]*(?:\b(?:passage|extract|comprehension)\b|\b(?:answer\b[^\n]{0,40}\bquestions?|questions?\s+(?:\d{1,3}|that\s+follow|below|on\s+it))\b)|answer\s+(?:all\s+)?(?:the\s+)?questions?\b)/i;
 const PASSAGE_INTRO_START = /^\s*(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|answer|the\s+following)\b/i;
 
 function isPassageHeadingLine(line) {
   const t = String(line == null ? '' : line).trim();
   if (!t || t.length > 90 || /\?$/.test(t) || PASSAGE_GAP_TOKEN.test(t)) return false;
-  return PASSAGE_SECTION_LINE.test(t);
+  const match = t.match(PASSAGE_SECTION_LINE);
+  if (!match) return false;
+  const rest = String(match[1] || '').trim();
+  return !rest || /^[:.\-–—]/.test(rest) || !/[a-z]/.test(rest);
 }
 
 function passageIntroEnd(lines, start) {

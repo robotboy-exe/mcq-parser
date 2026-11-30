@@ -1050,6 +1050,46 @@ test('LF02 BLOCK-4: marker-only PASSAGE IV drops heading/marker and keeps inline
   eq([plainTail.items[0].a, plainTail.items[0].b, plainTail.items[0].c, plainTail.items[0].d].join('/'), 'One/Two/Three/Four', 'header-free tail options');
 });
 
+test('LF02 BLOCK-7: keeps ordinary passage prose that starts with Section A', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const paste = [
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'Section A was closed after the storm.',
+    'The other halls stayed open.',
+    '',
+    tail
+  ].join('\n');
+  const want = 'Section A was closed after the storm.\nThe other halls stayed open.';
+  const parsed = parser.parsePaste(paste);
+  eq(parsed.contexts.length, 1, 'one comprehension context');
+  eq(parsed.contexts[0].text, want, 'leading prose line kept, rubric dropped');
+  eq(parsed.contexts[0].text.includes('Read the passage'), false, 'rubric excluded');
+  eq(parsed.contexts[0].text.includes('PASSAGE I'), false, 'heading excluded');
+  eq(parsed.items.length, 2, 'two linked items');
+  eq(parsed.items[0].question, 'First linked question?', 'Q11 stem');
+  eq(parsed.items[1].question, 'Second linked question?', 'Q12 stem');
+  eq(parsed.items[0].contextPosition, '1', 'Q11 position');
+  eq(parsed.items[1].contextPosition, '2', 'Q12 position');
+  for (const item of parsed.items) {
+    eq(item.constantText, want, 'Q' + item.num + ' constantText');
+    eq([item.a, item.b, item.c, item.d].join('/'), 'One/Two/Three/Four', 'Q' + item.num + ' options');
+    eq(item.flags.length, 0, 'Q' + item.num + ' no flags');
+  }
+
+  const control = parser.parsePaste([
+    'PASSAGE I',
+    'SECTION A',
+    'The body only line.',
+    '',
+    tail
+  ].join('\n'));
+  eq(control.contexts[0].text, 'The body only line.', 'genuine SECTION A heading still dropped');
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

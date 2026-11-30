@@ -1,7 +1,7 @@
 (function () {
   // Production adapter over the canonical parser core in src/parser/core.js.
   // The admin page loads the core first; Node tests resolve it through require.
-  const EXPECTED_CORE_VERSION = '2.5.18';
+  const EXPECTED_CORE_VERSION = '2.5.19';
   const isNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
   const core = isNode
     ? require('./src/parser/core.js')
@@ -84,7 +84,7 @@
   function keyAppliesForQueue() {
     const kb = store.get('ansKeyBatch');
     if (queue.batchId) return Boolean(typeof kb === 'string' && kb && kb === queue.batchId);
-    return Boolean(queue.how === 'key-paste');
+    return Boolean(queue.how === 'key-paste') && !(typeof kb === 'string' && kb);
   }
 
   function keyMessage(q, answer, index, note) {

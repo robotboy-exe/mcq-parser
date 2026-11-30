@@ -1233,6 +1233,37 @@ test('LF02 BLOCK-2/3/4: manual Load matches body routing and marker-only passage
   assert.strictEqual(/missing/.test(b4.field('ocr_status').innerHTML), false, 'no missing-option flag in status');
 });
 
+test('LF02 BLOCK-7: manual Load keeps prose that starts with Section A', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const want = 'Section A was closed after the storm.\nThe other halls stayed open.';
+  const loaded = loadThroughForm([
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'Section A was closed after the storm.',
+    'The other halls stayed open.',
+    '',
+    tail
+  ].join('\n'));
+  assert.strictEqual(loaded.field('constant_text').value, want, 'Q11 body keeps both lines');
+  assert.strictEqual(loaded.field('question_text').value, 'First linked question?');
+  assert.deepStrictEqual(
+    ['option_a', 'option_b', 'option_c', 'option_d'].map(id => loaded.field(id).value),
+    ['One', 'Two', 'Three', 'Four']
+  );
+  const queue = JSON.parse(loaded.storage.get('ocrQueue'));
+  assert.strictEqual(queue.items[0].contextPosition, '1', 'Q11 position');
+  assert.strictEqual(queue.items[1].contextPosition, '2', 'Q12 position');
+  assert.deepStrictEqual(queue.items[0].flags, [], 'Q11 flags');
+  assert.deepStrictEqual(queue.items[1].flags, [], 'Q12 flags');
+
+  loaded.field('ocr_skip').onclick();
+  assert.strictEqual(loaded.field('question_text').value, 'Second linked question?');
+  assert.strictEqual(loaded.field('constant_text').value, want, 'Q12 body keeps both lines');
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',
@@ -1315,6 +1346,37 @@ test('LF02 BLOCK-6: Skip reads updated same-batch ansKey from storage instead of
     }
   });
   assert.deepStrictEqual(unrelated.radios.map(r => r.checked), [false, false, false, false], 'unrelated unbatched key stays inert');
+});
+
+test('LF02 BLOCK-8: legacy attachment ignores another batch key on Skip', () => {
+  const items = [
+    { num: 1, question: 'First question for current tab?', a: 'one', b: 'two', c: 'three', d: 'four', flags: [] },
+    { num: 2, question: 'Second question for current tab?', a: 'one', b: 'two', c: 'three', d: 'four', flags: [] }
+  ];
+  const tabA = browserHelperWithCore({
+    storage: {
+      ocrQueue: JSON.stringify({ items, i: 0, how: 'key-paste' }),
+      ansKey: JSON.stringify({ 1: 'A', 2: 'B' }),
+      ansKeyConflicts: JSON.stringify([])
+    }
+  });
+  assert.deepStrictEqual(tabA.radios.map(r => r.checked), [true, false, false, false], 'legacy Q1 ticks A');
+
+  const replacement = [
+    { num: 1, question: 'First question on the replacement list?', a: 'one', b: 'two', c: 'three', d: 'four', flags: [] },
+    { num: 2, question: 'Second question on the replacement list?', a: 'one', b: 'two', c: 'three', d: 'four', flags: [] }
+  ];
+  tabA.storage.set('ocrQueue', JSON.stringify({ items: replacement, i: 0, batchId: 'helper-replacement-batch' }));
+  tabA.storage.set('ansKey', JSON.stringify({ 1: 'D', 2: 'C' }));
+  tabA.storage.set('ansKeyConflicts', JSON.stringify([]));
+  tabA.storage.set('ansKeyBatch', JSON.stringify('helper-replacement-batch'));
+
+  tabA.field('ocr_skip').onclick();
+  assert.strictEqual(tabA.field('question_text').value, 'Second question for current tab?', 'A keeps its own old Q2');
+  assert.deepStrictEqual(tabA.radios.map(r => r.checked), [false, false, false, false], "B's C is not ticked");
+  assert(tabA.field('ans_msg').textContent.includes('belongs to another list'), tabA.field('ans_msg').textContent);
+  assert.deepStrictEqual(JSON.parse(tabA.storage.get('ansKey')), { 1: 'D', 2: 'C' }, 'replacement key preserved');
+  assert.strictEqual(JSON.parse(tabA.storage.get('ansKeyBatch')), 'helper-replacement-batch', 'replacement binding preserved');
 });
 
 (async () => {

@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — implemented 2026-11-30; 2026-11-30 review returned `BLOCK` (`BLOCK-1`–`BLOCK-6`, `NOTE-1`); phase-2 fixes implemented (`D1` approved); re-review pending
+- **Status:** `in progress` — implemented 2026-11-30; 2026-11-30 review returned `BLOCK` (`BLOCK-1`–`BLOCK-6`, `NOTE-1`); phase-2 fixes implemented (`D1` approved); 2026-11-30 re-review closed `BLOCK-1`–`BLOCK-6` and opened `BLOCK-7`/`BLOCK-8`; both fixes implemented; re-review pending
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -192,3 +192,121 @@ package base `521a22b` · Gate 1 `go, approve D1`.**
 - PHP 8.5.12 & static PHP 8.3.32: `php-render.php` 33 PASS, `admin-question-store.php` 8 PASS, `cbt-question-order.php` 14 PASS, `php -l deployed/*.php` 7/7 clean.
 - Disposable SQLite/Chromium staging (`127.0.0.1:18120`, authenticated Add page, zero POSTs, zero console errors): verified `core.js?v=2.5.18` + `ocr_helper.js?v=2.4.20`, `BLOCK-1` (keyless & keyed, desktop + 390px), `BLOCK-2`/`BLOCK-3`/`BLOCK-4` on both native helper and injected `src/bookmarklet.js` (plus governed image pause `PAUSED (IMAGE)` with 0 POSTs), `BLOCK-5` (edits preserved + `FormData` radio cleared), and `BLOCK-6` (two-tab native helper + bookmarklet key-only correction replay).
 - **Commit: deferred** (independent re-review required; nothing committed, merged, deployed, or written live).
+
+### Phase-2 Re-review Fix Note (`BLOCK-7`, `BLOCK-8`, `D1` approved)
+
+**2026-11-30 · branch `scratch/lf02-constant-text-and-helper` · target `e9eb197`
+(re-reviewed candidate `7f243a8` + published
+`docs/plan/reviews/live-fixes-2026-12-phase-2-re-review.md`) · package base
+`521a22b` · Gate 1 `go, approve D1`.**
+
+**Failing-first reproductions on the unfixed candidate (`2.5.18`):**
+- `BLOCK-7` core: the additive `tests/unit.js` regression
+  `LF02 BLOCK-7: keeps ordinary passage prose that starts with Section A`
+  returned `'The other halls stayed open.'` instead of the two-line body
+  `'Section A was closed after the storm.\nThe other halls stayed open.'`.
+- `BLOCK-7` helper: the additive `tests/ocr-helper.js` regression
+  `LF02 BLOCK-7: manual Load keeps prose that starts with Section A` threw
+  `AssertionError [ERR_ASSERTION]: Q11 body keeps both lines`, actual
+  `'The other halls stayed open.'`.
+- `BLOCK-8` helper: the additive `tests/ocr-helper.js` regression
+  `LF02 BLOCK-8: legacy attachment ignores another batch key on Skip` threw
+  `AssertionError [ERR_ASSERTION]: B's C is not ticked`; the radios were
+  `[false, false, true, false]` (stale Option C ticked from another list's key).
+- Staging before (`core.js?v=2.5.18` / `ocr_helper.js?v=2.4.20`): the exact
+  `BLOCK-7` paste lost the first prose line in both the native helper and the
+  injected generated bookmarklet (`#constant_text === 'The other halls stayed
+  open.'`); the two-tab `BLOCK-8` replay ticked C on the unreloaded legacy tab
+  (`Question 2: ticked Option C from the answer key.`).
+
+**Closure mapping:**
+1. `BLOCK-7`: `src/parser/core.js` `PASSAGE_SECTION_LINE` now captures the
+   remainder after `SECTION <letter>`, and `isPassageHeadingLine` returns true
+   only when that remainder is empty, separator-led (`[:.\-–—]`), or all-caps
+   with no lowercase letters. `SECTION A` alone still drops as a heading;
+   `SECTION A was closed after the storm.` stays passage prose. No arbitrary
+   heading grammar was added.
+2. `BLOCK-8`: `ocr_helper.js` `keyAppliesForQueue` keeps the legacy branch but
+   rejects a persisted `ansKeyBatch` string:
+   `return Boolean(queue.how === 'key-paste') && !(typeof kb === 'string' && kb);`.
+   An unreloaded legacy tab with an old unbatched queue therefore does not tick
+   the replacement `{1:D,2:C}`, shows
+   `Stored key (2 answers) belongs to another list and was not applied.`, and
+   leaves `ansKey` and `ansKeyBatch` intact. No queue-pointer redesign,
+   storage-shape change, or simultaneous-save policy was added.
+3. `D1` rotation: `src/parser/core.js` version `2.5.19`; `ocr_helper.js`
+   `EXPECTED_CORE_VERSION` `2.5.19`; `deployed/admin_questions.php` loads
+   `src/parser/core.js?v=2.5.19` and `ocr_helper.js?v=2.4.21`;
+   `docs/DEPLOYMENT.md` reconciles the bytes, hashes, tokens, and pin.
+
+**Closure-to-evidence matrix:**
+- `BLOCK-7` new-prose body: unit + helper regressions pass; staging after-fix
+  native helper Q11/Q12 and injected bookmarklet `#constant_text` both hold
+  `Section A was closed after the storm.\nThe other halls stayed open.`, with
+  the stems and options intact and `contextPosition` `1`/`2`.
+- `BLOCK-7` genuine-heading control: `PASSAGE I\nSECTION A\nThe body only line.`
+  still yields `#constant_text === 'The body only line.'` on both products; the
+  combined `SECTION A` heading + rubric + prose paste yields only the two prose
+  lines (heading and rubric dropped).
+- `BLOCK-8` bug path: before-fix two-tab replay ticked C on the unreloaded legacy
+  tab; after-fix the same replay leaves all four radios unticked, shows the
+  another-list message, preserves `ansKey` `{1:D,2:C}` and B's `ansKeyBatch`,
+  and records zero POSTs. B's replacement Q1 still ticks D and keeps its batch.
+- `BLOCK-6` controls: same-batch A/B→D/C still ticks D while keeping the batch
+  identity; a legacy unattached queue stays keyless until a deliberate key-only
+  Load, which then ticks A. Both pass on the native helper and the generated
+  bookmarklet.
+- No `ocrSubmitted` write, no save POST, and no console error beyond a
+  `favicon.ico` 404 occurred during the replay.
+
+**Files from original package base `521a22b`:**
+- `src/parser/core.js` (canonical pure parser, version `2.5.19`): 2,637 L /
+  102,091 B → 2,701 L / 105,374 B, `+72/−8`, SHA-256
+  `06a80e0c8b5eff967268617a18c2342c964aa75ff56990c64c7c2464be9cedbe`.
+  Direct evidence: `tests/runner.js`, `tests/unit.js`, `tests/ocr-helper.js`,
+  and Chromium Loads on both products.
+- `ocr_helper.js` (site-root manual adapter, pin `2.5.19`): 131 L / 5,221 B →
+  287 L / 10,419 B, `+170/−14` from `521a22b` (`+211/−47` vs
+  `archive/live-sources/ocr_helper-2026-11-01.js`, exempt per `D-116`), SHA-256
+  `0f0042c88493ed0c2566beffdb3c096d107323ea7f0548be7bdfafc656f71597`.
+  Direct evidence: `tests/ocr-helper.js` (67 checks) and the two-tab Chromium
+  replay.
+- `deployed/admin_questions.php` (site-root entry point, `?v=2.5.19` /
+  `?v=2.4.21`): 1,057 L / 62,985 B, `+2/−2` from `521a22b` (live-origin
+  `+99/−88` = **`+11` net**, cap ≤ +20 net), SHA-256
+  `4f29fc97b33360c251fb32c138bfbbae609358c043c9f3e88045842284b0fad3`.
+  Direct evidence: `php -l` (PHP 8.5.12 & 8.3.32) and staging HTTP loading.
+- **Excluded artifacts:** generated `src/bookmarklet.js` (1 L / 189,391 B,
+  `+1/−1` from `521a22b`, SHA-256
+  `536666528d7db3b45285a39d8c63e3ab8cb296fda500c2d0cd9871aa32836366`;
+  `build.js --check` and `node --check` pass), `tests/unit.js` (`+208/−0`,
+  234 checks), `tests/ocr-helper.js` (`+325/−11`, 67 checks), and reconciled
+  docs (`docs/DEPLOYMENT.md` 20/20, `docs/STATUS.md`, `docs/plan/README.md`,
+  this handoff). No `fixtures/`, `tests/fixtures/`, `archive/`,
+  `release-workspace/`, or PHP product change beyond the token rotation.
+
+**Verification after final edits:**
+- Node v26.13.0: `tests/runner.js` 87/87 PASS, `tests/unit.js` 234 PASS / 0
+  FAIL, `tests/ocr-helper.js` 67 PASS, `underline-toolbar.js` 10,
+  `question-preview.js` 7, `math-tool.js` 26, `render-markup.js` 69,
+  `single-source.js` 10, `extract-bank.js --check` OK, `build.js --check` OK,
+  `node --check` on the bookmarklet body OK, and `git diff --check` clean.
+- PHP 8.5.12 & static PHP 8.3.32: `php-render.php` 33 PASS,
+  `admin-question-store.php` 8 PASS, `cbt-question-order.php` 14 PASS, and
+  `php -l deployed/*.php` 7/7 clean.
+- Disposable SQLite/Chromium staging (`127.0.0.1:18141` after,
+  `127.0.0.1:18142` before, authenticated Add page): served core/helper/
+  bookmarklet bytes matched Git; the exact `BLOCK-7` paste passed on both
+  products after the fix and reproduced the loss before; the genuine
+  `SECTION A` and combined-rubric controls passed; the `BLOCK-8` two-tab replay
+  reproduced the wrong tick before and passed after; the `BLOCK-6` controls
+  passed on both products; zero POSTs and zero product console errors.
+
+**Open items.** A separate explicit owner request must commit and push this
+fix to `scratch/lf02-constant-text-and-helper` before the next independent
+re-review of that exact candidate. No merge, deploy, live write, or
+`release-workspace` packaging was done.
+
+**Commit:** deferred.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-7 BLOCK-8
