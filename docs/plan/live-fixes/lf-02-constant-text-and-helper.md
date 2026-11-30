@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — implemented 2026-11-30; rigorous review pending
+- **Status:** `done` — implemented and documented 2026-11-30; rigorous review pending
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -155,4 +155,5 @@ No deploy, live write, `main` merge, or `release-workspace` packaging was done.
 The staged disposable SQLite database and browser session were local only.
 
 **Commit:** committed and pushed to the session branch on the owner's explicit
-request; not merged into `scratch/live-fixes-cycle`.
+request (`249062b`, also pushed to `scratch/lf02-constant-text-and-helper`); not
+merged into `scratch/live-fixes-cycle`.
