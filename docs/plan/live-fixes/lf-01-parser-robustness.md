@@ -1,6 +1,6 @@
 # LF01 — Parser Robustness: `regressedBug.txt` & Parenthetical Option References
 
-- **Status:** `done` (implementation; phase-1 review and re-review findings fixed; independent re-review pending)
+- **Status:** `done` (implementation; phase-1, re-review 1 and re-review 2 findings fixed; independent re-review pending)
 - **Cycle:** `live-fixes-2026-12` (Phase 1)
 - **Package base:** `5e39d69` (`owner-tool-integration` latest; cycle integration line `scratch/live-fixes-cycle`)
 - **Implementation branch:** short-lived `scratch/lf01-parser-robustness`
@@ -288,3 +288,99 @@ this chat's preview origin, served `src/parser/core.js?v=2.5.14` then
 **Open items.** Independent re-review of this frozen matrix is required before
 LF01 is review-settled or merge-ready. No commit, push, merge, deployment, live
 write or real-branch edit was performed. **Commit: deferred.**
+
+## Fix note 3 — phase-1 re-review 2 findings (`BLOCK-9`, `BLOCK-10`, `BLOCK-11`)
+
+**2026-11-30 · Gate 1 `go` with no owner decisions · branch
+`scratch/lf01-parser-robustness` · target `8e34ba1` (reviewed `2b62ce9` plus its
+published record) · review
+[`live-fixes-2026-12-phase-1-re-review-2.md`](../reviews/live-fixes-2026-12-phase-1-re-review-2.md).**
+`NOTE-1`–`NOTE-3` are outside the requested ID list and remain non-blocking; no
+review record was edited, and no existing test, assertion, fixture or expected
+output was changed (every new case is additive). `NOTE-4`'s stale header comment
+was corrected by the required version bump and is not claimed as a fixed finding.
+
+**Failing first on `8e34ba1`** through the real production paths
+(`core.splitQuestions` + `core.parseQuestion` for the manual adapter,
+`core.parsePaste` for the bookmarklet, exported `helper.parseAll`):
+
+| Finding | Observed before the fix |
+|---|---|
+| `BLOCK-9` | `1. Pick the correct answer A. one B. two (see C.) c. three D. four` gave stem `Pick the correct answer`, A `one`, B `two (see`, C `) c. three`, D `four`, flags `[]` on all three paths. |
+| `BLOCK-10` | The civic sample with `II. LAW\n    AND ORDER` gave Q8–11 Constant Text `…II. LAW\nIII. Political apathy…` and `sectionInstruction` `AND ORDER` on `parsePaste` and the manual queue. |
+| `BLOCK-11` | The `BLOCK-8` insertion plus the S3 partial paste gave Q8–11 Constant Text ending `…VII. Fundamental human right\nOBJECTIVE QUESTIONS`, no `sectionInstruction`, and a leading `passage` region for the heading at 8–11. |
+
+**Implementation (canonical core; no new modules).** `parseQuestion` now re-runs
+the real inline label scan when a selected token is a parenthetical reference,
+so the lowercase real `c.` replaces the uppercase `(see C.)` boundary and
+`dropReferenceLabels` keeps the reference inside Option B (`BLOCK-9`).
+`splitRegions` treats a heading-shaped line that sits between two governed list
+entries as a wrapped continuation of the previous entry, so `AND ORDER` stays
+in entry II (`BLOCK-10`). `headRegionGroups` ends leading caption ownership once
+the leading stimulus has owned a governed list entry, and
+`extractLeadingStimuli` drops a trailing heading from that body via
+`trimLeadingListHeading`, so the after-list heading becomes the Q8–11
+`sectionInstruction` and its own heading region (`BLOCK-11`). Core is `2.5.15`;
+the helper pin is `2.5.15` and the admin page loads
+`src/parser/core.js?v=2.5.15` then `ocr_helper.js?v=2.4.17`.
+
+**Frozen closure matrix.**
+
+| ID | Criterion | Implementation | Evidence |
+|---|---|---|---|
+| `BLOCK-9` | Literal paste gives B `two (see C.)`, C `three`, flags `[]` on core, helper, native Load and generated Load; the 16 real spellings × two reference cases are 32/32; typed reference preserved. | complete-set reference re-scan in `parseQuestion` | `tests/unit.js` (`splitQuestions` + `parsePaste` + 32-cell matrix), `tests/ocr-helper.js` `parseAll`, real native Load, real generated Load; existing P1–P4, L1–L3, uppercase references and D-91 unchanged and green |
+| `BLOCK-10` | Q8–11 Constant Text keeps `II. LAW` **and** `AND ORDER`; no `AND ORDER` heading/instruction region; the original civic heading governs 8–11; unwrapped control unchanged. | between-entries continuation in `splitRegions` | `tests/unit.js` regions/constantText, `tests/ocr-helper.js` `parseAll`, real native queue metadata, real generated `#constant_text` on Q8–11 |
+| `BLOCK-11` | Leading S3 paste plus the heading: seven list lines only, no intro or trailing heading, `sectionInstruction` `OBJECTIVE QUESTIONS`, heading its own 8–11 region; S3 without the heading unchanged. | leading `listStarted` ownership, trailing-heading trim | `tests/unit.js` regions/constantText/key, `tests/ocr-helper.js` `parseAll`, real native queue metadata, all four generated `#constant_text` fields |
+
+**Files (cumulative from package base `e7fe12b`; this session in brackets).**
+
+| File | Result |
+|---|---|
+| `src/parser/core.js` | 2,622 L / 101,341 B, `3a86b50ec087be7bcf670024bbda6733d482b34c1a3357e81cde52962f306845`, version `2.5.15`, `+189/−18` [`+60/−10`]; not live-origin, no cap |
+| `ocr_helper.js` | 131 L / 5,221 B, `ee9fa687f90257c3c294837360cc77851624dbca3d90eb6cb2bf2d4cf10a5492`, pin `2.5.15`, `+1/−1`; live-origin `+55/−47` unchanged |
+| `deployed/admin_questions.php` | 1,057 L / 62,985 B, `9d462245fad56753b41a924579c79678ccfb4cbd132aaf8f4475275183ef7321`, `?v=2.5.15` / `?v=2.4.17`, `+2/−2`; live-origin `+99/−88` unchanged (cap 100, no exception) |
+| `src/bookmarklet.js` | regenerated artifact, 1 L / 186,088 B, `9443f7375d6336b697f76f65e52f4d151d1b7ba5447ba82454cfb02095e7f0ed` (excluded) |
+| `tests/unit.js` | 225 checks, `+74/−0` this session (additive) |
+| `tests/ocr-helper.js` | 57 vectors, `+42/−0` this session (additive) |
+| `docs/DEPLOYMENT.md` | 20/20 manifest rows plus load-order, token and stop text reconciled |
+
+**Evidence.** Node v24.22.1: 87 runner, 225 unit, 57 helper, 10 underline, 7
+preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
+`build.js --check` current, rebuilt body `node --check` OK and one line. PHP
+8.3.32 (static CLI with `pdo_sqlite`): 33 renderer, 8 store, 14 ordering
+(0 fail), 7/7 `php -l` on `deployed/*.php`. Manifest recheck: 20 rows, 0
+mismatches. `git diff --check` exit 0.
+
+Real surface (disposable SQLite staging on PHP 8.3.32, real Chromium through this
+chat's preview origin, served `src/parser/core.js?v=2.5.15` then
+`ocr_helper.js?v=2.4.17`, core reported `2.5.15`):
+
+- Native Load, `BLOCK-9`: `Pick the correct answer` / `one` / `two (see C.)` /
+  `three` / `four`, no error banner.
+- Native Load, `BLOCK-10`: 11 queued items; after seven Skips Q8 showed its stem
+  and A–D, and the queue carried Q8–11 Constant Text with
+  `II. LAW\nAND ORDER` and `sectionInstruction`
+  `WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS`.
+- Native Load, `BLOCK-11`: four queued items from Q8; Q8 stem and A–D correct,
+  queue Constant Text exactly the seven list lines with `sectionInstruction`
+  `OBJECTIVE QUESTIONS`. The hand-typed `SENTINEL` Constant Text stayed
+  untouched in all three Loads.
+- Regenerated bookmarklet (served artifact body, only `javascript:` removed):
+  `BLOCK-9` gave B `two (see C.)` / C `three` / D `four`; `BLOCK-10` and
+  `BLOCK-11` each had all four walk positions Q8–11 with the exact expected
+  Constant Text in the visible `#constant_text` field, and the unchanged
+  11-entry key (`1 A … 11 A`). Controls on the same surface: S3 without the
+  added heading kept the list with no `sectionInstruction`; unwrapped
+  `II. LAW AND ORDER` kept one entry and the original heading (checked through
+  queue metadata; the displayed field showed Q1 because that paste starts at
+  Q1).
+
+**Excluded artifacts.** `src/bookmarklet.js` is generated and reported above;
+`src/bookmarklet.min.js` was not used. `archive/`, `release-workspace/`,
+`deployed/sql/`, `tools/` and the fixtures are unchanged by this session.
+
+**Open items.** Independent re-review of this frozen matrix is required before
+LF01 is review-settled or merge-ready. No deployment, live write, real-branch
+edit or cycle-line merge was performed. **Commit:** the package-branch commit and
+push were performed on the owner's explicit request and target only
+`scratch/lf01-parser-robustness`.

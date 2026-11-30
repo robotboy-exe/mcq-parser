@@ -1,14 +1,14 @@
 # Current Status
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-30.
 
 ## Active cycle
 
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
   `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
-  phase-1 and re-review fixes implemented, awaiting re-review; `LF02`–`LF04`
-  `not started`).
+  phase-1, re-review 1 and re-review 2 fixes implemented, awaiting re-review;
+  `LF02`–`LF04` `not started`).
 - Scope:
   1. `LF01` — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` — Bookmarklet passage & cloze `constant_text` convergence (passage body only).
@@ -73,6 +73,25 @@ Last updated: 2026-11-29.
   build check; 33 renderer, 8 store, 14 ordering, 7/7 lint) plus real native and
   regenerated-bookmarklet Loads on disposable SQLite staging. Re-review is
   required; nothing was committed, merged, deployed or written live.
+- `LF01` phase-1 re-review 2 fix session (2026-11-30, Gate 1 `go`, target
+  `8e34ba1` = reviewed `2b62ce9` plus its published record): `BLOCK-9`–`BLOCK-11`
+  were reproduced failing-first through the real manual and bookmarklet paths
+  and are fixed in `src/parser/core.js` (2,622 L / 101,341 B, `3a86b50e…`,
+  version `2.5.15`): a complete-looking option set now re-runs the inline label
+  scan when a letter is only a parenthetical reference (`BLOCK-9`), a
+  heading-shaped line between two governed list entries stays list text
+  (`BLOCK-10`), and a leading after-list heading binds to the covered questions
+  instead of Constant Text (`BLOCK-11`). `ocr_helper.js` pins `2.5.15`
+  (`ee9fa687…`), `deployed/admin_questions.php` loads `?v=2.5.15` then
+  `?v=2.4.17` (`9d462245…`, live-origin `+99/−88`), the rebuilt
+  `src/bookmarklet.js` is 1 L / 186,088 B (`9443f737…`), and
+  `docs/DEPLOYMENT.md` is 20/20. Tests are additive only (225 unit, 57 helper).
+  Baseline green on Node v24.22.1 and static PHP 8.3.32 (87 runner, 10 underline,
+  7 preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank hashes,
+  build check; 33 renderer, 8 store, 14 ordering, 7/7 lint) plus real native and
+  regenerated-bookmarklet Loads on disposable SQLite staging. Re-review is
+  required; the fix was committed and pushed to `scratch/lf01-parser-robustness`
+  on the owner's explicit request; nothing was merged, deployed or written live.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

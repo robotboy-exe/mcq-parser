@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.13
+// Version: 2.5.15
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.14";
+const PARSER_VERSION = "2.5.15";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -198,6 +198,9 @@ function regionLineKind(line) {
 function headRegionGroups(lines, list) {
   let i = 0;
   let stimulusHead = false;
+  // LF01 BLOCK-11: once the leading stimulus has owned a governed list entry,
+  // a later heading is a real section heading again instead of body text.
+  let listStarted = false;
   while (i < lines.length) {
     const kind = regionLineKind(lines[i]);
     if (kind === 'blank') {
@@ -228,12 +231,25 @@ function headRegionGroups(lines, list) {
     // heading/instruction regions that would leak into sectionInstruction.
     if (flat === 'instruction' && stimulusIntroLine(text)) {
       stimulusHead = true;
+      listStarted = false;
       list.push({ kind: 'passage', text });
     } else if (stimulusHead && (flat === 'heading' || flat === 'passage')
       && !/^(?:SECTION|PART|PAPER)\b/i.test(text)) {
-      list.push({ kind: 'passage', text });
+      if (flat === 'heading' && listStarted) {
+        // LF01 BLOCK-11: the leading list has started, so this heading governs
+        // the covered questions instead of being appended to Constant Text.
+        stimulusHead = false;
+        listStarted = false;
+        list.push({ kind: 'heading', text });
+      } else {
+        list.push({ kind: 'passage', text });
+        if (String(text).split('\n').some(line => stimulusListEntry(line))) listStarted = true;
+      }
     } else {
-      if (flat === 'heading' || flat === 'instruction') stimulusHead = false;
+      if (flat === 'heading' || flat === 'instruction') {
+        stimulusHead = false;
+        listStarted = false;
+      }
       list.push({ kind: flat, text });
     }
     i = j;
@@ -318,6 +334,20 @@ function splitRegions(text) {
     }
     const governedListLine = Boolean(inStimulusBlock && stimulusListEntry(line));
     if (governedListLine) listStarted = true;
+    // LF01 BLOCK-10: a heading-shaped line between two governed list entries is
+    // a wrapped continuation of the previous entry, not a heading.
+    let previousContent = -1;
+    for (let p = i - 1; p >= 0; p--) {
+      if (kinds[p] !== 'blank') { previousContent = p; break; }
+    }
+    let nextContent = -1;
+    for (let n = i + 1; n < lines.length; n++) {
+      if (kinds[n] !== 'blank') { nextContent = n; break; }
+    }
+    const wrappedListEntry = Boolean(inStimulusBlock && listStarted
+      && (kind === 'heading' || kind === 'instruction')
+      && previousContent >= 0 && stimulusListEntry(lines[previousContent])
+      && nextContent >= 0 && stimulusListEntry(lines[nextContent]));
     // LF01 BLOCK-4: a caption that follows an active stimulus intro belongs to
     // that stimulus body, not to a heading region (S2). Real section headings
     // still take ownership.
@@ -326,7 +356,7 @@ function splitRegions(text) {
     // being copied into Constant Text.
     const stimulusCaption = Boolean(inStimulusBlock && !listStarted && kind === 'heading'
       && !/^(?:SECTION|PART|PAPER)\b/i.test(line.trim()));
-    if (current && !governedListLine && !stimulusCaption && (kind === 'heading' ||
+    if (current && !governedListLine && !wrappedListEntry && !stimulusCaption && (kind === 'heading' ||
       (kind === 'instruction' && sawOption && !(bareOption && /^["'\u201c\u2018].*["'\u201d\u2019]$/.test(line.trim())) && !stimulusIntroLine(line)))) {
       pending.push({ kind, text: line.trim() });
       bareOption = false;
@@ -1437,15 +1467,22 @@ function extractLeadingStimuli(text) {
   const body = lines.slice(start).join('\n');
   const extracted = extractStimuli(body, null);
   if (extracted.stimuli.length) {
+    const owner = extracted.stimuli[extracted.stimuli.length - 1];
+    // LF01 BLOCK-11: a heading after the leading stimulus' governed list is a
+    // section heading for the covered questions, not a trailing caption.
+    const ownerHasList = String(owner.text || '').split('\n').some(line => stimulusListEntry(line));
     // BLOCK-29: plain caption lines after the anchored block belong to the
     // leading stimulus; there is no question in the head to receive them.
     const caption = String(extracted.text || '').split('\n')
       .map(line => line.trim())
-      .filter(line => line && !stimulusStructuralLine(line) && !stimulusMarkerLine(line));
+      .filter(line => line && !stimulusStructuralLine(line) && !stimulusMarkerLine(line)
+        && !(ownerHasList && regionHeading(line)));
     if (caption.length) {
-      const owner = extracted.stimuli[extracted.stimuli.length - 1];
       owner.text = [owner.text, caption.join('\n')].filter(Boolean).join('\n');
     }
+    // LF01 BLOCK-11: a heading that trails a leading governed list is the
+    // heading region of the covered questions, not part of the stimulus body.
+    for (const stim of extracted.stimuli) trimLeadingListHeading(stim);
     return extracted.stimuli;
   }
   const bodyLines = body.split('\n');
@@ -1458,13 +1495,23 @@ function extractLeadingStimuli(text) {
   const anchor = markerIndex >= 0 ? markerIndex : introIndex;
   const explicit = markerIndex >= 0 ? extractMarkerRangeFromLines(bodyLines, markerIndex, markerIndex) : [];
   const introRange = introIndex >= 0 ? stimulusBlockIntroRange(bodyLines, 0, bodyLines.length - 1) : [];
-  return [{
+  return [trimLeadingListHeading({
     sourceNum: null,
     nums: explicit.length ? explicit : introRange,
     marker: bodyLines[anchor].trim(),
     text: bodyLines.filter(line => !stimulusMarkerLine(line)).join('\n').trim(),
     source: markerIndex >= 0 ? 'marker' : 'intro'
-  }];
+  })];
+}
+
+function trimLeadingListHeading(stim) {
+  const body = String(stim.text || '').split('\n');
+  if (!body.some(line => stimulusListEntry(line))) return stim;
+  let end = body.length;
+  while (end > 0 && !body[end - 1].trim()) end--;
+  while (end > 0 && regionHeading(body[end - 1].trim())) end--;
+  stim.text = body.slice(0, end).join('\n').trim();
+  return stim;
 }
 
 function extractStimuli(raw, num) {
@@ -1654,7 +1701,10 @@ function parseQuestion(chunk) {
       if (hasCompleteOptionSet(kept)) matches = kept;
     }
   }
-  if (!hasCompleteOptionSet(matches)) {
+  // LF01 BLOCK-9: a set can look complete while one of its letters is only a
+  // parenthetical reference, so the real inline label scan must still run.
+  const referenceInSet = matches.some(match => parentheticalReference(raw, match));
+  if (!hasCompleteOptionSet(matches) || referenceInSet) {
     const loose = dropReferenceLabels(raw, optionInlineMatches(raw).concat(matches)
       .sort((a, b) => a.start - b.start || b.end - a.end));
     const deduped = [];

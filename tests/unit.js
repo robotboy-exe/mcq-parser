@@ -413,6 +413,80 @@ test('splitRegions binds a real heading after a governed list to the following q
     'answer key unchanged');
 });
 
+test('parsePaste splits a mixed-case real label hidden behind an uppercase reference (BLOCK-9)', () => {
+  const literal = '1. Pick the correct answer A. one B. two (see C.) c. three D. four';
+  const manual = parser.parseQuestion(parser.splitQuestions(literal).slice(-1)[0]);
+  eq([manual.question, manual.a, manual.b, manual.c, manual.d],
+    ['Pick the correct answer', 'one', 'two (see C.)', 'three', 'four'], 'manual path');
+  eq(manual.flags, [], 'manual path flags');
+  const pasted = parser.parsePaste(literal).items[0];
+  eq([pasted.question, pasted.a, pasted.b, pasted.c, pasted.d],
+    ['Pick the correct answer', 'one', 'two (see C.)', 'three', 'four'], 'parsePaste path');
+  eq(pasted.flags, [], 'parsePaste path flags');
+
+  const spellings = ['abcd', 'Abcd', 'aBcd', 'ABcd', 'abCd', 'AbCd', 'aBCd', 'ABCd',
+    'abcD', 'AbcD', 'aBcD', 'ABcD', 'abCD', 'AbCD', 'aBCD', 'ABCD'];
+  for (const reference of ['(see C.)', '(see c.)']) {
+    for (const spelling of spellings) {
+      const text = '1. Pick the correct answer ' + spelling[0] + '. one ' + spelling[1]
+        + '. two ' + reference + ' ' + spelling[2] + '. three ' + spelling[3] + '. four';
+      const q = parser.parsePaste(text).items[0];
+      eq([q.question, q.a, q.b, q.c, q.d],
+        ['Pick the correct answer', 'one', 'two ' + reference, 'three', 'four'],
+        reference + ' / ' + spelling);
+      eq(q.flags, [], reference + ' / ' + spelling + ' flags');
+    }
+  }
+});
+
+test('splitRegions keeps a wrapped list continuation out of sectionInstruction (BLOCK-10)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. LAW\nAND ORDER\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const parsed = parser.parsePaste(civic.replace('    II. Law and order',
+    '    II. LAW\n    AND ORDER'));
+  for (const num of [8, 9, 10, 11]) {
+    const q = parsed.items.find(item => item.num === num);
+    eq(q.constantText, list, 'Q' + num + ' keeps both wrapped words');
+    eq(q.sectionInstruction, 'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS',
+      'Q' + num + ' sectionInstruction');
+  }
+  eq(parsed.regions.some(region => region.text === 'AND ORDER'), false,
+    'no continuation heading region');
+  eq(parsed.items.find(item => item.num === 7).d, 'Fair play', 'Q7-D unchanged');
+
+  const control = parser.parsePaste(civic.replace('    II. Law and order', '    II. LAW AND ORDER'));
+  eq(control.items.find(item => item.num === 8).constantText,
+    list.replace('II. LAW\nAND ORDER', 'II. LAW AND ORDER'), 'unwrapped control keeps one entry');
+  eq(control.items.find(item => item.num === 8).sectionInstruction,
+    'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS', 'unwrapped control heading');
+});
+
+test('splitRegions binds a leading after-list heading to the covered questions (BLOCK-11)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const inserted = civic.replace('    VII. Fundamental human right\n',
+    '    VII. Fundamental human right\nOBJECTIVE QUESTIONS\n');
+  const partial = inserted.slice(inserted.indexOf('Carefully study'));
+  const parsed = parser.parsePaste(partial);
+  for (const num of [8, 9, 10, 11]) {
+    const q = parsed.items.find(item => item.num === num);
+    eq(q.constantText, list, 'Q' + num + ' keeps only the seven list lines');
+    eq(q.sectionInstruction, 'OBJECTIVE QUESTIONS', 'Q' + num + ' sectionInstruction');
+  }
+  const heading = parsed.regions.find(region => region.text === 'OBJECTIVE QUESTIONS');
+  eq(heading && [heading.kind, heading.from, heading.to], ['heading', 8, 11],
+    'leading heading governs Q8-11');
+  eq(parsed.key, { 1: 'A', 2: 'C', 3: 'C', 4: 'A', 5: 'B', 6: 'B', 7: 'D', 8: 'D', 9: 'C', 10: 'D', 11: 'A' },
+    'leading key unchanged');
+
+  const plain = parser.parsePaste(civic.slice(civic.indexOf('Carefully study')));
+  eq(plain.items.find(item => item.num === 8).constantText, list, 'S3 control keeps the list');
+  eq(plain.items.find(item => item.num === 8).sectionInstruction, undefined,
+    'S3 control has no sectionInstruction');
+});
+
 test('splitRegions keeps a governed list through a caption, blank line, or leading paste (BLOCK-4)', () => {
   const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
   const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'

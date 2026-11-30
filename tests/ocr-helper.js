@@ -993,6 +993,48 @@ test('manual Load binds a heading after a governed list to the following questio
   assert.strictEqual(items.find(entry => entry.num === 11).d, 'I and II', 'Q11-D unchanged');
 });
 
+test('manual Load splits a mixed-case real label behind an uppercase reference (LF01 BLOCK-9)', () => {
+  const literal = '1. Pick the correct answer A. one B. two (see C.) c. three D. four';
+  const items = helper.parseAll(literal);
+  assert.deepStrictEqual(
+    { question: items[0].question, a: items[0].a, b: items[0].b, c: items[0].c, d: items[0].d },
+    { question: 'Pick the correct answer', a: 'one', b: 'two (see C.)', c: 'three', d: 'four' }
+  );
+  assert.deepStrictEqual(items[0].flags, []);
+});
+
+test('manual Load keeps a wrapped list continuation out of Constant Text (LF01 BLOCK-10)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. LAW\nAND ORDER\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const items = helper.parseAll(civic.replace('    II. Law and order',
+    '    II. LAW\n    AND ORDER'));
+  for (const num of [8, 9, 10, 11]) {
+    const item = items.find(entry => entry.num === num);
+    assert.strictEqual(item.constantText, list, 'Q' + num + ' keeps both wrapped words');
+    assert.strictEqual(item.sectionInstruction,
+      'WASSCE CIVIC EDUCATION 2070\nOBJECTIVE QUESTIONS', 'Q' + num + ' sectionInstruction');
+  }
+});
+
+test('manual Load binds a leading after-list heading to the covered questions (LF01 BLOCK-11)', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const list = 'I. HIV/AIDS\nII. Law and order\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  const inserted = civic.replace('    VII. Fundamental human right\n',
+    '    VII. Fundamental human right\nOBJECTIVE QUESTIONS\n');
+  const items = helper.parseAll(inserted.slice(inserted.indexOf('Carefully study')));
+  for (const num of [8, 9, 10, 11]) {
+    const item = items.find(entry => entry.num === num);
+    assert.strictEqual(item.constantText, list, 'Q' + num + ' keeps only the seven list lines');
+    assert.strictEqual(item.sectionInstruction, 'OBJECTIVE QUESTIONS', 'Q' + num + ' sectionInstruction');
+  }
+  const plain = helper.parseAll(civic.slice(civic.indexOf('Carefully study')));
+  assert.strictEqual(plain.find(entry => entry.num === 8).constantText, list, 'S3 control keeps the list');
+  assert.strictEqual(plain.find(entry => entry.num === 8).sectionInstruction, undefined,
+    'S3 control has no sectionInstruction');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();
