@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.16
+// Version: 2.5.17
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.16";
+const PARSER_VERSION = "2.5.17";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -1967,6 +1967,20 @@ function parseKey(t) {
   return parseKeyDetailed(t).key;
 }
 
+const PASSAGE_INTRO_LINE = /^\s*(?:read|study|use|refer\s+to|(?:the\s+following|below|above)[^.!?]*\b(?:passage|extract|comprehension))\b/i;
+
+// LF02 D-116: a passage/cloze body starts after any leading intro line, whether
+// the intro sits above the heading or directly below it.
+function stripPassageIntro(text) {
+  const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+  let start = 0;
+  while (start < lines.length && !lines[start].trim()) start++;
+  while (start < lines.length && PASSAGE_INTRO_LINE.test(lines[start])) {
+    start++;
+    while (start < lines.length && !lines[start].trim()) start++;
+  }
+  return lines.slice(start).filter(line => !STIMULUS_MARKER_LINE.test(line)).join('\n').trim();
+}
 
 const OCRComprehension = (function () {
 // Pure comprehension-context detection and scoped (a)-(d) option parsing.
@@ -2091,7 +2105,7 @@ function scanContexts(lines, warnings, removed) {
       const num = +match[1];
       if (num > 0 && targets.indexOf(num) === -1) targets.push(num);
     }
-    const text = paragraphs(lines.slice(i + 1, start));
+    const text = stripPassageIntro(paragraphs(lines.slice(i + 1, start)));
     if (targets.length < 2) {
       warnings.push(title + ' links fewer than two questions; read as ordinary text.');
       continue;
@@ -2190,6 +2204,11 @@ function gapNumbers(text) {
   return numbers;
 }
 
+function withGapMarkers(raw) {
+  GAP.lastIndex = 0;
+  return raw.replace(GAP, (match, digits) => '[[gap:' + Number(digits) + ']]');
+}
+
 function paragraphs(lines) {
   const out = [];
   let blank = false;
@@ -2204,8 +2223,7 @@ function paragraphs(lines) {
     out.push(text);
   }
   const raw = out.join('\n').trim();
-  GAP.lastIndex = 0;
-  return { raw, text: raw.replace(GAP, (match, digits) => '[[gap:' + Number(digits) + ']]') };
+  return { raw, text: withGapMarkers(raw) };
 }
 
 // Segment starts per row, split on runs of two or more spaces.
@@ -2322,7 +2340,8 @@ function readTable(lines, instructionIndex, warnings) {
   const found = titleAbove(lines, instructionIndex);
   const title = found ? found.title : 'Cloze passage';
   const passage = paragraphs(lines.slice(instructionIndex + 1, header));
-  const gaps = gapNumbers(passage.raw);
+  const body = stripPassageIntro(passage.raw);
+  const gaps = gapNumbers(body);
   const say = reason => {
     warnings.push(title + ' cloze table for ' + rows[0].num + '-' + rows[rows.length - 1].num
       + ' ' + reason + '; read as ordinary questions.');
@@ -2344,7 +2363,7 @@ function readTable(lines, instructionIndex, warnings) {
     }
     row.cells = cells;
   }
-  return { title, text: passage.text, rows, header, end: table.end, from: found ? found.line : instructionIndex };
+  return { title, text: withGapMarkers(body), rows, header, end: table.end, from: found ? found.line : instructionIndex };
 }
 
 // A blocked set keeps a refused group in the source text so the caller can
@@ -2384,7 +2403,7 @@ function detect(raw, blocked) {
     table.rows.forEach((row, index) => {
       items.push({ num: row.num, question: 'Choose the option that best fills gap ' + row.num + '.',
         a: row.cells[0], b: row.cells[1], c: row.cells[2], d: row.cells[3], e: '', f: '', flags: [],
-        contextRef: context.id, contextPosition: String(index + 1), contextSlot: '' });
+        contextRef: context.id, contextPosition: String(index + 1), contextSlot: '', constantText: context.text });
     });
     for (let r = table.from; r <= table.end; r++) removed.push(r);
     i = table.end;
@@ -2465,6 +2484,7 @@ function linkComprehension(contexts, items, warnings, engine) {
       item.contextRef = context.id;
       item.contextPosition = String(index + 1);
       item.contextSlot = "";
+      item.constantText = context.text;
       linked++;
     });
     context.linkedCount = linked;

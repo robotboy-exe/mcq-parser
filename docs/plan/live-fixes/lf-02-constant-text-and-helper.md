@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `not started`
+- **Status:** `in progress` — implemented 2026-11-30; rigorous review pending
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -67,4 +67,92 @@ Condense the parser/bookmarklet `constant_text` convergence and deployed helper 
 
 ## Handoff
 
-*Pending implementation.*
+**2026-11-30 · implemented on `freebuff/8be05ec679d6aa86fcf29593` (sandbox
+provisioning of `scratch/lf02-constant-text-and-helper`) · package base `521a22b`
+(LF01-integrated scratch tip) · owner `go` at Gate 2, then an explicit commit/push
+request.**
+
+**Root causes fixed.**
+
+1. `src/parser/core.js` linked comprehension items and cloze items never received
+   `constantText` from `context.text`, so the bookmarklet and deployed helper
+   loaded linked items with an empty `#constant_text`. A passage intro line placed
+   below the heading (`PASSAGE I` / `Read the passage below...` / body) also stayed
+   in the body because the broad stimulus-intro matcher was not applied to
+   passage regions. A dedicated `PASSAGE_INTRO_LINE` recognizer
+   (`read|study|use|refer to|the following/below/above … passage/extract/
+   comprehension`) now strips only leading intro lines from both comprehension
+   and cloze bodies; `contexts`, `contextRef`, `contextPosition`, and
+   `applyStimulusFlags` are unchanged, and marker-only (`[diagram]`) bodies become
+   empty and drop the context with the existing warning.
+2. The deployed `ocr_helper.js` parsed with `splitQuestions` only, so a mixed
+   comprehension/cloze paste lost the four cloze gaps (2 items instead of 4) and
+   had no answer key, `#constant_text` fill, key status, or key clear. It now
+   calls `core.parsePaste`, exports `parsePaste`/`parseBatch` (keeping `parseAll`
+   for the existing real-module tests), loads combined and key-only pastes into
+   `ansKey`/`ansKeyBatch`/`ansKeyConflicts`, ticks `correct_option` with the E/F→D
+   collapse, renders `#ans_msg`, provides `#ans_clear`, and fills
+   `#constant_text` from `q.constantText || ''`. It remains manual-submit only:
+   no `needsImage` blocking, dry run, autosave, in-place `fetch(` save, image
+   plan, batch history, or bookmarklet title.
+
+**Files (from package base `521a22b`).**
+
+| File | Result |
+|---|---|
+| `src/parser/core.js` | 2,657 L / 103,028 B, `3dad7b1bf5ac1111608685ea7a354d38aa4bb548266452e5d101a8663e1c3047`, version `2.5.17`, `+28/−8` |
+| `ocr_helper.js` | 258 L / 9,514 B, `913201972191bc1354ec8ecbdc95ec9b5ade236856c32f300e905f6a11ce9b71`, pin `2.5.17`, `+141/−14` |
+| `deployed/admin_questions.php` | 1,057 L / 62,985 B, `f8709ebf9bed56cc35e9a6d8182843fc2a6c4029c35dbb1fb150bc25bda5942e`, `src/parser/core.js?v=2.5.17` then `ocr_helper.js?v=2.4.19`, `+2/−2`; cumulative live-origin `+99/−88` (`+11` net, cap `+20` net) |
+| `src/bookmarklet.js` | regenerated artifact, 1 L / 187,211 B, `24c7d88093c59db3b453c8fc55f541e8eea4726d46ec1b94ba2176792c1d98f9`, `+1/−1` |
+| `tests/unit.js` | 230 checks; four LF02 `parsePaste` vectors added (`+67`) |
+| `tests/ocr-helper.js` | 61 checks; the pre-`D-116` policy assertions that prohibited `ansKey`, `parsePaste`, and `constant_text` were replaced, plus three real Load vectors (`+98/−11`) |
+| `docs/DEPLOYMENT.md` | manifest reconciled 20/20 (`+7/−7`), tokens and core/helper rows updated |
+
+**Failing first (package base, before any production edit).** The base core
+(`2.5.16`) returned `constantText === undefined` for comprehension 21/22 and cloze
+11/12/81/82, and the base helper's real `parseAll` returned 2 items for the
+four-item cloze paste with no `constantText`. The base suites were 226 unit and
+58 helper checks.
+
+**Acceptance evidence.** Node v24.22.1: `tests/runner.js` 87 PASS / 0 FAIL,
+`tests/unit.js` 230 PASS, `tests/ocr-helper.js` 61 PASS, underline-toolbar 10,
+question-preview 7, math-tool 26, render-markup 69, single-source 10, seven bank
+hashes OK, `build.js --check` current, rebuilt body `node --check`, and
+`git diff --check` clean. Static PHP 8.3.23: `php -l
+deployed/admin_questions.php` clean, 33 renderer vectors, 8 store checks, 14
+ordering checks.
+
+Disposable SQLite/Chromium staging (`tools/start-phone-staging.sh` on the
+reserved preview port, real `deployed/admin_questions.php` + `src/parser/core.js
+?v=2.5.17` + `ocr_helper.js?v=2.4.19`, logged-in Add page in Chromium):
+
+- Comprehension + key (`sample-comprehension-key.txt`): `#constant_text` held
+exactly the body (`Rice is grown in paddy fields...`) with `PASSAGE VI` dropped;
+`#question_text` and options matched; `#correct_option` ticked B for 21 and C for
+22 from `ansKey`, with the `#ans_msg` tick message.
+- Cloze (`sample-cloze-mixed.txt`): comprehension 11/12 filled the body only
+(`SECTION 9` and the instruction dropped); gaps 81/82 loaded the synthetic
+`Choose the option that best fills gap N.` stem with the `[[gap:N]]` passage in
+`#constant_text`; no key means no radio tick.
+- `regressedBug.txt` (`tests/fixtures/regressed-bug-civic.txt`): Q1/Q5/Q7 cleared
+`#constant_text`; Q3 and Q8–Q11 filled the body/enumerator list only; Q5 kept
+`needsImage` without any helper blocking, and every keyed answer ticked its
+mapped radio (A, C, B, D as expected).
+- Key-only paste (`8. A` / `9. B`) applied to the active queue without changing
+its 11 items, index, or batch identity, and reticked the current Q8 to A;
+`#ans_clear` removed `ansKey`, `ansKeyBatch`, and `ansKeyConflicts`, unticked the
+radio, and showed `Key cleared.`. No `ocrSubmitted` flag was written; the helper
+panel showed only Manual load, Skip, Clear list, and Clear saved key.
+- Regenerated `src/bookmarklet.js` injected into the same staging page: Load of
+the keyed comprehension, cloze, and `regressedBug.txt` pastes filled/cleared
+`#constant_text` identically, ticked the same answers, and left `ocrSavedLog`
+empty and auto-save `IDLE` (no save or dry run was triggered). The helper and
+bookmarklet both filled `#constant_text` from the same `q.constantText`, which
+verifies the autosave parity path in `src/bookmarklets/stimulus/autosave.js`.
+
+**Open items.** Rigorous review of the pushed ref is required before any merge.
+No deploy, live write, `main` merge, or `release-workspace` packaging was done.
+The staged disposable SQLite database and browser session were local only.
+
+**Commit:** committed and pushed to the session branch on the owner's explicit
+request; not merged into `scratch/live-fixes-cycle`.

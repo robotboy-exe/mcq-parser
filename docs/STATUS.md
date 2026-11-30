@@ -9,10 +9,11 @@ Last updated: 2026-11-30.
   condensed 2026-11-30 from 4 phases to 3 after `LF01` settled).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
-  returned `PASS WITH ACCEPTED FINDINGS`; `LF02`–`LF03` `not started`).
+  returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `in progress`, `LF03`
+  `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`not started`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, implemented 2026-11-30, rigorous review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -111,6 +112,32 @@ Last updated: 2026-11-30.
   Loads with the frozen controls on disposable SQLite staging. Re-review is
   required; the fix was committed and pushed to `scratch/lf01-parser-robustness`
   on the owner's explicit request; nothing was merged, deployed or written live.
+- `LF02` implementation (2026-11-30, branch `freebuff/8be05ec679d6aa86fcf29593`
+  provisioned as `scratch/lf02-constant-text-and-helper`, package base
+  `521a22b`, owner `go` at Gate 2 then explicit commit/push): linked
+  comprehension and cloze items now carry `constantText = context.text` with
+  only leading passage intro lines stripped, in `src/parser/core.js` (2,657 L /
+  103,028 B, `3dad7b1b…`, version `2.5.17`). The deployed `ocr_helper.js` (258 L
+  / 9,514 B, `91320197…`, pin `2.5.17`) parses through `core.parsePaste` and
+  supports combined and key-only answer-key loading (`ansKey`, `ansKeyBatch`,
+  `ansKeyConflicts`), E/F→D tick, `#ans_msg`, `#ans_clear`, and
+  `#constant_text` fill/clear while remaining manual-submit only (no
+  `needsImage` blocking, dry run, autosave, in-place save, image plan, or batch
+  history). `deployed/admin_questions.php` (1,057 L / 62,985 B, `f8709ebf…`)
+  loads `?v=2.5.17` then `?v=2.4.19` (live-origin `+99/−88`, `+11` net), the
+  rebuilt `src/bookmarklet.js` is 1 L / 187,211 B (`24c7d880…`), and
+  `docs/DEPLOYMENT.md` is 20/20. Failing first on the base: linked
+  comprehension/cloze `constantText` was undefined and the base helper loaded 2
+  of 4 cloze items with no key or `#constant_text`. Tests are additive except
+  for the superseded pre-`D-116` policy assertions: 230 unit and 61 helper
+  checks. Baseline green on Node v24.22.1 and static PHP 8.3.23 (87 runner, 10
+  underline, 7 preview, 26 math-tool, 69 render-markup, 10 single-source, 7 bank
+  hashes, build check; 33 renderer, 8 store, 14 ordering, lint) plus a real
+  disposable SQLite/Chromium staging run of the deployed helper and regenerated
+  bookmarklet (comprehension, cloze, `regressedBug.txt`, key-only paste, clear
+  key, no save/autosave). Rigorous review is required; the implementation was
+  committed and pushed on the owner's explicit request; nothing was merged,
+  deployed, or written live.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

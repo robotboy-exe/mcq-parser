@@ -882,6 +882,73 @@ test('parsePaste returns the comprehension contract for a recognized passage', (
   eq(parsed.warnings.length, 0, 'no warnings');
 });
 
+test('LF02: linked comprehension items carry only the passage body as constantText', () => {
+  const parsed = parser.parsePaste([
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'The first body line.',
+    '',
+    'The second body line.',
+    '',
+    '11. First question here? (a) One (b) Two (c) Three (d) Four',
+    '12. Second question here? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n'));
+  eq(parsed.contexts.length, 1, 'one comprehension context');
+  eq(parsed.contexts[0].text, 'The first body line.\n\nThe second body line.', 'body keeps paragraphs and drops the intro');
+  for (const item of parsed.items) {
+    eq(item.constantText, parsed.contexts[0].text, 'book number ' + item.num + ' constantText');
+  }
+  eq(parsed.contexts[0].text.includes('Read the passage'), false, 'intro line excluded');
+  eq(parsed.contexts[0].text.includes('PASSAGE I'), false, 'heading excluded');
+});
+
+test('LF02: an instruction line above the passage heading stays out of constantText', () => {
+  const parsed = parser.parsePaste([
+    'Read the passage below and answer questions 11 and 12.',
+    'PASSAGE II',
+    'Body line one.',
+    'Body line two.',
+    '',
+    '11. First question here? (a) One (b) Two (c) Three (d) Four',
+    '12. Second question here? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n'));
+  eq(parsed.contexts.length, 1, 'one comprehension context');
+  eq(parsed.contexts[0].text, 'Body line one.\nBody line two.', 'body only, above-heading instruction dropped');
+  for (const item of parsed.items) eq(item.constantText, parsed.contexts[0].text, 'book number ' + item.num);
+});
+
+test('LF02: linked cloze rows carry the gap-marked passage body as constantText', () => {
+  const parsed = parser.parsePaste(fs.readFileSync(
+    path.join(INPUT_DIR, 'sample-cloze-section6.txt'), 'utf8'));
+  eq(parsed.contexts.length, 1, 'one cloze context');
+  eq(parsed.contexts[0].type, 'cloze', 'cloze type');
+  eq(parsed.items.length, 10, 'ten cloze rows');
+  for (const item of parsed.items) {
+    eq(item.constantText, parsed.contexts[0].text, 'gap ' + item.num + ' constantText');
+    eq(item.constantText.includes('[[gap:' + item.num + ']]'), true, 'gap ' + item.num + ' marker kept');
+    eq(item.constantText.includes('numbered gaps'), false, 'instruction line excluded');
+  }
+});
+
+test('LF02: standalone and diagram-only items keep constantText empty', () => {
+  const plain = parser.parsePaste([
+    '1. First standalone question? (a) One (b) Two (c) Three (d) Four',
+    '2. Second standalone question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n'));
+  eq(plain.contexts.length, 0, 'no context');
+  for (const item of plain.items) eq(item.constantText, undefined, 'book number ' + item.num);
+
+  const diagram = parser.parsePaste([
+    'PASSAGE IV',
+    '[diagram]',
+    '',
+    '11. First question here? (a) One (b) Two (c) Three (d) Four',
+    '12. Second question here? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n'));
+  eq(diagram.contexts.length, 0, 'a marker-only body is not a passage');
+  for (const item of diagram.items) eq(item.constantText, undefined, 'book number ' + item.num);
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

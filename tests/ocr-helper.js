@@ -211,9 +211,9 @@ test('adapter delegates every parser entry point to the canonical core', () => {
   assert.strictEqual(helper.FIXES, core.FIXES);
 });
 
-test('has no Constant Text field integration', () => {
+test('helper fills Constant Text from the core contract', () => {
   const source = fs.readFileSync(path.join(__dirname, '../ocr_helper.js'), 'utf8');
-  assert.strictEqual(source.includes('constant_text'), false);
+  assert(source.includes("$('constant_text').value = q.constantText || ''"));
 });
 
 function browserHelperWithCore(options) {
@@ -359,10 +359,10 @@ test('renders the paste panel when the core is present in the browser', () => {
   assert(result.inserted[0].innerHTML.includes('ocr_load'));
 });
 
-test('deployed helper has no key, dry-run, autosave, or bookmarklet path', () => {
+test('deployed helper stays manual-submit only with no automation path', () => {
   const source = fs.readFileSync(path.join(__dirname, '../ocr_helper.js'), 'utf8');
-  for (const forbidden of ['ansKey', 'ocrAuto', 'autosave', 'dryRunProblems', 'saveInPlace',
-    'parsePaste', 'needsImage', 'ocrBatchHistory', '__ocrBookmarklet', 'fetch(']) {
+  for (const forbidden of ['ocrAuto', 'autosave', 'dryRunProblems', 'saveInPlace', 'needsImage',
+    'ocrBatchHistory', '__ocrBookmarklet', 'fetch(', 'ocr_title']) {
     assert.strictEqual(source.includes(forbidden), false, 'deployed helper must not contain ' + forbidden);
   }
 
@@ -371,14 +371,14 @@ test('deployed helper has no key, dry-run, autosave, or bookmarklet path', () =>
   assert.strictEqual(panel.includes('ocr_auto'), false, 'no Start autosave button');
   assert.strictEqual(panel.includes('ocr_progress'), false, 'no autosave progress bar');
   assert.strictEqual(panel.includes('ocr_title'), false, 'no bookmarklet title');
+  assert(panel.includes('ans_clear'), 'the manual Clear saved key button is present');
 
-  const text = fs.readFileSync(path.join(__dirname, 'fixtures/ocr-helper-civic-2026-key.txt'), 'utf8');
+  const text = fs.readFileSync(path.join(__dirname, 'fixtures/ocr-helper-civic-2026.txt'), 'utf8');
   result.field('ocr_text').value = text;
   result.field('ocr_load').onclick();
   assert(result.field('ocr_status').innerHTML.includes('Question 1 of 50'), 'the queue loads');
-  assert.strictEqual(result.field('ocr_status').innerHTML.includes('key'), false, 'no answer key is loaded');
   assert.deepStrictEqual(result.radios.map((radio) => radio.checked), [false, false, false, false]);
-  assert.strictEqual(result.storage.has('ansKey'), false, 'no answer-key storage is written');
+  assert.strictEqual(result.storage.has('ansKey'), false, 'no key is stored for a keyless paste');
   assert.strictEqual(result.session.size, 0, 'no paste session state is written');
 });
 
@@ -713,7 +713,7 @@ test('helper suite executes the real exported parseAll', () => {
   assert.deepStrictEqual(helper.parseAll(text), require('../src/parser/core.js').parsePaste(text).items);
 });
 
-test('Load handles PC04 V9, V9-ctrl, V6, V10, V11, V11-ctrl, adv-bank, and PC05 boundaries without writing constant_text', () => {
+test('Load handles PC04 V9, V9-ctrl, V6, V10, V11, V11-ctrl, adv-bank, and PC05 boundaries and fills each item Constant Text', () => {
   const O = 'A. one\nB. two\nC. three\nD. four';
   const H = '19. Which statement is correct?\n' + O;
   const suffix = [20, 21, 22, 23, 24, 25, 26]
@@ -758,7 +758,7 @@ test('Load handles PC04 V9, V9-ctrl, V6, V10, V11, V11-ctrl, adv-bank, and PC05 
     assert.deepStrictEqual(stimItem.stimuli[0].nums, wantNums, fixtureId + ' nums');
   }
 
-  // BLOCK-16: manual helper writes no constant_text on leading shared body, and keeps in-stem [missing text] advisory-only.
+  // D-116: the leading shared body fills Constant Text, and an in-stem [missing text] stays advisory-only.
   const leadingMissing = [
     'Use the information below to answer questions 1 and 2.',
     'Opening balance [missing text]',
@@ -771,7 +771,8 @@ test('Load handles PC04 V9, V9-ctrl, V6, V10, V11, V11-ctrl, adv-bank, and PC05 
     O
   ].join('\n');
   const leadRes = loadThroughForm(leadingMissing);
-  assert.strictEqual(leadRes.document.getElementById('constant_text').value, '', 'BLOCK-16 manual leaves constant_text empty');
+  assert.strictEqual(leadRes.document.getElementById('constant_text').value,
+    'Opening balance [missing text]\nClosing stock unknown', 'BLOCK-16 manual fills the shared Constant Text');
   const stemMissing = [
     '1. First question [missing text] stem here?',
     O
@@ -780,6 +781,92 @@ test('Load handles PC04 V9, V9-ctrl, V6, V10, V11, V11-ctrl, adv-bank, and PC05 
   const stemState = formState(stemRes);
   assert(stemState.queue.items[0].flags.includes(require('../src/parser/core.js').MISSING_TEXT_FLAG), 'BLOCK-16 manual in-stem advisory flag');
   assert.strictEqual(stemRes.document.getElementById('constant_text').value, '', 'BLOCK-16 manual still leaves constant_text empty');
+});
+
+test('manual Load fills the passage body in Constant Text and clears it on standalone items', () => {
+  const passage = [
+    'PASSAGE I',
+    'Read the passage below and answer questions 11 and 12.',
+    'The body only line.',
+    '',
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ].join('\n');
+  const result = loadThroughForm(passage);
+  const state = JSON.parse(result.storage.get('ocrQueue'));
+  assert.strictEqual(result.document.getElementById('constant_text').value, 'The body only line.');
+  assert.strictEqual(state.items[0].constantText, 'The body only line.', 'core contract matches the field');
+  assert.strictEqual(state.items[1].constantText, 'The body only line.', 'second linked item');
+  assert.strictEqual(result.document.getElementById('question_text').value, 'First linked question?');
+
+  const standalone = loadThroughForm('13. Standalone question here? (a) One (b) Two (c) Three (d) Four');
+  assert.strictEqual(standalone.document.getElementById('constant_text').value, '', 'standalone clears Constant Text');
+  assert.strictEqual(JSON.parse(standalone.storage.get('ocrQueue')).items[0].constantText, undefined);
+
+  const clozeText = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/sample-cloze-section6.txt'), 'utf8');
+  const clozeResult = loadThroughForm(clozeText);
+  const clozeState = JSON.parse(clozeResult.storage.get('ocrQueue'));
+  assert.strictEqual(clozeResult.document.getElementById('constant_text').value, clozeState.items[0].constantText);
+  assert(clozeResult.document.getElementById('constant_text').value.includes('[[gap:71]]'), 'cloze body keeps its gap marker');
+  assert.strictEqual(clozeResult.document.getElementById('constant_text').value.includes('numbered gaps'), false);
+});
+
+test('manual Load applies a combined answer key and collapses an E answer into Option D', () => {
+  const combined = [
+    '1. First keyed question?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '2. Second keyed question?',
+    'A. one', 'B. two', 'C. three', 'D. four', 'E. five',
+    '',
+    '=== ANSWER KEY ===',
+    '1. B',
+    '2. E'
+  ].join('\n');
+  const result = loadThroughForm(combined);
+  assert.strictEqual(result.document.getElementById('question_text').value, 'First keyed question?');
+  assert.deepStrictEqual(result.radios.map((radio) => radio.checked), [false, true, false, false]);
+  assert(result.document.getElementById('ans_msg').textContent.includes('ticked Option B'));
+  const stored = Object.fromEntries(result.storage);
+  assert.deepStrictEqual(JSON.parse(stored.ansKey), { 1: 'B', 2: 'E' });
+  assert.deepStrictEqual(JSON.parse(stored.ansKeyConflicts), []);
+  assert.strictEqual(JSON.parse(stored.ansKeyBatch), JSON.parse(stored.ocrQueue).batchId);
+
+  result.document.getElementById('ocr_skip').onclick();
+  assert.strictEqual(result.document.getElementById('question_text').value, 'Second keyed question?');
+  assert.strictEqual(result.document.getElementById('option_d').value, 'five');
+  assert.deepStrictEqual(result.radios.map((radio) => radio.checked), [false, false, false, true]);
+  assert(result.document.getElementById('ans_msg').textContent.includes('placed in Option D'));
+});
+
+test('manual Load applies a key-only paste to the active queue and clears it', () => {
+  const questions = [
+    '1. First queue question?',
+    'A. one', 'B. two', 'C. three', 'D. four',
+    '',
+    '2. Second queue question?',
+    'A. one', 'B. two', 'C. three', 'D. four'
+  ].join('\n');
+  const result = loadThroughForm(questions);
+  assert.strictEqual(result.storage.has('ansKey'), false, 'a keyless paste clears any stored key');
+  assert.deepStrictEqual(result.radios.map((radio) => radio.checked), [false, false, false, false]);
+
+  result.document.getElementById('ocr_text').value = '=== ANSWER KEY ===\n1. C\n2. A';
+  result.document.getElementById('ocr_load').onclick();
+  const queue = JSON.parse(result.storage.get('ocrQueue'));
+  assert.strictEqual(queue.items.length, 2, 'the question queue is kept');
+  assert.strictEqual(queue.i, 0, 'the active question is kept');
+  assert.strictEqual(result.document.getElementById('question_text').value, 'First queue question?');
+  assert.deepStrictEqual(result.radios.map((radio) => radio.checked), [false, false, true, false]);
+  assert.strictEqual(JSON.parse(result.storage.get('ansKeyBatch')), queue.batchId);
+  assert(result.document.getElementById('ocr_status').innerHTML.includes('Question 1 of 2'));
+
+  result.document.getElementById('ans_clear').onclick();
+  for (const name of ['ansKey', 'ansKeyBatch', 'ansKeyConflicts']) {
+    assert.strictEqual(result.storage.has(name), false, name + ' is cleared');
+  }
+  assert.deepStrictEqual(result.radios.map((radio) => radio.checked), [false, false, false, false]);
+  assert.strictEqual(result.document.getElementById('ans_msg').textContent, 'Key cleared.');
 });
 
 test('manual Load reports the leading-caption missing-text advisory (BLOCK-29)', () => {

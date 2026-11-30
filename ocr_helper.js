@@ -1,7 +1,7 @@
 (function () {
   // Production adapter over the canonical parser core in src/parser/core.js.
   // The admin page loads the core first; Node tests resolve it through require.
-  const EXPECTED_CORE_VERSION = '2.5.16';
+  const EXPECTED_CORE_VERSION = '2.5.17';
   const isNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
   const core = isNode
     ? require('./src/parser/core.js')
@@ -12,21 +12,22 @@
   const splitQuestions = core ? core.splitQuestions : null;
   const splitRegions = core ? core.splitRegions : null;
   const parseQuestion = core ? core.parseQuestion : null;
+  const parsePaste = core ? core.parsePaste : null;
 
   function applyFixes(text) {
     return FIXES.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), text);
   }
 
+  function parseBatch(text) {
+    return parsePaste(String(text == null ? '' : text));
+  }
+
   function parseAll(text) {
-    const fixed = applyFixes(String(text == null ? '' : text));
-    // BLOCK-29: the manual adapter keeps the canonical leading-stimulus
-    // diagnostic so a leading caption's [missing text] reaches the advisory
-    // line. The core owns the rule; nothing is reimplemented here.
-    return core.applyStimulusFlags(splitQuestions(fixed).map(parseQuestion), core.extractLeadingStimuli(fixed));
+    return parseBatch(text).items;
   }
 
   if (isNode) {
-    module.exports = { FIXES, OPTION, splitQuestions, splitRegions, parseQuestion, parseAll };
+    module.exports = { FIXES, OPTION, splitQuestions, splitRegions, parseQuestion, parsePaste, parseBatch, parseAll };
     return;
   }
 
@@ -64,13 +65,85 @@
     set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
     del: (k) => localStorage.removeItem(k),
   };
+  const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const saveMeta = () => store.set('ocrMeta', Object.fromEntries(FIELDS.map((id) => [id, $(id).value])));
+
+  function newBatchId() {
+    return 'helper-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function normalizeQueue(raw) {
+    if (!isPlainObject(raw) || !Array.isArray(raw.items)) return { items: [], i: 0 };
+    return Object.assign({
+      items: raw.items,
+      i: Number.isInteger(raw.i) && raw.i >= 0 ? raw.i : 0,
+      batchId: raw.batchId
+    }, typeof raw.how === 'string' && raw.how ? { how: raw.how } : {});
+  }
+
+  function keyAppliesForQueue() {
+    const kb = store.get('ansKeyBatch');
+    if (queue.batchId) return Boolean(typeof kb === 'string' && kb && kb === queue.batchId);
+    return Boolean(queue.how === 'key-paste');
+  }
+
+  function keyMessage(q, answer, index, note) {
+    const m = $('ans_msg');
+    if (!m) return;
+    if (!Object.keys(key).length) {
+      m.textContent = 'No key saved yet.';
+      return;
+    }
+    if (!keyAppliesForQueue()) {
+      m.textContent = 'Stored key (' + Object.keys(key).length + ' answers) belongs to another list and was not applied.';
+      return;
+    }
+    if (!q || q.num == null) {
+      m.textContent = 'No question number. Pick the answer yourself.';
+      return;
+    }
+    if (answer == null) {
+      m.textContent = 'No answer for number ' + q.num + ' in the key. Pick it yourself.';
+      return;
+    }
+    if (index < 0) {
+      m.textContent = 'Key says ' + answer + ' for number ' + q.num + ', but no Option ' + answer + ' text is loaded. Pick the answer yourself.';
+      return;
+    }
+    m.textContent = 'Question ' + q.num + ': ticked Option ' + 'ABCD'[index] + ' from the answer key' + note + '. Check it before saving.';
+  }
 
   function fillForm(q) {
     Object.entries(store.get('ocrMeta') || {}).forEach(([id, v]) => ($(id).value = v));
     $('question_text').value = q.question;
-    for (const l of 'abcd') $('option_' + l).value = q[l];
-    form.querySelectorAll('[name=correct_option]').forEach((r) => (r.checked = false));
+    const answer = keyAppliesForQueue() ? key[q.num] : null;
+    let finalD = q.d || '';
+    let correctIndex = -1;
+    let note = '';
+    if (answer && ['A', 'B', 'C', 'D', 'E', 'F'].includes(answer)) {
+      if (answer === 'E' || answer === 'F') {
+        const extra = answer === 'E' ? q.e : q.f;
+        if (extra) {
+          finalD = extra;
+          correctIndex = 3;
+          note = ' (Option ' + answer + ' was placed in Option D)';
+        }
+      } else {
+        correctIndex = 'ABCD'.indexOf(answer);
+      }
+    }
+    $('option_a').value = q.a;
+    $('option_b').value = q.b;
+    $('option_c').value = q.c;
+    $('option_d').value = finalD;
+    if ($('constant_text')) $('constant_text').value = q.constantText || '';
+    const radios = Array.from(form.querySelectorAll('[name=correct_option]'));
+    radios.forEach((r) => (r.checked = false));
+    if (correctIndex >= 0) {
+      const radio = radios.find((r) => String(r.value) === String(correctIndex));
+      if (radio) radio.checked = true;
+    }
+    keyMessage(q, answer, correctIndex, note);
   }
 
   const panel = document.createElement('div');
@@ -83,11 +156,19 @@
     </div>
     <div id="ocr_status" class="admin-note"></div>
     <button type="button" class="admin-btn admin-btn-muted" id="ocr_skip">Skip this question</button>
-    <button type="button" class="admin-btn admin-btn-muted" id="ocr_clear">Clear list</button>`;
+    <button type="button" class="admin-btn admin-btn-muted" id="ocr_clear">Clear list</button>
+    <button type="button" class="admin-btn admin-btn-muted" id="ans_clear">Clear saved key</button>
+    <div id="ans_msg" class="admin-note"></div>`;
   form.before(panel);
 
-  let queue = store.get('ocrQueue') || { items: [], i: 0 };
+  let queue = normalizeQueue(store.get('ocrQueue'));
   const save = () => store.set('ocrQueue', queue);
+
+  const storedKey = store.get('ansKey');
+  let key = isPlainObject(storedKey) ? storedKey : {};
+  if (storedKey !== null && storedKey !== undefined && !isPlainObject(storedKey)) store.del('ansKey');
+  const storedConflicts = store.get('ansKeyConflicts');
+  let keyConflicts = Array.isArray(storedConflicts) ? storedConflicts : [];
 
   function render() {
     const q = queue.items[queue.i];
@@ -98,6 +179,7 @@
     $('ocr_status').innerHTML = !active ? '' : !q ? `All ${queue.items.length} questions done.`
       : `Question ${queue.i + 1} of ${queue.items.length} (book number ${q.num ?? '?'})` +
         (q.flags.length ? `<div class="admin-alert admin-error">Check this one: ${q.flags.join(', ')}</div>` : '');
+    if (!q) keyMessage(null, null, -1, '');
   }
 
   function show() {
@@ -106,15 +188,60 @@
   }
 
   $('ocr_load').onclick = () => {
-    const items = parseAll($('ocr_text').value);
-    if (!items.length) return alert('No questions found in that text.');
+    const parsed = parseBatch($('ocr_text').value);
+    const items = parsed.items || [];
+    const newKey = parsed.key || {};
+    const hasKey = Object.keys(newKey).length > 0;
+    if (!items.length) {
+      if (!hasKey) return alert('No questions found in that text.');
+      key = newKey;
+      keyConflicts = parsed.keyConflicts || [];
+      store.set('ansKey', key);
+      store.set('ansKeyConflicts', keyConflicts);
+      if (queue.batchId) store.set('ansKeyBatch', queue.batchId);
+      else {
+        store.del('ansKeyBatch');
+        if (queue.items.length) {
+          queue.how = 'key-paste';
+          save();
+        }
+      }
+      show();
+      return;
+    }
     saveMeta();
-    queue = { items, i: 0 };
+    const batchId = newBatchId();
+    queue = { items, i: 0, batchId };
+    key = hasKey ? newKey : {};
+    keyConflicts = hasKey ? (parsed.keyConflicts || []) : [];
+    if (hasKey) {
+      store.set('ansKey', key);
+      store.set('ansKeyConflicts', keyConflicts);
+      store.set('ansKeyBatch', batchId);
+    } else {
+      store.del('ansKey');
+      store.del('ansKeyConflicts');
+      store.del('ansKeyBatch');
+    }
     save();
     show();
   };
   $('ocr_skip').onclick = () => { queue.i++; save(); show(); };
   $('ocr_clear').onclick = () => { queue = { items: [], i: 0 }; save(); render(); };
+  $('ans_clear').onclick = () => {
+    key = {};
+    keyConflicts = [];
+    store.del('ansKey');
+    store.del('ansKeyBatch');
+    store.del('ansKeyConflicts');
+    if (!queue.batchId && queue.how) {
+      delete queue.how;
+      save();
+    }
+    if (queue.items[queue.i]) fillForm(queue.items[queue.i]);
+    else render();
+    $('ans_msg').textContent = 'Key cleared.';
+  };
 
   form.addEventListener('submit', () => {
     if (!queue.items.length) return;

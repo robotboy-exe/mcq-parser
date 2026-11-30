@@ -143,6 +143,29 @@ Last updated: 2026-11-30.
   `LF01` is `done` and fast-forward integrated into `scratch/live-fixes-cycle`
   at `f4613b0`; the remaining work was condensed into `LF02` and `LF03` (3 phases
   total).
+- LF02 implementation (2026-11-30, branch `freebuff/8be05ec679d6aa86fcf29593`,
+  package base `521a22b`, owner `go` at Gate 2 then explicit commit/push): the
+  frozen `constant_text` gap is closed at its root. `src/parser/core.js`
+  (2,657 L / 103,028 B, `3dad7b1b…`, version `2.5.17`) assigns
+  `constantText = context.text` to linked comprehension and cloze items and
+  strips only leading passage intro lines for both body shapes. `ocr_helper.js`
+  (258 L / 9,514 B, `91320197…`, pin `2.5.17`) now parses through
+  `core.parsePaste` with combined/key-only answer-key loading, E/F→D tick,
+  `#ans_msg`, `#ans_clear`, and `#constant_text` fill/clear while staying
+  manual-submit only. `deployed/admin_questions.php` (1,057 L / 62,985 B,
+  `f8709ebf…`) rotates to `?v=2.5.17` / `?v=2.4.19` (live-origin `+99/−88`,
+  `+11` net); the rebuilt `src/bookmarklet.js` is 1 L / 187,211 B
+  (`24c7d880…`), and `docs/DEPLOYMENT.md` is 20/20. Failing-first on the base:
+  linked comprehension/cloze `constantText` was undefined and the base helper
+  loaded 2 of 4 cloze items with no `constant_text`/key. Baseline: 87 runner,
+  230 unit, 61 helper, 10 underline, 7 preview, 26 math-tool, 69 render-markup,
+  10 single-source, 7 bank hashes, build check; PHP 8.3.23 33 renderer, 8 store,
+  14 ordering, lint. Disposable SQLite/Chromium staging passed for the real
+  deployed helper (comprehension, cloze, `regressedBug.txt`, key-only paste,
+  clear key) and the regenerated bookmarklet Load (same `#constant_text` and
+  ticks, no save, auto-save idle). Rigorous review of the pushed ref is
+  required; the implementation was committed and pushed on the owner's explicit
+  request; nothing was merged, deployed, or written live.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -464,7 +487,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
-| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | not started | disposable SQLite/Chromium staging check (bookmarklet + helper) |
+| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | in progress — implemented 2026-11-30 on `freebuff/8be05ec679d6aa86fcf29593`; rigorous review pending | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed on local disposable staging |
 | 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
 
 Status lives only in this table; the active map maps phase numbers to these
@@ -540,7 +563,7 @@ verifies the detail path with the rest of Release A.
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
-| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | not started |
+| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | in progress — implemented 2026-11-30; review not started |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
 | cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
@@ -551,13 +574,13 @@ verifies the detail path with the rest of Release A.
    integrated onto `scratch/live-fixes-cycle` at `f4613b0`): `regressedBug.txt`
    Q8–11 stay in governed stimulus `constantText` and `(see A.)`–`(see D.)`
    references stay inside their stem or option (`src/parser/core.js` `2.5.16`).
-2. **LF02** — `not started`: populate `q.constantText` with passage body only
-   for linked comprehension passages and cloze tables in `core.parsePaste`
-   (bookmarklet `#constant_text` + `autosave.js` parity), **and** add Answer
-   Key (`ansKey` combined/key-only paste, E/F→D tick, `#ans_clear`) and
-   `#constant_text` fill/clear to manual `ocr_helper.js` (zero `needsImage`
-   blocking, dry run, or autosave), updating `tests/ocr-helper.js`, `AGENTS.md`,
-   `docs/SPEC.md`, and `docs/DEPLOYMENT.md`.
+2. **LF02** — `in progress` (implemented 2026-11-30, rigorous review pending):
+   populates `q.constantText` with passage body only for linked comprehension
+   passages and cloze tables in `core.parsePaste` (bookmarklet `#constant_text`
+   + `autosave.js` parity), **and** adds Answer Key (`ansKey` combined/key-only
+   paste, E/F→D tick, `#ans_clear`) and `#constant_text` fill/clear to manual
+   `ocr_helper.js` (zero `needsImage` blocking, dry run, or autosave), with
+   `tests/ocr-helper.js`, `docs/DEPLOYMENT.md`, and the handoff updated.
 3. **LF03** — `not started`: extend `src/math-tool.js` (`lastFocused` across
    `question_text` and `option_a`–`option_d` only, compact active-target
    indicator), add inline option previews and empty-hidden behavior across all
