@@ -32,6 +32,20 @@
   overflow-wrap: anywhere;
 }
 
+.owner-tool-preview-wrap[hidden],
+.owner-tool-preview-block[hidden],
+.owner-tool-option-preview[hidden] {
+  display: none;
+}
+
+.owner-tool-option-preview {
+  min-height: 0;
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .owner-tool-preview-constant .owner-tool-preview {
   box-sizing: border-box;
   height: 150px;

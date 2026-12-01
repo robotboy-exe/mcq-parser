@@ -1,7 +1,8 @@
 # Deployment Manifest — Constant Text, Math Editor, and English Lexis
 
 Recorded: 2026-11-14; amended through 2026-12-01 for D-91–D-116, the LF02
-shared-text ownership and release tokens, and the admin Subject filter width fix. Target: PHP
+shared-text ownership and release tokens, the admin Subject filter width fix,
+and LF03 option Math Tool targeting, empty-hidden previews, and `cbt.php` option CSS. Target: PHP
 8.3, MySQL 8.0.41, InnoDB, `utf8mb4_unicode_ci`. This
 manifest covers ST01 (root `ocr_helper.js`, optional `questions.constant_text`,
 the underline toolbar, and the read-only multiline preview) plus ME01/ME02/MS01 (the
@@ -60,20 +61,20 @@ paths. Deploy the SQL ops files to the ops directory, not the public web root.
 
 | File | Lines / LF bytes | SHA-256 (LF) | Deploy to | Notes |
 |---|---:|---|---|---|
-| `deployed/admin_questions.php` | 1057 / 62985 | `247dc10dd7424985d0af4ed631b72ee05c9d5d0cf72a452fc039fca8abdfffa0` | site root | native form, Constant Text, session prefill, authenticated exact PDO save diagnostics, and the D-108 subject display alias; both Subject filters stay within their form width; loads `src/parser/core.js?v=2.5.26` before the thin `ocr_helper.js?v=2.4.28` adapter, underline, the renderer as `?v=2.3.4`, the read-only preview as `question-preview.css?v=1.1.3`, `math-tool.js?v=1.1.2`, and `math-tool.css?v=1.1.1`; context code removed |
+| `deployed/admin_questions.php` | 1057 / 62993 | `b5e453283169b0bb07f79a49415d7b40064004d8943145e17d93c862f921f69d` | site root | native form, Constant Text, session prefill, authenticated exact PDO save diagnostics, and the D-108 subject display alias; both Subject filters stay within their form width; loads `src/parser/core.js?v=2.5.26` before the thin `ocr_helper.js?v=2.4.29` adapter, underline, the renderer as `?v=2.3.4`, the read-only preview as `question-preview.js?v=1.1.1` + `question-preview.css?v=1.1.4`, `math-tool.js?v=1.1.3`, and `math-tool.css?v=1.1.2`; context code removed |
 | `deployed/admin_question_store.php` | 113 / 4918 | `ff93f0c924159662f843ec83ed9e78c3815dc1549805a8c79a631f702577dc1b` | site root | extracted save/delete transaction; explicit columns; `constant_text` |
-| `deployed/cbt.php` | 1085 / 47093 | `29d734ba18e0737d19a4326e9c0fa2f63b047291935b0a8426f9aff55bde0c96` | site root | standalone delivery; existing limited selection plus EL01 post-fetch ordering; aliased subject displays; Constant Text weight 800 and question weight 700; marker options; inline full-width fraction/connected-root/matrix rules; loads `src/owner-tool/render.js?v=2.3.4` |
+| `deployed/cbt.php` | 1085 / 47095 | `db6e3309120fc7768236148071361785847fbfa489ee6f0a5ab5529f070b78ff` | site root | standalone delivery; existing limited selection plus EL01 post-fetch ordering; aliased subject displays; Constant Text weight 800 and question weight 700; marker options; `.option > span` scoped line-height so inline full-width fraction/connected-root/matrix rules render cleanly inside options; loads `src/owner-tool/render.js?v=2.3.4` |
 | `deployed/cbt_question_order.php` | 56 / 1444 | `5c0a9b8c125b4a1d72737b3e9a532d6e386c50b7455ba8e1f1df39c122547fb7` | site root beside `cbt.php` | exact trusted-subject grouped display ordering only; members restored to ascending original `id`, shuffled groups, blank singletons |
 | `deployed/subject_display.php` | 12 / 386 | `3f8ce0e86787a66d90b8d87fcd0295ac3c7629f899202443068dfd019b044537` | site root beside `admin_questions.php` and `cbt.php` | exact persisted-name to frontend-label mapping only; no database access or mutation |
 | `deployed/answer_details.php` | 268 / 13672 | `f8b812f278c2f1982b04a18d150ea50a2fd779d8be818338641d4e67f075e6ea` | site root | Constant Text block; `cbt_format_text` options; inline full-width fraction/connected-root/matrix rules |
 | `deployed/render.php` | 311 / 10208 | `3deed214787b76038158e29d0c97ad1dfd406da4e7b4f22cc8658697c64e8e82` | site root | server marker renderer for the six exact pairs, including the crossed-marker literal guard; consumed by the shared parity vectors |
-| `ocr_helper.js` | 287 / 10419 | `c6d1582605ea72ff3cc6f8b387b02f065c3e1c43abb56057ea444d43ca628dc3` | site root | thin adapter over `src/parser/core.js`; uses `core.parsePaste`; owns manual Load/Skip, queue, answer-key tick/clear, and Constant Text fill/clear; requires core `2.5.26` and shows `#ocr_error` if the core is absent or mismatched; manual submit only |
+| `ocr_helper.js` | 294 / 10733 | `ace6d81f592df7196647044bc95ccb3ed7f0e7d95ae328a4cc902fe7f983b7ee` | site root | thin adapter over `src/parser/core.js`; uses `core.parsePaste`; owns manual Load/Skip, queue, answer-key tick/clear, Constant Text fill/clear, and `input` event dispatch on `fillForm` so previews/counters refresh; requires core `2.5.26` and shows `#ocr_error` if the core is absent or mismatched; manual submit only |
 | `src/parser/core.js` | 2928 / 115485 | `99ee2829f52c6cc94a58d80ad13955a7e5e77d87b71e5cd71c6ff6cf1a2832a9` | site root `src/` | canonical parser `2.5.26`: resolves comprehension, cloze, and governed stimulus spans before projecting each question's `constantText`; keeps diagram evidence and text ownership distinct, preserves D-91 options and the existing marker/table evidence contracts. Shared logic also builds into `src/bookmarklet.js` ([handoff](plan/live-fixes/lf02-shared-ownership.md)). |
 | `src/underline-toolbar.js` | 136 / 4288 | `55f3d7f4953e44aac7d911e902b6deb413897e56b35d8669d607e6bab4a47315` | site root `src/` | runtime Underline button for Constant Text, question, and options; sits at the far right of the Question label row |
-| `src/question-preview.js` | 104 / 3759 | `472c69fedda6353f5ee1f527b8f5b0591774cd7fd8c837bad1c910268020bec9` | site root `src/` | read-only Constant Text/Question preview; uses `window.CBTText` |
-| `src/question-preview.css` | 117 / 2070 | `dbc136ea6bd26be1363b9ca7f5374e2ae75b68639a1a6bb02107ee672c155ee5` | site root `src/` | preview layout, fixed-height scrollable Constant Text box, `white-space: pre-wrap`, full-width fraction bar, joined radical, and 2×2 matrix grid; loaded as `?v=1.1.3` |
-| `src/math-tool.js` | 660 / 21427 | `1cd92542ee44c9736ea06773478032faf3ab0df50f8263e366869dee1ff24719` | site root `src/` | seven basic operators, five freeform shape editors emitting exact markers, a `More symbols` drawer with only the Greek, set theory and logic, and geometry and vectors grids, and advisory byte counter for `#question_text`; the visual Root editor is the only square-root control; no storage, network, submit, underline-marker, or `constant_text` behavior |
-| `src/math-tool.css` | 255 / 4118 | `fb87dbd9b0654140c3673c338b035a7ea8470274a6485374de8267f54129780f` | site root `src/` | operator row, symbol drawer, shape panels, 2×2 matrix input grid, preview, hint, counter, focus, and mobile-target styles; the toggle rule follows the shared button rule so its size and colour win |
+| `src/question-preview.js` | 154 / 5964 | `b8e26e14e6f499bbd4461ee187a77ff44ba92ea87d5e0299280bef71f7eddd9e` | site root `src/` | read-only Constant Text, Question, and inline Option A–D previews using `window.CBTText`; hides every empty preview and `#owner_tool_preview_panel` when empty; loaded as `?v=1.1.1` |
+| `src/question-preview.css` | 131 / 2325 | `4bee474975ac17f33422de305cc1891ec0e779490dea782edd66602657da7fc2` | site root `src/` | preview layout, inline option previews, hidden empty-state rules, fixed-height scrollable Constant Text box, `white-space: pre-wrap`, full-width fraction bar, joined radical, and 2×2 matrix grid; loaded as `?v=1.1.4` |
+| `src/math-tool.js` | 773 / 25382 | `c0ecf2fea9dc5d5ef8a4bf0f74fc7807ed31c6b3c9dcfd94253c23745d8230f0` | site root `src/` | seven basic operators, five freeform shape editors emitting exact markers, a `More symbols` drawer with only the Greek, set theory and logic, and geometry and vectors grids, `lastFocused` targeting across `#question_text` and `#option_a`–`#option_d` only (with active-target badge and `maxlength="500"` guard on options), and advisory byte counter for `#question_text`; the visual Root editor is the only square-root control; no storage, network, submit, or underline-marker behavior; loaded as `?v=1.1.3` |
+| `src/math-tool.css` | 266 / 4308 | `2e50b9879db713198469f7a325efc991ef1dfbeb45a4e7e188892e8d675c4435` | site root `src/` | operator row, active-target indicator pill, symbol drawer, shape panels, 2×2 matrix input grid, preview, hint, counter, focus, and mobile-target styles; the toggle rule follows the shared button rule so its size and colour win; loaded as `?v=1.1.2` |
 | `src/owner-tool/render.js` | 449 / 15377 | `d930aab35a4f6b3e14e4329af280a1f46ef487f44d40bd2f475f65ecc386fb51` | site root `src/owner-tool/` | browser renderer for the six exact marker pairs, including fraction/root/matrix nodes and the crossed-marker literal guard; unchanged path, loaded as `?v=2.3.4` |
 | `deployed/sql/01-constant-text.sql` (ops) | 49 / 1719 | `7c3666af857f976f444013055e94b2599b85fabf1e050ae08ebda153c5d0cba4` | ops directory | guarded, rerunnable `constant_text` migration |
 | `deployed/sql/02-constant-text-rollback.sql` (ops) | 38 / 1169 | `09b4293d88f8a4436839ccef740d70e00bbc085c8f49ec60fcc184bfca861d45` | ops directory | rollback; refuses non-empty data |
@@ -101,14 +102,14 @@ the selected files. The last-deployed snapshot is for local reproduction.
 4. `cbt_practice.php` is not part of this release and is no longer tracked in
    the repository; leave the live file untouched.
 5. Cache handling: `admin_questions.php` loads `src/parser/core.js?v=2.5.26`
-   and `ocr_helper.js?v=2.4.28`, loads `src/underline-toolbar.js` without a
+   and `ocr_helper.js?v=2.4.29`, loads `src/underline-toolbar.js` without a
    query token, and loads
-    `src/question-preview.css?v=1.1.3`, `src/math-tool.css?v=1.1.1`,
-    `src/owner-tool/render.js?v=2.3.4`, and `src/math-tool.js?v=1.1.2` (D-94,
+    `src/question-preview.css?v=1.1.4`, `src/math-tool.css?v=1.1.2`,
+    `src/owner-tool/render.js?v=2.3.4`, `src/question-preview.js?v=1.1.1`, and `src/math-tool.js?v=1.1.3` (D-94,
     D-102, D-103, D-104, D-105). A standalone deployment must purge server/CDN caches, clear the
    site's browser cache, and verify the live helper and palette hashes.
    `cbt.php` loads `src/owner-tool/render.js?v=2.3.4`; no page may keep
-   `?v=2.3.2c`, `?v=2.3.3`, `?v=2.4.0`, or `?v=1.1.2` for these assets.
+   `?v=2.3.2c`, `?v=2.3.3`, `?v=2.4.0`, `?v=1.1.1`/`?v=1.1.2`/`?v=1.1.3` for preview CSS, or `?v=1.1.2` for `math-tool.js`.
 6. Run the Constant Text migration:
    - `php -l` every changed PHP file;
    - `mysql --default-character-set=utf8mb4 <database> < deployed/sql/01-constant-text.sql`;
@@ -190,7 +191,7 @@ D-108 is display-only. It adds no SQL operation and does not rename the exact
 | Palette keyboard | Tab to a palette button and press Enter or Space | the focused symbol inserts; every control has an accessible name |
 | Byte counter | paste or type multi-byte symbols and watch the counter | neutral below 57,000 bytes, amber at 57,000–59,999, red at 60,000+ with visible warning copy; nothing truncates and Save stays enabled |
 | Byte counter refresh | click `Load questions`/`Skip` or reset the form | the counter matches the field's new UTF-8 byte count after the page's own fill, including red at 60,000+ |
-| Tokens | view source of the admin page and `cbt.php` | exactly one `src/math-tool.css?v=1.1.1` link and one `src/math-tool.js?v=1.1.2` script on the admin page, script after the preview script; one `src/question-preview.css?v=1.1.3` link and one `src/owner-tool/render.js?v=2.3.4` script there too, plus `src/parser/core.js?v=2.5.26` before `ocr_helper.js?v=2.4.28`; `cbt.php` loads `src/owner-tool/render.js?v=2.3.4` exactly once, and stale preview `?v=1.1.1`/`?v=1.1.2`, renderer `?v=2.3.2c`/`?v=2.3.3`, helper `?v=2.4.5`–`?v=2.4.27`, and core `?v=2.4.0`/`?v=2.5.0`–`?v=2.5.25` appear nowhere |
+| Tokens | view source of the admin page and `cbt.php` | exactly one `src/math-tool.css?v=1.1.2` link and one `src/math-tool.js?v=1.1.3` script on the admin page, script after `src/question-preview.js?v=1.1.1`; one `src/question-preview.css?v=1.1.4` link and one `src/owner-tool/render.js?v=2.3.4` script there too, plus `src/parser/core.js?v=2.5.26` before `ocr_helper.js?v=2.4.29`; `cbt.php` loads `src/owner-tool/render.js?v=2.3.4` exactly once, and stale preview `?v=1.1.1`–`?v=1.1.3` (CSS), `math-tool.js` `?v=1.1.0`–`?v=1.1.2`, `math-tool.css` `?v=1.1.0`–`?v=1.1.1`, renderer `?v=2.3.2c`/`?v=2.3.3`, helper `?v=2.4.5`–`?v=2.4.28`, and core `?v=2.4.0`/`?v=2.5.0`–`?v=2.5.25` appear nowhere |
 | CBT | open delivered questions with preserved constant text | passage renders above the question; `<u>` is real underline; Constant Text is bold at weight 800 and the larger question stem remains bold at weight 700 |
 | English Lexis subject | inspect the active subject list after `03` and after a rerun | exactly one byte-exact active row; generated ID and existing description/timestamp remain unchanged |
 | English Lexis ordering | start a 50-question exam containing repeated exact non-empty passages plus blank passages | selected IDs and filters are unchanged; repeated passages are contiguous; blank rows stay independent; every member renders its passage |
@@ -243,10 +244,10 @@ Stop and do not continue on the first mismatch:
   editor, or the rendered radical has a visible gap before its vinculum;
 - the byte counter disagrees with the field's UTF-8 byte count after typing,
   OCR Load/Skip, or a reset, or it truncates text or disables Save;
-- `math-tool.js` is served without `?v=1.1.2`, `math-tool.css` without
-  `?v=1.1.1`, `question-preview.css` without `?v=1.1.3`,
+- `math-tool.js` is served without `?v=1.1.3`, `math-tool.css` without
+  `?v=1.1.2`, `question-preview.js` without `?v=1.1.1`, `question-preview.css` without `?v=1.1.4`,
   `src/owner-tool/render.js` without `?v=2.3.4`, `src/parser/core.js` without
-  `?v=2.5.26`, `ocr_helper.js` without `?v=2.4.28`, or any of those assets returns 404;
+  `?v=2.5.26`, `ocr_helper.js` without `?v=2.4.29`, or any of those assets returns 404;
 - constant-text data exists when a rollback is attempted;
 - the exact English Lexis operation sees a collation-equivalent byte-different
   row, lacks the auto-increment/unique-name contract, changes an existing field

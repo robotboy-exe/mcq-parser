@@ -61,6 +61,7 @@ function makeEnvironment(actionValue = 'save_question') {
     return element;
   }
 
+  const documentListeners = {};
   const document = {
     body: null,
     action: null,
@@ -69,6 +70,12 @@ function makeEnvironment(actionValue = 'save_question') {
     },
     createTextNode(value) {
       return { text: String(value), children: [] };
+    },
+    addEventListener(type, listener) {
+      (documentListeners[type] || (documentListeners[type] = [])).push(listener);
+    },
+    dispatchDocument(type, event) {
+      (documentListeners[type] || []).forEach((listener) => listener(Object.assign({ type }, event)));
     },
     querySelector(selector) {
       if (selector === 'input[name=action][value=' + actionValue + ']') return this.action;
@@ -107,6 +114,20 @@ function makeEnvironment(actionValue = 'save_question') {
   question.value = 'Question line one\nline two';
   questionField.appendChild(question);
 
+  const optionFields = {};
+  const optionInputs = {};
+  for (const letter of ['a', 'b', 'c', 'd']) {
+    const optField = document.createElement('div');
+    optField.className = 'admin-field';
+    form.appendChild(optField);
+    const optInput = document.createElement('input');
+    optInput.id = 'option_' + letter;
+    optInput.value = '';
+    optField.appendChild(optInput);
+    optionFields[letter] = optField;
+    optionInputs[letter] = optInput;
+  }
+
   const load = document.createElement('button');
   load.id = 'ocr_load';
   form.appendChild(load);
@@ -124,7 +145,7 @@ function makeEnvironment(actionValue = 'save_question') {
       callback();
     }
   };
-  return { root, form, constant, question, questionField, load, renders };
+  return { root, form, constant, question, questionField, optionFields, optionInputs, load, renders };
 }
 
 function descendants(element) {
@@ -295,6 +316,82 @@ test('module has no storage, network, or form-value writes', () => {
   assert.strictEqual(source.includes('innerHTML'), false);
   assert.strictEqual(source.includes('.submit('), false);
   assert.strictEqual(/\.value\s*=/.test(source), false);
+});
+
+test('mounts inline Option A-D previews and hides all empty previews including the main panel', () => {
+  const env = makeEnvironment();
+  env.constant.value = '';
+  env.question.value = '';
+  const mounted = preview.init(env.root);
+  assert.ok(mounted);
+
+  const constantBlock = env.root.document.getElementById('owner_tool_constant_preview').parentNode;
+  const questionBlock = env.root.document.getElementById('owner_tool_preview').parentNode;
+  assert.strictEqual(constantBlock.hidden, true);
+  assert.strictEqual(questionBlock.hidden, true);
+  assert.strictEqual(mounted.panel.hidden, true, 'main preview panel must hide when constant and question are both empty');
+
+  for (const letter of ['a', 'b', 'c', 'd']) {
+    const optPreview = env.root.document.getElementById('owner_tool_option_' + letter + '_preview');
+    assert.ok(optPreview, 'missing inline preview for option_' + letter);
+    assert.strictEqual(optPreview.parentNode, env.optionFields[letter]);
+    assert.strictEqual(env.optionInputs[letter].nextSibling, optPreview);
+    assert.strictEqual(optPreview.hidden, true, 'empty option_' + letter + ' preview must stay hidden');
+  }
+
+  env.constant.value = '   ';
+  env.question.value = '   ';
+  env.optionInputs.b.value = '  \t ';
+  env.question.dispatch('input');
+  env.optionInputs.b.dispatch('input');
+  assert.strictEqual(mounted.panel.hidden, true, 'whitespace-only fields count as empty');
+  assert.strictEqual(env.root.document.getElementById('owner_tool_option_b_preview').hidden, true);
+
+  env.optionInputs.b.value = '<frac>3/4</frac>';
+  env.optionInputs.b.dispatch('input');
+  assert.strictEqual(env.root.document.getElementById('owner_tool_option_b_preview').hidden, false);
+  assert.strictEqual(env.root.document.getElementById('owner_tool_option_b_preview').textContent, '<frac>3/4</frac>');
+  assert.strictEqual(env.root.document.getElementById('owner_tool_option_a_preview').hidden, true);
+
+  env.question.value = 'Solve for x';
+  env.question.dispatch('input');
+  assert.strictEqual(questionBlock.hidden, false);
+  assert.strictEqual(mounted.panel.hidden, false);
+  assert.strictEqual(constantBlock.hidden, true);
+
+  env.question.value = '';
+  env.question.dispatch('change');
+  assert.strictEqual(questionBlock.hidden, true);
+  assert.strictEqual(mounted.panel.hidden, true);
+});
+
+test('renders math shapes in inline option previews and refreshes on bookmarklet actions', () => {
+  const env = makeEnvironment();
+  env.root.CBTText = require('../src/owner-tool/render.js');
+  env.constant.value = '';
+  env.question.value = '';
+  preview.init(env.root);
+
+  env.optionInputs.a.value = '<u><sqrt>2x+1</sqrt></u>';
+  env.optionInputs.a.dispatch('input');
+  const previewA = env.root.document.getElementById('owner_tool_option_a_preview');
+  assert.strictEqual(previewA.hidden, false);
+  const sqrts = descendants({ children: previewA.children })
+    .filter((element) => element.className === 'cbt-sqrt');
+  assert.strictEqual(sqrts.length, 1);
+
+  env.optionInputs.c.value = 'x<sup>2</sup>';
+  const bookmarkletReset = env.root.document.createElement('button');
+  bookmarkletReset.id = 'ocr_reset';
+  env.form.appendChild(bookmarkletReset);
+  env.root.document.dispatchDocument('click', { target: bookmarkletReset });
+  assert.strictEqual(env.root.document.getElementById('owner_tool_option_c_preview').hidden, false);
+
+  env.optionInputs.a.value = '';
+  env.optionInputs.c.value = '';
+  env.form.dispatch('reset');
+  assert.strictEqual(previewA.hidden, true);
+  assert.strictEqual(env.root.document.getElementById('owner_tool_option_c_preview').hidden, true);
 });
 
 console.log('PASS: ' + passed + ' question-preview vectors');

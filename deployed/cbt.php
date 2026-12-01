@@ -390,7 +390,7 @@ include __DIR__ . '/header.php';
 .option:hover { border-color: #1769aa; background: #f7fbff; }
 .option.selected { border-color: #1769aa; background: #eaf4fc; }
 .option input { margin-top: 4px; accent-color: #1769aa; }
-.option span { line-height: 1.45; }
+.option > span { line-height: 1.45; }
 
 .cbt-actions {
     display: flex;

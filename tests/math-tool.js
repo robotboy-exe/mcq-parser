@@ -112,7 +112,18 @@ function makeEnvironment(options = {}) {
   };
 
   const form = makeElement('form', document);
+  if (options.constant) {
+    const constantField = makeElement('div', document);
+    constantField.className = 'admin-field';
+    form.appendChild(constantField);
+    const constantTextarea = makeElement('textarea', document);
+    constantTextarea.id = 'constant_text';
+    constantTextarea.form = form;
+    constantTextarea.value = options.constantValue || '';
+    constantField.appendChild(constantTextarea);
+  }
   const field = makeElement('div', document);
+  field.className = 'admin-field';
   form.appendChild(field);
   const textarea = makeElement('textarea', document);
   textarea.id = 'question_text';
@@ -121,6 +132,23 @@ function makeEnvironment(options = {}) {
   textarea.selectionStart = options.start || 0;
   textarea.selectionEnd = typeof options.end === 'number' ? options.end : (options.start || 0);
   field.appendChild(textarea);
+
+  const optionInputs = {};
+  if (options.withOptions) {
+    for (const letter of ['a', 'b', 'c', 'd']) {
+      const optField = makeElement('div', document);
+      optField.className = 'admin-field';
+      form.appendChild(optField);
+      const optInput = makeElement('input', document);
+      optInput.id = 'option_' + letter;
+      optInput.type = 'text';
+      optInput.form = form;
+      optInput.maxLength = 500;
+      optInput.setAttribute('maxlength', '500');
+      optField.appendChild(optInput);
+      optionInputs[letter] = optInput;
+    }
+  }
 
   if (options.preview) {
     const preview = makeElement('section', document);
@@ -154,7 +182,7 @@ function makeEnvironment(options = {}) {
     root.CBTText = options.textApi;
   }
 
-  return { document, form, field, textarea, save, load, skip, root };
+  return { document, form, field, textarea, optionInputs, save, load, skip, root };
 }
 
 function findAll(element, predicate, found = []) {
@@ -596,28 +624,37 @@ test('module source keeps its stated boundaries', () => {
 
 test('admin page loads the palette after the preview and the stylesheet beside it', () => {
   const admin = fs.readFileSync(path.join(__dirname, '..', 'deployed', 'admin_questions.php'), 'utf8');
-  const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.1">');
-  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.2"></script>');
-  const previewScript = admin.indexOf('<script src="src/question-preview.js"></script>');
-  const previewCss = admin.indexOf('<link rel="stylesheet" href="src/question-preview.css?v=1.1.3">');
+  const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.2">');
+  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.3"></script>');
+  const previewScript = admin.indexOf('<script src="src/question-preview.js?v=1.1.1"></script>');
+  const previewCss = admin.indexOf('<link rel="stylesheet" href="src/question-preview.css?v=1.1.4">');
   const renderScript = admin.indexOf('<script src="src/owner-tool/render.js?v=2.3.4"></script>');
+  const helperScript = admin.indexOf('<script src="ocr_helper.js?v=2.4.29"></script>');
   assert.ok(css > 0, 'missing math-tool stylesheet link');
-  assert.ok(previewCss > 0, 'the preview stylesheet must carry the MS01 cache key');
+  assert.ok(previewCss > 0, 'the preview stylesheet must carry the fresh LF03 cache key');
+  assert.ok(previewScript > 0, 'the preview script must carry its LF03 cache key');
+  assert.ok(helperScript > 0, 'the helper script must carry its rotated LF03 cache key');
   assert.ok(script > previewScript, 'math-tool script must load after the preview script');
   assert.ok(renderScript > 0 && renderScript < script, 'the renderer must load before the palette');
   assert.strictEqual((admin.match(/src\/math-tool\.css/g) || []).length, 1);
   assert.strictEqual((admin.match(/src\/math-tool\.js/g) || []).length, 1);
   assert.strictEqual((admin.match(/src\/question-preview\.css/g) || []).length, 1);
+  assert.strictEqual((admin.match(/src\/question-preview\.js/g) || []).length, 1);
   assert.strictEqual((admin.match(/src\/owner-tool\/render\.js/g) || []).length, 1);
   assert.strictEqual(admin.includes('src/question-preview.css"'), false, 'the preview stylesheet needs a token');
+  assert.strictEqual(admin.includes('src/question-preview.js"'), false, 'the preview script needs a token');
   assert.strictEqual(admin.includes('src/owner-tool/render.js"></script>'), false, 'the renderer needs a token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.0'), false, 'the changed palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.1'), false, 'the restored-grids palette script needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.2'), false, 'the option-targeting palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.0'), false, 'the changed palette stylesheet needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.1'), false, 'the target-indicator palette stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.0'), false, 'the changed preview stylesheet needs its MS01 token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.1'), false, 'the changed preview stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.2'), false, 'the full-width fraction rule needs a fresh token');
+  assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.3'), false, 'the option-preview stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/owner-tool/render.js?v=2.3.3'), false, 'the crossed-marker fix needs a fresh renderer token');
+  assert.strictEqual(admin.includes('ocr_helper.js?v=2.4.28'), false, 'the input-dispatching helper needs a fresh token');
   assert.strictEqual(admin.includes('math_tool_toolbar'), false, 'no PHP markup change allowed');
 
   const stylesheet = fs.readFileSync(path.join(__dirname, '..', 'src', 'math-tool.css'), 'utf8');
@@ -653,6 +690,97 @@ test('exam and detail pages ship the same horizontal-bar rules', () => {
   }
   assert.ok(cbt.includes('src/owner-tool/render.js?v=2.3.4'));
   assert.strictEqual(cbt.includes('src/owner-tool/render.js?v=2.3.3'), false, 'the crossed-marker fix needs a fresh renderer token');
+  assert.strictEqual(cbt.includes('.option > span { line-height: 1.45; }'), true, 'cbt.php must scope option line-height to direct span child');
+  assert.strictEqual(/\.option\s+span\s*\{/.test(cbt), false, 'descendant .option span rule overrides math shape line-heights');
+});
+
+test('targets question_text and option_a through option_d only, excludes constant_text, and updates active indicator', () => {
+  const environment = makeEnvironment({ value: 'Q:', start: 2, constant: true, constantValue: 'Passage', withOptions: true });
+  const mounted = tool.init(environment.root);
+  const targetBadge = environment.document.getElementById('math_tool_target');
+  assert.ok(targetBadge, 'active-target indicator element must mount inside toolbar');
+  assert.strictEqual(targetBadge.parentNode, mounted.toolbar);
+  assert.strictEqual(targetBadge.textContent, 'Target: Question');
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'question_text');
+
+  const optA = environment.optionInputs.a;
+  const optB = environment.optionInputs.b;
+  const optC = environment.optionInputs.c;
+  const optD = environment.optionInputs.d;
+  const constant = environment.document.getElementById('constant_text');
+
+  let optAInputs = 0;
+  optA.addEventListener('input', () => { optAInputs += 1; });
+  optA.value = 'ab';
+  optA.setSelectionRange(1, 1);
+  optA.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'option_a');
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'a×b');
+  assert.strictEqual(optA.selectionStart, 2);
+  assert.strictEqual(optAInputs, 1);
+  assert.strictEqual(environment.textarea.value, 'Q:');
+
+  optB.value = '';
+  optB.setSelectionRange(0, 0);
+  optB.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option B');
+  byLabel(mounted.toolbar, 'Insert Fraction')[0].dispatch('click');
+  const fracPanel = panelFor(mounted, 'fraction');
+  byLabel(fracPanel, 'Fraction numerator')[0].value = '3';
+  byLabel(fracPanel, 'Fraction denominator')[0].value = '7';
+  byLabel(fracPanel, 'Insert Fraction')[0].dispatch('click');
+  assert.strictEqual(optB.value, '<frac>3/7</frac>');
+
+  optC.value = 'x';
+  optC.setSelectionRange(1, 1);
+  optC.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option C');
+  mounted.toggle.dispatch('click');
+  byLabel(mounted.drawer, 'theta')[0].dispatch('click');
+  assert.strictEqual(optC.value, 'xθ');
+
+  optD.value = '';
+  optD.setSelectionRange(0, 0);
+  optD.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option D');
+  byLabel(mounted.toolbar, 'Insert Root')[0].dispatch('click');
+  const rootPanel = panelFor(mounted, 'root');
+  byLabel(rootPanel, 'Root radicand')[0].value = '2x+1';
+  byLabel(rootPanel, 'Insert Root')[0].dispatch('click');
+  assert.strictEqual(optD.value, '<sqrt>2x+1</sqrt>');
+
+  constant.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option D');
+  byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
+  assert.strictEqual(constant.value, 'Passage');
+  assert.strictEqual(optD.value, '<sqrt>2x+1</sqrt>±');
+});
+
+test('respects option maxlength=500 while leaving question_text 60000-byte counter advisory', () => {
+  const environment = makeEnvironment({ value: 'ok', start: 2, withOptions: true });
+  const mounted = tool.init(environment.root);
+  const optA = environment.optionInputs.a;
+  optA.value = 'x'.repeat(495);
+  optA.setSelectionRange(495, 495);
+  optA.dispatch('focus');
+
+  byLabel(mounted.toolbar, 'Insert Fraction')[0].dispatch('click');
+  const fracPanel = panelFor(mounted, 'fraction');
+  byLabel(fracPanel, 'Fraction numerator')[0].value = '12';
+  byLabel(fracPanel, 'Fraction denominator')[0].value = '34';
+  byLabel(fracPanel, 'Insert Fraction')[0].dispatch('click');
+  assert.strictEqual(optA.value.length, 495, 'must refuse insertion that exceeds option maxlength 500');
+  const hint = byClass(fracPanel, 'math-tool-hint')[0];
+  assert.strictEqual(hint.hidden, false);
+
+  optA.value = 'x'.repeat(500);
+  optA.setSelectionRange(500, 500);
+  optA.dispatch('focus');
+  byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
+  assert.strictEqual(optA.value.length, 500);
+  assert.strictEqual(mounted.counter.getAttribute('data-byte-status'), 'neutral');
 });
 
 console.log('PASS: ' + passed + ' math-tool vectors');

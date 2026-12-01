@@ -109,12 +109,18 @@ function runOCRBookmarklet() {
       saveFlight.clearFormTransientFields();
     }
   }
+  function notifyInput(el) {
+    if (el && typeof el.dispatchEvent === 'function' && typeof Event === 'function') {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
   function clearItemFields() {
     ['question_text', 'option_a', 'option_b', 'option_c', 'option_d'].forEach(id => {
       if ($(id)) $(id).value = '';
     });
     form.querySelectorAll('[name=correct_option]').forEach(r => { r.checked = false; });
     if ($('constant_text')) $('constant_text').value = '';
+    ['constant_text', 'question_text', 'option_a', 'option_b', 'option_c', 'option_d'].forEach(id => notifyInput($(id)));
     clearTransientFields();
     shownItem = null;
   }
@@ -152,6 +158,7 @@ function runOCRBookmarklet() {
     $('option_b').value = finalB;
     $('option_c').value = finalC;
     $('option_d').value = finalD;
+    ['constant_text', 'question_text', 'option_a', 'option_b', 'option_c', 'option_d'].forEach(id => notifyInput($(id)));
     form.querySelectorAll('[name=correct_option]').forEach(r => (r.checked = false));
     if (correctIndex >= 0) {
       const radio = form.querySelector(`input[name="correct_option"][value="${correctIndex}"]`);

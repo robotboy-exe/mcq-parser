@@ -36,12 +36,12 @@ Last updated: 2026-12-01.
 - Current live-origin baselines against frozen archived snapshots:
   `deployed/admin_questions.php` `+99/−88` (`+11` net, cap `+20` net) vs
   `archive/live-sources/admin_questions-2026-10-31.php`, `deployed/cbt.php`
-  `+78/−37` (`+41` net, cap `+60` net) vs
+  `+79/−38` (`+41` net, cap `+60` net) vs
   `archive/live-sources/cbt-2026-10-31.php`, `deployed/answer_details.php`
   `+21/−3` (`+18` net, cap `+30` net) vs
   `archive/live-sources/answer_details-2026-11-02.php`, and `ocr_helper.js`
-  `+211/−47` vs `archive/live-sources/ocr_helper-2026-11-01.js` (previously
-  `+182/−47` at `8ed02bf`; exempt from the live-origin cap per `D-116`).
+  `+217/−46` vs `archive/live-sources/ocr_helper-2026-11-01.js` (previously
+  `+211/−47` at `fe23734`; exempt from the live-origin cap per `D-116`).
 - LF01 implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`): the governed Roman-numeral list is owned by its stimulus intro
   instead of being promoted to a section heading, and parenthetical option-letter
@@ -312,6 +312,23 @@ Last updated: 2026-12-01.
   returned `PASS`, closing `BLOCK-15`/`BLOCK-16` on their frozen checklists with
   no open `BLOCK`/`FIX` (`BLOCK-1`–`BLOCK-14` previously closed). LF02 is `done`
   and fast-forward integrated into `scratch/live-fixes-cycle` at `fe23734`.
+- LF03 implementation (2026-12-01, branch `scratch/lf03-option-math-previews`,
+  package base `0d79110`, owner `go` at Gate 2): `src/math-tool.js` (773 L /
+  25,382 B) & `src/math-tool.css` (266 L / 4,308 B) track `lastFocused` (plus
+  `syncActiveFromDocument()`) across `#question_text` and `#option_a`–`#option_d`
+  only (excluding `#constant_text`), add compact `#math_tool_target`, and enforce
+  option `maxlength="500"` cleanly; `src/question-preview.js` (154 L / 5,964 B) &
+  `src/question-preview.css` (131 L / 2,325 B) add inline Option A–D previews,
+  hide all 6 empty previews and `#owner_tool_preview_panel` when empty, and refresh
+  across `input`/`change`/`reset`/helper & bookmarklet actions (`ocr_helper.js`
+  294 L / 10,733 B, `src/ui/ui.js` 1,379 L / 58,727 B, rebuilt `src/bookmarklet.js`
+  1 L / 200,042 B); `deployed/cbt.php` (1,085 L / 47,095 B, `+79/−38` net `+41`
+  ≤ `+60`) scopes `.option > span { line-height: 1.45; }`; `deployed/admin_questions.php`
+  (1,057 L / 62,993 B, `+99/−88` net `+11` ≤ `+20`) rotates tokens
+  (`question-preview.css?v=1.1.4`, `math-tool.css?v=1.1.2`, `ocr_helper.js?v=2.4.29`,
+  `question-preview.js?v=1.1.1`, `math-tool.js?v=1.1.3`); `docs/DEPLOYMENT.md`
+  reconciled 20/20. Full Node & PHP 8.5.12 baseline plus disposable SQLite/Chromium
+  staging (`1280x800` + `390x844`) passed; rigorous review pending (`Commit: deferred`).
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -634,7 +651,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 |---|---|---|---|---|---|
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
 | 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed |
-| 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
+| 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | done — implemented and documented 2026-12-01 on `scratch/lf03-option-math-previews` (base `0d79110`); rigorous review pending | disposable SQLite/Chromium staging check (desktop + 390px) — passed |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
@@ -710,7 +727,7 @@ verifies the detail path with the rest of Release A.
 |---|---|---|---|
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
 | phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
-| phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
+| phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | done — implemented 2026-12-01 on `scratch/lf03-option-math-previews`; review not started |
 | cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
 
@@ -733,11 +750,7 @@ verifies the detail path with the rest of Release A.
    directive absorbed into the first stimulus) and `BLOCK-16` (passage and
    governed diagram unable to keep both scopes) are closed at the ownership
    layer (`2.5.26` / `2.4.28`).
-3. **LF03** — `not started`: extend `src/math-tool.js` (`lastFocused` across
-   `question_text` and `option_a`–`option_d` only, compact active-target
-   indicator), add inline option previews and empty-hidden behavior across all
-   previews in `src/question-preview.{js,css}`, and fix `.option span`
-   line-height override in `deployed/cbt.php`.
+3. **LF03** — `done` (implemented 2026-12-01 on `scratch/lf03-option-math-previews`, rigorous review pending): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, option `maxlength="500"` guard), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, and rotated `?v=` tokens in `deployed/admin_questions.php`.
 4. **Cycle-wide rigorous review & cycle close** — `not started`: full
    cycle-wide review on `scratch/live-fixes-cycle`, then cycle close (`main`
    merge and `release-workspace` packaging remain separate owner actions).

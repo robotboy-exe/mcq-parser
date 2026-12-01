@@ -11,11 +11,11 @@ Last updated: 2026-12-01.
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
   returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, integrated at `fe23734`
   after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
-  returned `PASS`; `LF03` `not started`).
+  returned `PASS`; `LF03` `done` — implemented 2026-12-01 on `scratch/lf03-option-math-previews`, rigorous review pending).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
-  3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
+  3. `LF03` (`done`, implemented 2026-12-01 on `scratch/lf03-option-math-previews`, rigorous review pending) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
   deferred are fixed at their root causes. A governed enumerator list (`I.
@@ -274,6 +274,18 @@ Last updated: 2026-12-01.
   (2026-12-01, candidate `67d212b`, published at `fe23734`): `PASS`, closing
   `BLOCK-15`/`BLOCK-16`; every LF02 blocker is closed. `LF02` is `done` and
   fast-forward integrated into `scratch/live-fixes-cycle` at `fe23734`.
+- `LF03` implementation (2026-12-01, branch `scratch/lf03-option-math-previews`,
+  package base `0d79110`, owner `go` at Gate 2): extended `src/math-tool.{js,css}`
+  to target `#question_text` and `#option_a`–`#option_d` only (excluding
+  `#constant_text`) with `#math_tool_target` and option `maxlength="500"` guard;
+  added inline Option A–D previews and unilateral empty-hidden hiding across all
+  6 fields + `#owner_tool_preview_panel` in `src/question-preview.{js,css}` with
+  helper/bookmarklet `input` dispatch (`ocr_helper.js`, `src/ui/ui.js`, rebuilt
+  `src/bookmarklet.js`); scoped `deployed/cbt.php` `.option > span { line-height: 1.45; }`;
+  rotated tokens in `deployed/admin_questions.php` (`?v=1.1.4`/`1.1.2`/`2.4.29`/`1.1.1`/`1.1.3`)
+  and reconciled `docs/DEPLOYMENT.md` 20/20. Full Node & PHP 8.5.12 baseline plus
+  disposable SQLite/Chromium staging (`1280x800` & `390x844`) passed; rigorous
+  review pending (`Commit: deferred`).
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

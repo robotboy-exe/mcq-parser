@@ -1,8 +1,8 @@
 # LF03 — Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS
 
-- **Status:** `not started`
+- **Status:** `done` — implemented 2026-12-01 on `scratch/lf03-option-math-previews` from package base `0d79110`; independent rigorous review pending
 - **Cycle:** `live-fixes-2026-12` (Phase 3)
-- **Package base:** reviewed `scratch/live-fixes-cycle` tip after `LF02` settles
+- **Package base:** `0d79110` (`scratch/live-fixes-cycle` tip after `LF02` integration)
 - **Implementation branch:** short-lived `scratch/lf03-option-math-previews`
 - **Depends on:** `LF02` done and rigorous review settled
 - **Blocks:** cycle-wide rigorous review and cycle close
@@ -54,4 +54,26 @@ Enable authoring and previewing Math Tool inputs across Options A–D on `admin_
 
 ## Handoff
 
-*Pending implementation.*
+**2026-12-01 · implemented on `scratch/lf03-option-math-previews` (package base `0d79110`).**
+
+- **Summary of changes:**
+  - `src/math-tool.js` & `src/math-tool.css`: tracked `lastFocused` (plus `syncActiveFromDocument()` for headless/unfocused `.focus()` calls) across `#question_text` and `#option_a`–`#option_d` only (explicitly excluding `#constant_text`), added compact `#math_tool_target` indicator pill (`Target: Question` / `Target: Option A`–`D`) and `data-math-target` inside `#math_tool_toolbar`, preserved `#question_text`'s 60,000-byte advisory counter, and enforced `maxlength="500"` cleanly on option inputs before insertion so markers are never truncated.
+  - `src/question-preview.js` & `src/question-preview.css`: mounted compact inline `#owner_tool_option_a_preview`–`#owner_tool_option_d_preview` directly below each option input inside `.admin-field` rendered via `window.CBTText.render`, hid all 6 empty previews (`trim() === ''`) and `#owner_tool_preview_panel` when both `constant_text` and `question_text` are empty, and refreshed on `input`, `change`, `reset`, and helper/bookmarklet actions (delegated click handler + `notifyInput` in `ocr_helper.js` and `src/ui/ui.js`).
+  - `deployed/cbt.php`: changed `.option span { line-height: 1.45; }` to `.option > span { line-height: 1.45; }` so `.cbt-frac`, `.cbt-sqrt-sign`, `.cbt-sqrt-body`, and `.cbt-matrix-bracket` render cleanly inside `.option-text` and `#resultDetails` without line-height distortion; `deployed/answer_details.php` verified in parity (0 changes needed).
+  - `deployed/admin_questions.php` & `docs/DEPLOYMENT.md`: rotated asset tokens to `src/question-preview.css?v=1.1.4`, `src/math-tool.css?v=1.1.2`, `ocr_helper.js?v=2.4.29`, `src/question-preview.js?v=1.1.1`, `src/math-tool.js?v=1.1.3`; reconciled all 20 manifest rows.
+- **Externalize-first measurements (from package base `0d79110`):**
+  - `src/math-tool.js`: `+136/−23` | final `773` L / `25,382` B | LF SHA-256 `c0ecf2fea9dc5d5ef8a4bf0f74fc7807ed31c6b3c9dcfd94253c23745d8230f0` | deploys to `src/math-tool.js` | tested by `tests/math-tool.js` (28 vectors) + Chromium staging
+  - `src/math-tool.css`: `+11/−0` | final `266` L / `4,308` B | LF SHA-256 `2e50b9879db713198469f7a325efc991ef1dfbeb45a4e7e188892e8d675c4435` | deploys to `src/math-tool.css` | tested by `tests/math-tool.js` + Chromium staging (1280px & 390px)
+  - `src/question-preview.js`: `+55/−5` | final `154` L / `5,964` B | LF SHA-256 `b8e26e14e6f499bbd4461ee187a77ff44ba92ea87d5e0299280bef71f7eddd9e` | deploys to `src/question-preview.js` | tested by `tests/question-preview.js` (9 vectors) + Chromium staging
+  - `src/question-preview.css`: `+14/−0` | final `131` L / `2,325` B | LF SHA-256 `4bee474975ac17f33422de305cc1891ec0e779490dea782edd66602657da7fc2` | deploys to `src/question-preview.css` | tested by `tests/question-preview.js` + Chromium staging
+  - `ocr_helper.js`: `+7/−0` from base (cumulative `+217/−46` vs `archive/live-sources/ocr_helper-2026-11-01.js`, exempt per `D-116`) | final `294` L / `10,733` B | LF SHA-256 `ace6d81f592df7196647044bc95ccb3ed7f0e7d95ae328a4cc902fe7f983b7ee` | deploys to `ocr_helper.js` | tested by `tests/ocr-helper.js` (76 vectors) + Chromium staging
+  - `src/ui/ui.js`: `+7/−0` | final `1,379` L / `58,727` B | LF SHA-256 `2ecd71547b27ea07ce4ab0b7ca79f7ca9e13ad434010d5f34afabcb17957fa01` | builds into `src/bookmarklet.js` | tested by `tests/unit.js` (260 checks) + `tests/single-source.js` (10 checks)
+  - `deployed/admin_questions.php`: `+5/−5` from base (cumulative `+99/−88` = `+11` net ≤ `+20` cap vs `archive/live-sources/admin_questions-2026-10-31.php`) | final `1,057` L / `62,993` B | LF SHA-256 `b5e453283169b0bb07f79a49415d7b40064004d8943145e17d93c862f921f69d` | deploys to `admin_questions.php` | tested by `tests/math-tool.js`, `php -l`, Chromium staging
+  - `deployed/cbt.php`: `+1/−1` from base (cumulative `+79/−38` = `+41` net ≤ `+60` cap vs `archive/live-sources/cbt-2026-10-31.php`) | final `1,085` L / `47,095` B | LF SHA-256 `db6e3309120fc7768236148071361785847fbfa489ee6f0a5ab5529f070b78ff` | deploys to `cbt.php` | tested by `tests/math-tool.js`, `php tests/cbt-question-order.php`, `php -l`, Chromium staging
+  - Excluded artifacts: `src/bookmarklet.js` (1 L / `200,042` B, LF SHA-256 `d5aa44a3c27ba360fc71a718f9d1dbf80d7c991bdc0006ceb726b0291a976bce`), `tests/math-tool.js`, `tests/question-preview.js`, `docs/DEPLOYMENT.md`, `docs/STATUS.md`, `docs/plan/*`.
+- **Tests & staging:**
+  - Failing-first before edits: `node tests/math-tool.js` exited 1 at line 684; `node tests/question-preview.js` exited 1 at line 331.
+  - Passing after final edit: `tests/runner.js` 87/87 PASS, `tests/unit.js` 260 PASS, `tests/ocr-helper.js` 76 PASS, `tests/underline-toolbar.js` 10 PASS, `tests/question-preview.js` 9 PASS, `tests/math-tool.js` 28 PASS, `tests/render-markup.js` 69 PASS, `tests/single-source.js` 10 PASS, `tools/extract-bank.js --check` OK, `build.js --check` + `vm.Script` OK; PHP 8.5.12 `tests/php-render.php` 33 PASS, `tests/admin-question-store.php` 8 PASS, `tests/cbt-question-order.php` 14 PASS, `php -l deployed/*.php` 7/7 clean.
+  - Disposable SQLite/Chromium staging (`1280x800` desktop + `390x844` mobile): confirmed empty-hidden previews, math insertion across `#option_a`–`#option_d`, `#constant_text` exclusion, helper `ocr_load` preview rendering, native form save, and `cbt.php` computed `.option > span` (`23.2px`) vs `.cbt-frac` (`16.8px`), `.cbt-sqrt-sign` (`19.32px`), `.cbt-sqrt-body` (`19.2px`), `.cbt-matrix-bracket` (`30.24px`) plus `#resultDetails` rendering with zero horizontal overflow.
+- **Open questions / review status:** Independent rigorous review of `LF03` pending.
+- **Commit:** deferred (not committed or pushed; no live writes).

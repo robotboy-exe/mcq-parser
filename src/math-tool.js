@@ -21,6 +21,13 @@
   var BYTE_LIMIT = 60000;
   var AMBER_THRESHOLD = 57000;
   var MOUNT_ATTRIBUTE = 'data-math-tool-mounted';
+  var TARGETS = [
+    { id: 'question_text', label: 'Question' },
+    { id: 'option_a', label: 'Option A' },
+    { id: 'option_b', label: 'Option B' },
+    { id: 'option_c', label: 'Option C' },
+    { id: 'option_d', label: 'Option D' }
+  ];
 
   var OPERATORS = [
     { character: '±', name: 'plus minus' },
@@ -297,10 +304,15 @@
     }
 
     var textApi = root.CBTText && typeof root.CBTText.render === 'function' ? root.CBTText : null;
+    var targetEntries = [];
+    var activeTarget = textarea;
+    var lastKnownDocActive = document.activeElement || null;
     var selection = {
       start: typeof textarea.selectionStart === 'number' ? textarea.selectionStart : 0,
       end: typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : 0
     };
+    var selections = {};
+    selections.question_text = selection;
 
     function element(tagName, className, text) {
       var node = document.createElement(tagName);
@@ -314,22 +326,55 @@
     }
 
     function preventBlur(event) {
+      syncActiveFromDocument();
       event.preventDefault();
     }
 
-    function rememberSelection() {
-      selection.start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : 0;
-      selection.end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : 0;
+    function selectionFor(field) {
+      var id = field && field.id ? field.id : 'question_text';
+      if (!Object.prototype.hasOwnProperty.call(selections, id)) {
+        selections[id] = {
+          start: field && typeof field.selectionStart === 'number' ? field.selectionStart : 0,
+          end: field && typeof field.selectionEnd === 'number' ? field.selectionEnd : 0
+        };
+      }
+      return selections[id];
     }
 
-    function dispatchInput() {
+    function rememberSelection(field) {
+      var target = field && field.id ? field : textarea;
+      var range = selectionFor(target);
+      range.start = typeof target.selectionStart === 'number' ? target.selectionStart : 0;
+      range.end = typeof target.selectionEnd === 'number' ? target.selectionEnd : 0;
+    }
+
+    function fieldMaxLength(field) {
+      if (!field || field === textarea) {
+        return 0;
+      }
+      if (typeof field.maxLength === 'number' && field.maxLength > 0) {
+        return field.maxLength;
+      }
+      if (typeof field.getAttribute === 'function') {
+        var raw = Number(field.getAttribute('maxlength'));
+        if (isFinite(raw) && raw > 0) {
+          return Math.floor(raw);
+        }
+      }
+      return 0;
+    }
+
+    function dispatchInput(field) {
+      var target = field || activeTarget;
       var event;
       if (typeof Event === 'function') {
         event = new Event('input', { bubbles: true });
       } else {
         event = { type: 'input', bubbles: true };
       }
-      textarea.dispatchEvent(event);
+      if (typeof target.dispatchEvent === 'function') {
+        target.dispatchEvent(event);
+      }
     }
 
     var counter = element('div', 'math-tool-counter math-tool-counter-neutral');
@@ -357,14 +402,22 @@
     }
 
     function insertCharacter(character) {
-      var result = insertAtCaret(textarea.value || '', selection.start, selection.end, character);
+      syncActiveFromDocument();
+      var target = activeTarget || textarea;
+      var range = selectionFor(target);
+      var result = insertAtCaret(target.value || '', range.start, range.end, character);
+      var maxLen = fieldMaxLength(target);
+      if (maxLen > 0 && result.value.length > maxLen) {
+        return false;
+      }
       var inserted = false;
 
-      if (typeof textarea.focus === 'function') {
-        textarea.focus();
+      if (typeof target.focus === 'function') {
+        target.focus();
+        lastKnownDocActive = document.activeElement || lastKnownDocActive;
       }
-      if (typeof textarea.setSelectionRange === 'function') {
-        textarea.setSelectionRange(result.start, result.end);
+      if (typeof target.setSelectionRange === 'function') {
+        target.setSelectionRange(result.start, result.end);
       }
       if (typeof document.execCommand === 'function') {
         try {
@@ -374,22 +427,22 @@
         }
       }
       if (!inserted) {
-        if (typeof textarea.setRangeText === 'function') {
+        if (typeof target.setRangeText === 'function') {
           try {
-            textarea.setRangeText(character, result.start, result.end, 'end');
+            target.setRangeText(character, result.start, result.end, 'end');
           } catch (error) {
-            textarea.value = result.value;
+            target.value = result.value;
           }
         } else {
-          textarea.value = result.value;
+          target.value = result.value;
         }
-        dispatchInput();
+        dispatchInput(target);
       }
-      if (typeof textarea.setSelectionRange === 'function') {
-        textarea.setSelectionRange(result.caret, result.caret);
+      if (typeof target.setSelectionRange === 'function') {
+        target.setSelectionRange(result.caret, result.caret);
       }
-      selection.start = result.caret;
-      selection.end = result.caret;
+      range.start = result.caret;
+      range.end = result.caret;
       updateCounter();
       return result.changed;
     }
@@ -409,6 +462,7 @@
     var toolbar = element('div', 'math-tool-toolbar');
     toolbar.id = 'math_tool_toolbar';
     toolbar.setAttribute(MOUNT_ATTRIBUTE, 'question_text');
+    toolbar.setAttribute('data-math-target', 'question_text');
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', 'Math symbols');
 
@@ -420,6 +474,11 @@
 
     var shapeRow = element('div', 'math-tool-shapes');
     toolbar.appendChild(shapeRow);
+
+    var targetIndicator = element('span', 'math-tool-target', 'Target: Question');
+    targetIndicator.id = 'math_tool_target';
+    targetIndicator.setAttribute('aria-live', 'polite');
+    toolbar.appendChild(targetIndicator);
 
     var toggle = element('button', 'math-tool-toggle', 'More symbols');
     toggle.type = 'button';
@@ -447,6 +506,7 @@
     }
 
     toggle.addEventListener('click', function () {
+      syncActiveFromDocument();
       var expanded = toggle.getAttribute('aria-expanded') === 'true';
       drawer.hidden = expanded;
       toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
@@ -530,8 +590,15 @@
             focusFirstEmpty();
             return;
           }
+          if (!insertCharacter(markup)) {
+            var maxLen = fieldMaxLength(activeTarget);
+            if (maxLen > 0) {
+              hint.textContent = 'This option is limited to ' + maxLen + ' characters.';
+              hint.hidden = false;
+            }
+            return;
+          }
           hint.hidden = true;
-          insertCharacter(markup);
           refreshPreview();
         }
 
@@ -570,6 +637,7 @@
         panelElements.push(panel);
 
         button.addEventListener('click', function () {
+          syncActiveFromDocument();
           var expanded = button.getAttribute('aria-expanded') === 'true';
           for (var index = 0; index < shapeButtons.length; index += 1) {
             shapeButtons[index].setAttribute('aria-expanded', 'false');
@@ -599,9 +667,54 @@
       textarea.parentNode.appendChild(counter);
     }
 
-    ['select', 'keyup', 'mouseup', 'touchend', 'input'].forEach(function (eventName) {
-      textarea.addEventListener(eventName, rememberSelection);
-    });
+    function setActiveTarget(field, label) {
+      activeTarget = field;
+      toolbar.setAttribute('data-math-target', field.id);
+      targetIndicator.textContent = 'Target: ' + label;
+    }
+
+    function syncActiveFromDocument() {
+      var current = document.activeElement || null;
+      if (current === lastKnownDocActive) {
+        return;
+      }
+      lastKnownDocActive = current;
+      if (!current) {
+        return;
+      }
+      for (var index = 0; index < targetEntries.length; index += 1) {
+        if (targetEntries[index].field === current) {
+          setActiveTarget(current, targetEntries[index].label);
+          rememberSelection(current);
+          return;
+        }
+      }
+    }
+
+    for (var targetIndex = 0; targetIndex < TARGETS.length; targetIndex += 1) {
+      (function (entry) {
+        var field = document.getElementById(entry.id);
+        if (!field || typeof field.addEventListener !== 'function') {
+          return;
+        }
+        targetEntries.push({ field: field, label: entry.label });
+        selectionFor(field);
+        field.addEventListener('focus', function () {
+          setActiveTarget(field, entry.label);
+          rememberSelection(field);
+        });
+        ['mousedown', 'touchstart', 'click'].forEach(function (eventName) {
+          field.addEventListener(eventName, function () {
+            setActiveTarget(field, entry.label);
+          });
+        });
+        ['select', 'keyup', 'mouseup', 'touchend', 'input'].forEach(function (eventName) {
+          field.addEventListener(eventName, function () {
+            rememberSelection(field);
+          });
+        });
+      })(TARGETS[targetIndex]);
+    }
     textarea.addEventListener('input', updateCounter);
     textarea.addEventListener('change', updateCounter);
 

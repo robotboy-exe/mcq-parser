@@ -113,6 +113,12 @@
     m.textContent = 'Question ' + q.num + ': ticked Option ' + 'ABCD'[index] + ' from the answer key' + note + '. Check it before saving.';
   }
 
+  function notifyInput(el) {
+    if (el && typeof el.dispatchEvent === 'function' && typeof Event === 'function') {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
   function fillForm(q) {
     syncKeyFromStorage();
     Object.entries(store.get('ocrMeta') || {}).forEach(([id, v]) => ($(id).value = v));
@@ -138,6 +144,7 @@
     $('option_c').value = q.c;
     $('option_d').value = finalD;
     if ($('constant_text')) $('constant_text').value = q.constantText || '';
+    ['constant_text', 'question_text', 'option_a', 'option_b', 'option_c', 'option_d'].forEach((id) => notifyInput($(id)));
     const radios = Array.from(form.querySelectorAll('[name=correct_option]'));
     radios.forEach((r) => (r.checked = false));
     if (correctIndex >= 0) {

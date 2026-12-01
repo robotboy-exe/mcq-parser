@@ -70,11 +70,45 @@
       questionText.parentNode.appendChild(panel);
     }
 
+    var optionItems = [];
+    ['a', 'b', 'c', 'd'].forEach(function (letter) {
+      var input = document.getElementById('option_' + letter);
+      if (!input || !input.parentNode) {
+        return;
+      }
+      var previewNode = appendTextElement(
+        document,
+        input.parentNode,
+        'div',
+        'owner-tool-preview owner-tool-option-preview',
+        ''
+      );
+      previewNode.id = 'owner_tool_option_' + letter + '_preview';
+      previewNode.setAttribute('aria-label', 'Option ' + letter.toUpperCase() + ' preview');
+      previewNode.hidden = true;
+      if (input.nextSibling && input.nextSibling !== previewNode) {
+        input.parentNode.insertBefore(previewNode, input.nextSibling);
+      }
+      optionItems.push({ input: input, preview: previewNode });
+    });
+
     function update() {
       var constantValue = constantText ? String(constantText.value || '') : '';
-      constantBlock.hidden = constantValue.trim() === '';
-      textApi.render(constantPreview, constantValue);
-      textApi.render(questionPreview, String(questionText.value || ''));
+      var questionValue = String(questionText.value || '');
+      var constantEmpty = constantValue.trim() === '';
+      var questionEmpty = questionValue.trim() === '';
+      constantBlock.hidden = constantEmpty;
+      questionBlock.hidden = questionEmpty;
+      panel.hidden = constantEmpty && questionEmpty;
+      textApi.render(constantPreview, constantEmpty ? '' : constantValue);
+      textApi.render(questionPreview, questionEmpty ? '' : questionValue);
+      for (var index = 0; index < optionItems.length; index += 1) {
+        var optionItem = optionItems[index];
+        var optionValue = String(optionItem.input.value || '');
+        var optionEmpty = optionValue.trim() === '';
+        optionItem.preview.hidden = optionEmpty;
+        textApi.render(optionItem.preview, optionEmpty ? '' : optionValue);
+      }
     }
 
     if (constantText) {
@@ -83,11 +117,16 @@
     }
     questionText.addEventListener('input', update);
     questionText.addEventListener('change', update);
+    optionItems.forEach(function (optionItem) {
+      optionItem.input.addEventListener('input', update);
+      optionItem.input.addEventListener('change', update);
+    });
     form.addEventListener('reset', function () {
       root.setTimeout(update, 0);
     });
 
-    ['ocr_load', 'ocr_skip', 'ocr_clear'].forEach(function (id) {
+    var actionIds = ['ocr_load', 'ocr_skip', 'ocr_clear', 'ocr_reset', 'ocr_goto', 'ocr_clear_text'];
+    actionIds.forEach(function (id) {
       var button = document.getElementById(id);
       if (button) {
         button.addEventListener('click', function () {
@@ -95,9 +134,20 @@
         });
       }
     });
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('click', function (event) {
+        var target = event && event.target;
+        var matched = target && typeof target.closest === 'function'
+          ? target.closest('#ocr_load, #ocr_skip, #ocr_clear, #ocr_reset, #ocr_goto, #ocr_clear_text')
+          : (target && actionIds.indexOf(target.id) !== -1 ? target : null);
+        if (matched) {
+          root.setTimeout(update, 0);
+        }
+      });
+    }
 
     update();
-    return { panel: panel, update: update };
+    return { panel: panel, options: optionItems, update: update };
   }
 
   return { init: init };
