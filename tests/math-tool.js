@@ -625,7 +625,7 @@ test('module source keeps its stated boundaries', () => {
 test('admin page loads the palette after the preview and the stylesheet beside it', () => {
   const admin = fs.readFileSync(path.join(__dirname, '..', 'deployed', 'admin_questions.php'), 'utf8');
   const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.2">');
-  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.3"></script>');
+  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.4"></script>');
   const previewScript = admin.indexOf('<script src="src/question-preview.js?v=1.1.1"></script>');
   const previewCss = admin.indexOf('<link rel="stylesheet" href="src/question-preview.css?v=1.1.4">');
   const renderScript = admin.indexOf('<script src="src/owner-tool/render.js?v=2.3.4"></script>');
@@ -647,6 +647,7 @@ test('admin page loads the palette after the preview and the stylesheet beside i
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.0'), false, 'the changed palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.1'), false, 'the restored-grids palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.2'), false, 'the option-targeting palette script needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.3'), false, 'the reset/byte-limit palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.0'), false, 'the changed palette stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.1'), false, 'the target-indicator palette stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.0'), false, 'the changed preview stylesheet needs its MS01 token');
@@ -781,6 +782,113 @@ test('respects option maxlength=500 while leaving question_text 60000-byte count
   byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
   assert.strictEqual(optA.value.length, 500);
   assert.strictEqual(mounted.counter.getAttribute('data-byte-status'), 'neutral');
+});
+
+test('LF03 BLOCK-1: native form reset refreshes remembered option caret without refocusing', () => {
+  const timers = [];
+  const environment = makeEnvironment({ value: 'Q:', start: 2, constant: true, withOptions: true });
+  environment.root.setTimeout = (fn) => {
+    timers.push(fn);
+    return timers.length;
+  };
+  const mounted = tool.init(environment.root);
+  const optA = environment.optionInputs.a;
+  const constant = environment.document.getElementById('constant_text');
+  const targetBadge = environment.document.getElementById('math_tool_target');
+
+  optA.value = 'changed A\u00b1';
+  optA.setSelectionRange(1, 1);
+  optA.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+
+  // Focus leaves Option A (e.g., user clicks bookmarklet Save) and native form.reset() runs.
+  environment.save.focus();
+  let optAInputs = 0;
+  optA.addEventListener('input', () => { optAInputs += 1; });
+
+  environment.form.dispatch('reset');
+  optA.value = '<u>keep</u>';
+  optA.setSelectionRange(11, 11);
+  while (timers.length) timers.shift()();
+
+  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, '<u>keep</u>\u00d7');
+  assert.strictEqual(optA.selectionStart, 12);
+  assert.strictEqual(optA.selectionEnd, 12);
+  assert.strictEqual(optAInputs, 1);
+
+  // Also handles an insertion triggered before the reset timer drains, while keeping cancelled resets intact.
+  optA.value = 'changed again';
+  optA.setSelectionRange(2, 2);
+  optA.dispatch('focus');
+  environment.save.focus();
+  environment.form.dispatch('reset');
+  optA.value = '<u>keep</u>';
+  optA.setSelectionRange(11, 11);
+  byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
+  assert.strictEqual(optA.value, '<u>keep</u>\u00b1');
+  assert.strictEqual(optA.selectionStart, 12);
+  while (timers.length) timers.shift()();
+
+  // Cancelled reset preserves the selected range; no-reset range replacement and constant_text exclusion stay intact.
+  optA.value = 'leftDROPright';
+  optA.setSelectionRange(4, 8);
+  optA.dispatch('focus');
+  environment.save.focus();
+  environment.form.dispatchEvent({ type: 'reset', defaultPrevented: true });
+  while (timers.length) timers.shift()();
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'left\u00d7right');
+  assert.strictEqual(optA.selectionStart, 5);
+
+  constant.value = 'Passage';
+  constant.dispatch('focus');
+  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
+  assert.strictEqual(constant.value, 'Passage');
+  assert.strictEqual(optA.value, 'left\u00d7\u00b1right');
+});
+
+test('LF03 FIX-1: option insertion enforces the 500 UTF-8 byte server ceiling atomically', () => {
+  const environment = makeEnvironment({ value: 'ok', start: 2, withOptions: true });
+  const mounted = tool.init(environment.root);
+  const optA = environment.optionInputs.a;
+
+  // 499 ASCII bytes + 2-byte '×' = 500 UTF-16 code units, 501 UTF-8 bytes -> must refuse atomically.
+  let inputs = 0;
+  optA.addEventListener('input', () => { inputs += 1; });
+  optA.value = 'x'.repeat(499);
+  optA.setSelectionRange(499, 499);
+  optA.dispatch('focus');
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'x'.repeat(499));
+  assert.strictEqual(optA.selectionStart, 499);
+  assert.strictEqual(optA.selectionEnd, 499);
+  assert.strictEqual(inputs, 0);
+
+  // 498 ASCII bytes + 2-byte '×' = 499 UTF-16 code units, 500 UTF-8 bytes -> exact boundary allowed.
+  optA.value = 'x'.repeat(498);
+  optA.setSelectionRange(498, 498);
+  optA.dispatch('focus');
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'x'.repeat(498) + '\u00d7');
+  assert.strictEqual(optA.selectionStart, 499);
+  assert.strictEqual(optA.selectionEnd, 499);
+  assert.strictEqual(inputs, 1);
+
+  // 500-char ASCII replacement placing a whole <frac>1/2</frac> (16 bytes) at exact 500 bytes stays valid.
+  optA.value = 'x'.repeat(484) + 'REPLACE_SIXTEEN_';
+  optA.setSelectionRange(484, 500);
+  optA.dispatch('focus');
+  byLabel(mounted.toolbar, 'Insert Fraction')[0].dispatch('click');
+  const fracPanel = panelFor(mounted, 'fraction');
+  byLabel(fracPanel, 'Fraction numerator')[0].value = '1';
+  byLabel(fracPanel, 'Fraction denominator')[0].value = '2';
+  byLabel(fracPanel, 'Insert Fraction')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'x'.repeat(484) + '<frac>1/2</frac>');
+  assert.strictEqual(optA.value.length, 500);
+  assert.strictEqual(tool.utf8ByteLength(optA.value), 500);
 });
 
 console.log('PASS: ' + passed + ' math-tool vectors');

@@ -11,11 +11,11 @@ Last updated: 2026-12-01.
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
   returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, integrated at `fe23734`
   after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
-  returned `PASS`; `LF03` `done` — implemented 2026-12-01 on `scratch/lf03-option-math-previews`, rigorous review pending).
+  returned `PASS`; `LF03` `in progress` — implemented 2026-12-01 on `scratch/lf03-option-math-previews`, phase-3 `BLOCK-1`/`BLOCK-2`/`FIX-1` fixed (`go, approve D1`), re-review pending).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
-  3. `LF03` (`done`, implemented 2026-12-01 on `scratch/lf03-option-math-previews`, rigorous review pending) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
+  3. `LF03` (`in progress`, implemented 2026-12-01 on `scratch/lf03-option-math-previews`; phase-3 `BLOCK-1`/`BLOCK-2`/`FIX-1` fixed, re-review pending) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
   deferred are fixed at their root causes. A governed enumerator list (`I.
@@ -285,7 +285,28 @@ Last updated: 2026-12-01.
   rotated tokens in `deployed/admin_questions.php` (`?v=1.1.4`/`1.1.2`/`2.4.29`/`1.1.1`/`1.1.3`)
   and reconciled `docs/DEPLOYMENT.md` 20/20. Full Node & PHP 8.5.12 baseline plus
   disposable SQLite/Chromium staging (`1280x800` & `390x844`) passed; rigorous
-  review pending (`Commit: deferred`).
+  review ([`live-fixes-2026-12-phase-3.md`](plan/reviews/live-fixes-2026-12-phase-3.md))
+  returned `BLOCK` (`BLOCK-1`, `BLOCK-2`, `FIX-1`, plus non-blocking `NOTE-1`).
+- `LF03` phase-3 fix session (2026-12-01, `go, approve D1`, target `75a7e6a` =
+  reviewed `2c9df67` + published review): reproduced `BLOCK-1`, `BLOCK-2`, and
+  `FIX-1` failing-first and fixed them (`NOTE-1` untouched). `src/math-tool.js`
+  (809 L / 26,366 B, `146af710…`, `+175/−26` from base `0d79110`) syncs target
+  selections after native `reset` (`ocr_load`/`ocr_skip` too, ignoring cancelled
+  resets and flushing pending resets before toolbar reads) and enforces the
+  500 UTF-8 byte server ceiling atomically on native option writes.
+  `tests/render-markup.js` (337 L / 13,441 B) adds `LF03 BLOCK-2` covering real
+  `render.js` output in `.option > span > .option-text` and `#resultDetails`,
+  CSS specificity cascade (passing `.option > span` vs failing `.option span`
+  control), and 12-rule shape parity; `tests/math-tool.js` (894 L / 39,754 B)
+  adds `BLOCK-1`/`FIX-1` regressions and `D1`'s `?v=1.1.4` check.
+  `deployed/admin_questions.php` rotates `src/math-tool.js?v=1.1.4` (live-origin
+  `+11` ≤ `+20` cap); `docs/DEPLOYMENT.md` reconciled 20/20. Full Node & PHP
+  `8.5.12`/`8.3.32` baseline (`87` runner, `260` unit, `76` helper, `10`
+  underline, `9` preview, `30` math-tool, `70` render-markup, `10` single-source,
+  `extract-bank`, `build --check`; `33` render, `8` store, `14` ordering, `7/7`
+  lint) plus real Chromium/SQLite staging (`1280×800` & `390×844`) pass.
+  Re-review required (`Commit: deferred`; see
+  [`lf-03-option-math-previews.md`](plan/live-fixes/lf-03-option-math-previews.md#phase-3-fix-note-block-1-block-2-fix-1-d1-approved)).
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

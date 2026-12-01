@@ -1051,7 +1051,7 @@ if (is_file(__DIR__ . '/header.php')) {
 <script src="ocr_helper.js?v=2.4.29"></script>
 <script src="src/underline-toolbar.js"></script>
 <script src="src/question-preview.js?v=1.1.1"></script>
-<script src="src/math-tool.js?v=1.1.3"></script>
+<script src="src/math-tool.js?v=1.1.4"></script>
 
 
 <?php if (is_file(__DIR__ . '/footer.php')) { include __DIR__ . '/footer.php'; } ?>

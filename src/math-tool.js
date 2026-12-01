@@ -307,6 +307,7 @@
     var targetEntries = [];
     var activeTarget = textarea;
     var lastKnownDocActive = document.activeElement || null;
+    var pendingResetEvent = null;
     var selection = {
       start: typeof textarea.selectionStart === 'number' ? textarea.selectionStart : 0,
       end: typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : 0
@@ -346,6 +347,24 @@
       var range = selectionFor(target);
       range.start = typeof target.selectionStart === 'number' ? target.selectionStart : 0;
       range.end = typeof target.selectionEnd === 'number' ? target.selectionEnd : 0;
+    }
+
+    function rememberAllSelections() {
+      for (var index = 0; index < targetEntries.length; index += 1) {
+        rememberSelection(targetEntries[index].field);
+      }
+    }
+
+    function flushPendingReset() {
+      if (!pendingResetEvent) {
+        return;
+      }
+      var cancelled = typeof pendingResetEvent === 'object' && Boolean(pendingResetEvent.defaultPrevented);
+      pendingResetEvent = null;
+      if (!cancelled) {
+        rememberAllSelections();
+      }
+      updateCounter();
     }
 
     function fieldMaxLength(field) {
@@ -407,7 +426,7 @@
       var range = selectionFor(target);
       var result = insertAtCaret(target.value || '', range.start, range.end, character);
       var maxLen = fieldMaxLength(target);
-      if (maxLen > 0 && result.value.length > maxLen) {
+      if (maxLen > 0 && (result.value.length > maxLen || utf8ByteLength(result.value) > maxLen)) {
         return false;
       }
       var inserted = false;
@@ -674,6 +693,7 @@
     }
 
     function syncActiveFromDocument() {
+      flushPendingReset();
       var current = document.activeElement || null;
       if (current === lastKnownDocActive) {
         return;
@@ -719,16 +739,32 @@
     textarea.addEventListener('change', updateCounter);
 
     function refreshAfterPageChange() {
-      if (root && typeof root.setTimeout === 'function') {
-        root.setTimeout(updateCounter, 0);
-      } else {
+      function run() {
+        rememberAllSelections();
         updateCounter();
+      }
+      if (root && typeof root.setTimeout === 'function') {
+        root.setTimeout(run, 0);
+      } else {
+        run();
+      }
+    }
+
+    function handleFormReset(event) {
+      if (event && event.defaultPrevented) {
+        return;
+      }
+      pendingResetEvent = event || true;
+      if (root && typeof root.setTimeout === 'function') {
+        root.setTimeout(flushPendingReset, 0);
+      } else {
+        flushPendingReset();
       }
     }
 
     var ownerForm = textarea.form || null;
     if (ownerForm && typeof ownerForm.addEventListener === 'function') {
-      ownerForm.addEventListener('reset', refreshAfterPageChange);
+      ownerForm.addEventListener('reset', handleFormReset);
     }
     ['ocr_load', 'ocr_skip'].forEach(function (id) {
       var button = document.getElementById(id);
