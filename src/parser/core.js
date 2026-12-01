@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.21
+// Version: 2.5.22
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.21";
+const PARSER_VERSION = "2.5.22";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -2005,6 +2005,10 @@ function passageIntroEnd(lines, start) {
   return end;
 }
 
+function isPassageComprehensionTitle(rest) {
+  return /^comprehension$/i.test(String(rest == null ? '' : rest).trim());
+}
+
 // LF02 D-116: a passage/cloze body starts after any leading intro/rubric or
 // section-heading lines, whether above or below the heading, and drops markers/dividers.
 function stripPassageIntro(text, { comprehension = false } = {}) {
@@ -2017,9 +2021,14 @@ function stripPassageIntro(text, { comprehension = false } = {}) {
     if (start >= lines.length) break;
     if (isPassageHeadingLine(lines[start])) {
       // After a complete rubric, an adjacent lowercase continuation can make
-      // this title-shaped line prose. Still drop explicit headings and rubrics.
-      if (afterRubric && !isPassageHeadingLine(lines[start], false)
-          && /^[a-z]/.test(lines[start + 1] || '') && passageIntroEnd(lines, start + 1) < 0) break;
+      // this title-shaped line prose unless its whole remainder is the
+      // section-role word Comprehension. Still drop explicit headings and rubrics.
+      if (afterRubric && !isPassageHeadingLine(lines[start], false)) {
+        const restMatch = String(lines[start]).match(PASSAGE_SECTION_LINE);
+        const restText = restMatch ? String(restMatch[1] || '').trim() : '';
+        if (!isPassageComprehensionTitle(restText)
+            && /^[a-z]/.test(lines[start + 1] || '') && passageIntroEnd(lines, start + 1) < 0) break;
+      }
       afterRubric = false;
       start++;
       continue;

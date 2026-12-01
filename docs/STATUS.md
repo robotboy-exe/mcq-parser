@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## Active cycle
 
@@ -13,7 +13,7 @@ Last updated: 2026-11-30.
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-9` closed; `BLOCK-10` fix implemented, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-10` closed; re-review 4 opened `BLOCK-11`, fix implemented and verified locally, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -219,6 +219,17 @@ Last updated: 2026-11-30.
   controls and the cloze fixtures at 1280px and 390px; zero question POSTs. Full
   Node/PHP baseline passed (87 fixture, 236 unit, 69 helper). Commit/push and
   independent re-review are pending.
+- `LF02` phase-2 re-review 4 `BLOCK-11` fix session (2026-12-01,
+  `go, approve D1`, target `d5a72b2`): [re-review 4](plan/reviews/live-fixes-2026-12-phase-2-re-review-4.md)
+  closed `BLOCK-10` and opened `BLOCK-11`, a genuine titled `SECTION A
+  Comprehension` heading after the rubric that entered Constant Text once the
+  body started lowercase. The [additive fix](plan/live-fixes/lf-02-constant-text-and-helper.md#phase-2-block-11-fix-note)
+  drops that exact title via a whole-remainder match while preserving earlier
+  wraps, `Comprehension scores rose`, and the colon/all-caps/bare controls.
+  Failing-first reproduced on unit and helper; core `2.5.22` and helper
+  `?v=2.4.24` verified on both products at 1280px and 390px with 15 vectors;
+  zero question POSTs. Full Node/PHP baseline passed (87 fixture, 237 unit, 70
+  helper). Commit/push and independent re-review are pending.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

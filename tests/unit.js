@@ -1178,6 +1178,60 @@ test('LF02 BLOCK-10: keeps an OCR-wrapped body sentence that starts with Section
   }
 });
 
+test('LF02 BLOCK-11: an after-rubric title drops without losing prose', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ];
+  const rubric = 'Read the passage below and answer questions 11 and 12.';
+  const linked = lines => parser.parsePaste(lines.join('\n'));
+  const assertBody = (parsed, body, label) => {
+    eq(parsed.contexts.length, 1, label + ' one context');
+    const [context] = parsed.contexts;
+    eq(context.type, 'comprehension', label + ' context type');
+    eq(context.targets, [11, 12], label + ' context targets');
+    eq(context.text, body, label + ' context body');
+    eq(parsed.items.map(item => item.num), [11, 12], label + ' question numbers');
+    eq(parsed.items.map(item => item.question), ['First linked question?', 'Second linked question?'], label + ' stems');
+    eq(parsed.items.map(item => item.contextPosition), ['1', '2'], label + ' linked positions');
+    for (const item of parsed.items) {
+      eq(item.contextRef, context.id, label + ' Q' + item.num + ' context ref');
+      eq(item.constantText, body, label + ' Q' + item.num + ' constantText');
+      eq([item.a, item.b, item.c, item.d], ['One', 'Two', 'Three', 'Four'], label + ' Q' + item.num + ' options');
+      eq(item.flags, [], label + ' Q' + item.num + ' no flags');
+    }
+    eq(parsed.warnings, [], label + ' no warnings');
+  };
+
+  const body = 'the body starts lowercase.';
+  assertBody(linked(['PASSAGE I', rubric, 'SECTION A Comprehension', body, '', ...tail]), body, 'BLOCK-11 exact');
+
+  for (const [label, lines, expected] of [
+    ['bare heading', ['PASSAGE I', rubric, 'SECTION A', body, '', ...tail], body],
+    ['capital body', ['PASSAGE I', rubric, 'SECTION A Comprehension', 'The body only line.', '', ...tail], 'The body only line.'],
+    ['heading above rubric', ['PASSAGE I', 'SECTION A Comprehension', rubric, body, '', ...tail], body],
+    ['colon title after rubric', ['PASSAGE I', rubric, 'SECTION A: Comprehension', body, '', ...tail], body],
+    ['mixed title + wrapped rubric + BLOCK-7', ['PASSAGE I', 'Section A Comprehension', 'Read the passage below and answer', 'the questions that follow.', 'Section A was closed after the storm.', 'The other halls stayed open.', '', ...tail], 'Section A was closed after the storm.\nThe other halls stayed open.']
+  ]) {
+    assertBody(linked(lines), expected, label);
+  }
+
+  const earlierWrap = 'Section A English\nclasses were moved to the other halls after the storm.';
+  for (const [label, lines, expected] of [
+    ['BLOCK-10 wrapped', ['PASSAGE I', 'SECTION A: Comprehension', rubric, 'Section A English classes were moved', 'to the other halls after the storm.', '', ...tail], 'Section A English classes were moved\nto the other halls after the storm.'],
+    ['BLOCK-10 unwrapped', ['PASSAGE I', 'SECTION A: Comprehension', rubric, 'Section A English classes were moved to the other halls after the storm.', '', ...tail], 'Section A English classes were moved to the other halls after the storm.'],
+    ['earlier wrap with heading', ['PASSAGE I', 'SECTION A: Comprehension', rubric, 'Section A English', 'classes were moved to the other halls after the storm.', '', ...tail], earlierWrap],
+    ['earlier wrap without heading', ['PASSAGE I', rubric, 'Section A English', 'classes were moved to the other halls after the storm.', '', ...tail], earlierWrap]
+  ]) {
+    assertBody(linked(lines), expected, label);
+  }
+
+  const sentence = 'Section A Comprehension scores rose\nafter the new reading programme.';
+  assertBody(linked(['PASSAGE I', rubric, 'Section A Comprehension scores rose', 'after the new reading programme.', '', ...tail]), sentence, 'sentence start');
+  assertBody(linked(['PASSAGE I', 'SECTION A: Comprehension', rubric, 'Section A Comprehension scores rose', 'after the new reading programme.', '', ...tail]), sentence, 'sentence start with earlier heading');
+  assertBody(linked(['PASSAGE I', rubric, 'Section A Comprehension-based classes began', 'on Monday.', '', ...tail]), 'Section A Comprehension-based classes began\non Monday.', 'hyphenated sentence start');
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

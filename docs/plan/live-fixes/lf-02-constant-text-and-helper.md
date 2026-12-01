@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — `BLOCK-1`–`BLOCK-9` closed. [Re-review 3](../reviews/live-fixes-2026-12-phase-2-re-review-3.md) opened `BLOCK-10`; approved fix implemented and verified locally 2026-11-30, pending independent re-review of the next pushed candidate.
+- **Status:** `in progress` — `BLOCK-1`–`BLOCK-10` closed. [Re-review 4](../reviews/live-fixes-2026-12-phase-2-re-review-4.md) closed `BLOCK-10` and opened `BLOCK-11`; approved fix implemented and verified locally 2026-12-01, pending independent re-review of the next pushed candidate.
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -507,3 +507,107 @@ exact pushed ref against the frozen `BLOCK-10` matrix before integrating LF02.
 **Commit:** deferred.
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-10
+
+### Phase-2 BLOCK-11 Fix Note
+
+**2026-12-01 · `BLOCK-11` · `scratch/lf02-constant-text-and-helper` · package base
+`521a22b` · target `d5a72b2` = `affde69` product plus [published re-review 4](../reviews/live-fixes-2026-12-phase-2-re-review-4.md#L26-L56) ·
+Gate 1 `go, approve D1` after the one-off design review returned `READY`.**
+
+**Design review.** Three `REVISE` rounds settled before `READY`: (1) preserve
+the earlier wrap `Section A English` / `classes were moved …`; (2) preserve it
+with **no** heading above the rubric, which retired the `sawHeading` draft;
+(3) anchor the section-role match to the whole remainder so
+`Section A Comprehension scores rose` is not truncated. The final review ran 25
+pastes through the real core and exported helper and returned `READY` on plan
+SHA-256 `b57085e6…2756`; the only later edit was its own optional one-word
+wording fix (`keeps` → `drops`), so the plan is now `cf1b51e1…fdbd`.
+
+**Failing first.** With only the additive tests applied over the reviewed
+`d5a72b2` product bytes, `node tests/unit.js` exited 1 at
+`[FAIL] LF02 BLOCK-11: an after-rubric title drops without losing prose`
+(`BLOCK-11 exact context body`) and `node tests/ocr-helper.js` exited 1 with
+`AssertionError [ERR_ASSERTION]: BLOCK-11 exact Q11 constantText`. Both gave:
+
+```diff
++ 'SECTION A Comprehension\nthe body starts lowercase.'
+- 'the body starts lowercase.'
+```
+
+Chromium on the frozen `d5a72b2` helper and its built bookmarklet likewise
+returned `SECTION A Comprehension\nthe body starts lowercase.` in both linked
+items, both textareas, and both `FormData.get('constant_text')` values at Q11
+Load and Q12 Skip.
+
+**Fix.** In `src/parser/core.js`, `stripPassageIntro` keeps the after-rubric
+continuation fallback but now drops a title-guess line only when its **entire
+trimmed remainder** equals `Comprehension` (`/^comprehension$/i`, via
+`isPassageComprehensionTitle`). A prefix match (`\b`) was rejected because it
+truncated `Section A Comprehension scores rose`. Every other title-shaped guess
+(`English`, `English classes were moved`, `Comprehension scores rose`) remains
+prose through the existing lowercase-continuation rule, with or without a
+pre-rubric heading. Explicit/colon/all-caps/bare headings and the cloze default
+path are unchanged. The helper and bookmarklet consume the body through their
+existing fill paths; the helper and version pins rotate under D1.
+
+| Frozen criterion | Implementation and evidence |
+|---|---|
+| One comprehension context `[11,12]` with exactly `the body starts lowercase.` | `parsePaste` → `scanContexts` → `stripPassageIntro` → `context.text`; new `tests/unit.js` vector asserts exact equality and would fail on `d5a72b2`. |
+| Both linked items, common `contextRef`, positions `'1'`/`'2'`, empty flags/warnings | `linkComprehension` (`core.js:2510-2546`); the same unit vector asserts item numbers, stems, A–D, positions, refs, flags and warnings. |
+| Deployed-helper real Load/Skip fills the same value | New `tests/ocr-helper.js` vector runs the actual handlers; Chromium on the staged page at 1280px and 390px checked Q11 Load and Q12 Skip item values, textareas, and `FormData`. |
+| Regenerated bookmarklet real Load/Skip fills the same value | `node src/build/build.js`; Chromium evaluated the built `javascript:` artifact in the authenticated Add page at 1280px and 390px with the same Q11/Q12 checks. |
+| Isolation controls retained | Bare `SECTION A`+lowercase, `SECTION A Comprehension`+capital body, titled heading above rubric, colon title after rubric, and mixed title+wrapped rubric+`BLOCK-7` prose all passed on core and both products. |
+| Earlier wrap preserved (design reviews 1–2) | `Section A English` / `classes were moved …` passed with and without the colon heading on core, both items, both textareas, and both `FormData` values. |
+| Sentence start preserved (design review 3) | `Section A Comprehension scores rose` / `after the new reading programme.` and `Section A Comprehension-based classes began` / `on Monday.` passed, including the colon-heading variant. |
+| `BLOCK-10`/`BLOCK-9`/`BLOCK-7` and cloze baseline retained | The wrapped and unwrapped `BLOCK-10` cases, exact `BLOCK-9`, and `BLOCK-7` prose passed on core and both products; `node tests/runner.js` (87/87) includes the existing cloze/stimulus fixtures. |
+| Zero question POSTs | No Save was clicked; the disposable SQLite still holds only seed ID `101`. |
+
+**Browser replay.** Chromium via `chromium-cdp` against
+`tools/start-phone-staging.sh` on disposable SQLite at `127.0.0.1:8080` ran 15
+pastes per product and viewport (helper and regenerated bookmarklet at 1280px
+and 390px; 60 vector runs). Each run asserted the active item, both queue
+`constantText` values, exact `#constant_text` and `FormData.get('constant_text')`
+at Q11 and Q12, stems `First/Second linked question?`, options
+`One/Two/Three/Four`, shared ref, positions `'1'`/`'2'`, and empty flags; all
+passed. The `d5a72b2` helper (`2.5.21`) and its built artifact reproduced the
+exact heading leak before the fix; after restore, `window.OCRParser.version`
+reported `2.5.22` and the exact vector returned the body only. Staging and
+Chromium were stopped.
+
+**Production files, from original package base `521a22b`.** D1 rotates the
+parser version/helper pin to `2.5.22` and the page tokens to `2.5.22`/`2.4.24`.
+The boundary change stays in the shared pure core; no new module or include.
+
+| File | Base → final (LF lines / bytes); package, round +/− | SHA-256 | Responsibility, deployment and direct evidence |
+|---|---|---|---|
+| `src/parser/core.js` | 2,637 / 102,091 → 2,721 / 106,390; +92/−8, +14/−5 | `97e3fff9da1a442d2fac22df788fe43bcdba32a63ab1871f94dc75aa775efbb9` | Pure comprehension body boundary and existing linkage. Site-root `src/parser/core.js`; also inlined in the bookmarklet. Unit vectors plus both real Loads/Skips, before and after. |
+| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `e248d2905cf357d109a489aeb7f03d0c17126ca1324aa4511fb26695c9339817` | Site-root manual adapter; pin only this round. Real helper suite and Chromium Load/Skip. D-116 cap exemption; +211/−47 vs live-origin snapshot. |
+| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `bfbc9c0001a725d72c4214d7e313dcb3622993340c1e946634a7f96f606004f7` | Site-root `admin_questions.php`; two asset tokens only. Both PHP lints and actual HTTP script requests. Live-origin +99/−88 = +11 net (cap +20). |
+
+Other live-origin caps are unchanged this round: `deployed/cbt.php` +41
+(cap +60), `deployed/answer_details.php` +18 (cap +30). `docs/DEPLOYMENT.md`
+stays reconciled 20/20.
+
+**Excluded artifacts.** Generated `src/bookmarklet.js` is 1 line / 190,090 bytes
+(base 186,445; round +1/−1, +305 bytes), SHA-256
+`206a893bb69db5d835eb87d4614ea20cb37bc410861bd88cf7716bcb15f23d9e`. It is the
+bookmark install artifact, outside the 20-row server manifest. Tests this round
+are additive only: `tests/unit.js` +54/−0 (+350/−0 from base) and
+`tests/ocr-helper.js` +45/−0 (+435/−11 from base, including the historical
+D-116 replacements). Fixtures, expected specs, archived snapshots, and review
+records are unedited.
+
+**Baseline.** Node v26.13.0: runner 87/87 (zero pending), unit 237/237, helper
+70/70, underline 10, preview 7, math 26, JS marker 69, single-source 10,
+`extract-bank --check`, `build.js --check`, bookmarklet one-line/syntax, and
+`node --check` on core and helper passed. PHP 8.5.12 and 8.3.32 each passed 33
+renderer vectors, 8 store checks, 14 ordering checks, and `php -l` on
+`deployed/admin_questions.php`.
+
+**Continuation.** A separate explicit owner request is required to commit and
+push on `scratch/lf02-constant-text-and-helper`. Independently re-review the
+exact pushed ref against the frozen `BLOCK-11` matrix before integrating LF02.
+
+**Commit:** deferred.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-11
