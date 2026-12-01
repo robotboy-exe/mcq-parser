@@ -1,9 +1,9 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — `BLOCK-1`–`BLOCK-11` closed. [Re-review 5](../reviews/live-fixes-2026-12-phase-2-re-review-5.md) opened `BLOCK-12` (wrapped prose lost after a consumed title) and `BLOCK-13` (stale deployment manifest); both fixed and verified locally 2026-12-01, pending independent re-review of the next pushed candidate.
+- **Status:** `in progress` — `BLOCK-1`–`BLOCK-13` closed. The owner expanded the `BLOCK-14` follow-up to the recurring parser ownership failures. The [family-level candidate](lf02-shared-ownership.md) is verified locally and awaits independent review.
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
-- **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
+- **Implementation branch:** `scratch/lf02-constant-text-and-helper`; the owner-authorized ownership redesign is on `scratch/lf02-passage-boundary` from `005c898`.
 - **Depends on:** `LF01` done and rigorous review settled
 - **Blocks:** `LF03`
 - **Review level:** rigorous
@@ -726,5 +726,104 @@ exact pushed ref against the frozen `BLOCK-12` and `BLOCK-13` contracts before
 integrating LF02.
 
 **Commit:** deferred.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2
+
+### Phase-2 BLOCK-14 fix note
+
+**2026-12-01 · `scratch/lf02-passage-boundary` · package base `521a22b` ·
+before `005c898` (reviewed product `5cdfcba` plus the published review record).**
+The owner authorized replacing the brittle parser rule and working on a
+separate scratch branch. The [re-review 6 contract](../reviews/live-fixes-2026-12-phase-2-re-review-6.md#block-14--casing-misclassifies-a-heading-and-wrapped-prose-after-a-consumed-title)
+remains the closure checklist.
+
+**Definitive cause.** The paragraph was already correctly bounded by the
+comprehension scanner. `stripPassageIntro` then discarded lines based on
+heading shape before any question was linked. Replaying Git blobs isolated the
+chain: `7f243a8` matched the `Section A` prefix of ordinary prose; `2a34aa9`
+protected prose but leaked a real mixed-case title; `bf4d4ba` restored that
+title using an uppercase-start/no-sentence-punctuation guess, which also
+matched an unfinished OCR line. `d5a72b2` used the next line's lowercase start
+after a rubric to keep the wrap; `6f235a7` fixed the consequent title leak but
+reset that protection once a title was stripped. `5cdfcba` introduced the
+post-title casing test: the lowercase `part` leaks, while the capitalized
+`Section` still causes the sentence's first line to be discarded. Context
+linking, native Load, and bookmarklet Load all copy the same wrong body.
+
+**Failing first.** The additive core assertions failed on both exact vectors
+and on the section-case matrix and cloze opener. The helper assertion failed
+on `Q11 Constant Text on Load`. Chromium reproduced both body mismatches on
+both products at 1280px and 390px, in both linked items, textareas, and native
+`FormData` values on Load and Skip. The unwrapped control already passed.
+
+| Exact vector | Before | Expected and observed after |
+|---|---|---|
+| `BLOCK-14` A | `part I Reading Skills\nthe body starts lowercase.` | `the body starts lowercase.` |
+| `BLOCK-14` B | `to the other halls after the storm.` | `Section A English classes were moved\nto the other halls after the storm.` |
+
+**Fix.** One preamble boundary now serves comprehension and cloze. A bare
+section label, explicit title separator, whole supported role title, or a
+free-form title corroborated by a following answer-questions rubric gives
+positive evidence. Heading ownership is independent of typography and of what
+was stripped previously. The first uncorroborated line starts the body; OCR
+wraps and paragraphs stay intact. Rubric lookahead leaves a section-shaped
+line to this same ownership decision. As with the governed civic list, structural
+syntax is considered inside its detected block; it cannot take text based on a
+surface resemblance alone. This also fixes a verified cloze case whose opener
+looked like a heading and whose first gap occurred on the next line. A novel,
+undelimited title without rubric evidence is retained rather than risking
+silent loss of real prose. See [SPEC §4](../../SPEC.md#stage-3c--comprehension-contexts-detect--parsepaste).
+
+**Closure and preservation.** The two original cases and B's one-line
+control are transcribed in `tests/fixtures/lf02-passage-boundary.json`.
+`tests/unit.js` checks one comprehension context for `[11,12]`, exact body and
+linkage, unchanged stems/choices, positions `'1'`/`'2'`, and empty flags and
+warnings; the real helper handlers assert Load and Skip. The unit matrix adds
+36 casing, rubric-placement, and wrap combinations, plus a corroborated
+free-form title, undotted rubric, and the cloze opener with literal gap and
+cell expectations. Compared complete `parsePaste` output from the old and new
+cores on 93 existing distinct paste files: every result is identical after
+excluding the parser version. Existing fixtures and assertions are intact.
+
+**Browser evidence.** Disposable loopback SQLite staging at port 18479,
+Chromium 157.0.8103.38. Before: 3 vectors per product and width (A, B, B's
+one-line control). After: **92/92** (`23 × 2 products × 2 widths`), including
+the seven frozen re-review controls, earlier wrapped/unwrapped prose,
+wrapped rubric, uppercase prose, a corroborated free-form title, marker-only
+options, and the cloze opener. The authenticated page served the core and
+helper at `2.5.24` / `2.4.26` in that tag order with both 200; the two served
+script bytes and actual regenerated bookmarklet bytes match the working tree.
+The exact source rice, mixed cloze, Section 6, and civic pastes also passed all
+27 displayed items per product/width (108 total), including civic's list and
+image flags, exact `FormData`, and answer-key radios. Key-only on Q22 changed
+the radio without replacing the batch. Zero question POSTs; the disposable
+database still contains only seed question `101`.
+
+**Production file measurements.** Counts are LF lines / bytes, against
+package base `521a22b` and round base `005c898`:
+
+| File | Package base → final; package, round +/− | SHA-256 | Responsibility and direct evidence |
+|---|---|---|---|
+| `src/parser/core.js` | 2,637 / 102,091 → 2,870 / 112,869; +434/−220, +408/−267 | `1862f7c3b1d678bcd88a20bda13aa4256600ad9c27c9c28c4168edcc87b89ce7` | Pure parser; the site-root asset and the bookmarklet's bundled core. Executed by Node fixtures, unit vectors and both real browser Loads. |
+| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `bd1e801070f63a94c831025ece04243373a16d9602ff5bce36b964eec6020626` | Site-root manual adapter; core version pin only this round. Real helper Load/Skip tests and Chromium. D-116 cap exemption. |
+| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `03213f5073e521e9ef4b4f5a6db41a8b17a52e96fbc55b9da4d7af46f25e0e62` | Site-root Add page; rotates two cache tokens. Actual authenticated script tags and fetches, and PHP lint. Live-origin +99/−88 = +11 net (cap +20). |
+
+**Excluded build and test artifacts.** `src/bookmarklet.js` was rebuilt from
+the canonical sources: 1 line / 197,771 bytes,
+`5fb93711a7a400c78c030fda8df3b7bf0280063e83550a2192eff01915cdc6e4`,
+round +1/−1 and 7,954 bytes larger. It is the bookmark install artifact outside
+the server manifest. The additive regression evidence is `tests/unit.js`
+(+128), `tests/ocr-helper.js` (+41), and the two-case JSON files. Archived
+snapshots and the disposable staging DB, logs, and browser harness are outside
+the product diff. Manifest audit: **20/20** LF count, byte count and SHA-256.
+
+**Baseline.** Node 26.13.0: 87 parser fixtures, 255 unit, 75 helper, 10
+single-source, 10 underline, 7 preview, 26 math, 69 renderer; seven verified
+bank hashes, fresh one-line build, clean JS syntax and diff checks. PHP 8.3.32
+and 8.5.12: 33 renderer, 8 store, 14 ordering and 7/7 deployed PHP lints.
+
+**Continuation.** After the owner authorizes publishing the scratch fix,
+independently re-review that exact pushed ref against the `BLOCK-14` contract
+and the shared-text ownership matrix before integrating LF02. **Commit: deferred.**
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2

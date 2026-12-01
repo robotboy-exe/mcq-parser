@@ -9,7 +9,7 @@ Updated: `2026-12-01`
 | Phase | Package |
 |---|---|
 | 1 | `LF01` — `live-fixes/lf-01-parser-robustness.md` |
-| 2 | `LF02` — `live-fixes/lf-02-constant-text-and-helper.md` ([`BLOCK-12`/`BLOCK-13` re-review handoff](../live-fixes/lf-02-constant-text-and-helper.md#phase-2-re-review-5-fix-note-block-12-block-13-d1-approved)) |
+| 2 | `LF02` — `live-fixes/lf-02-constant-text-and-helper.md` ([shared-text ownership handoff](../live-fixes/lf02-shared-ownership.md)) |
 | 3 | `LF03` — `live-fixes/lf-03-option-math-previews.md` |
 
 ## Starting a new cycle

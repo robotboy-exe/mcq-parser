@@ -13,7 +13,7 @@ Last updated: 2026-12-01.
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-11` closed; re-review 5 opened `BLOCK-12`/`BLOCK-13`, fix implemented and verified locally, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-13` closed; family-level ownership fix including `BLOCK-14` verified locally, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -239,9 +239,22 @@ Last updated: 2026-12-01.
   Skills` check, the three reconciled manifest rows with a recomputed 20/20
   audit, and core `2.5.23` / helper `?v=2.4.25`. Failing-first reproduced on
   unit and helper; before/after Chromium staging at 1280px and 390px passed
-  28/28 after runs with zero question POSTs. Full Node/PHP baseline passed
-  (87 fixture, 238 unit, 71 helper). Commit/push and independent re-review are
-  pending.
+   28/28 after runs with zero question POSTs. Full Node/PHP baseline passed
+   (87 fixture, 238 unit, 71 helper). Re-review 6 closed both findings.
+- `LF02` phase-2 `BLOCK-14` (2026-12-01): [re-review 6](plan/reviews/live-fixes-2026-12-phase-2-re-review-6.md)
+  closed `BLOCK-12`/`BLOCK-13` and reproduced both directions of the remaining
+  error: a lowercase stacked heading leaked and wrapped sentence-case prose
+  was truncated. The [scratch fix](plan/live-fixes/lf-02-constant-text-and-helper.md#phase-2-block-14-fix-note)
+  uses a shared preamble boundary backed by heading or rubric evidence,
+  rather than a capitalization guess. The exact before/after browser replays
+  and full baseline pass for the correction (`2.5.24`/`2.4.26`; 87 runner,
+  243 unit, 74 helper). Commit, push, and independent re-review are pending.
+- `LF02` family-level ownership follow-up (2026-12-01): the
+  [root-cause handoff](plan/live-fixes/lf02-shared-ownership.md) records the
+  actual competing parser decisions across governed lists, headings/rubrics,
+  cloze and nearby diagram/text scopes. The new scratch candidate (`2.5.25` /
+  `2.4.27`) resolves ownership before field assignment. The 87-fixture,
+  255-unit and 75-helper suites and both staged browser products pass.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

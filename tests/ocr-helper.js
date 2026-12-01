@@ -1408,6 +1408,47 @@ test('LF02 BLOCK-12: manual Load/Skip keeps wrapped prose after a consumed title
   assertBody(['PASSAGE I', rubric, 'SECTION A Comprehension', 'PART I Reading Skills', 'section A English classes were moved', 'to the other halls after the storm.', ...tail], wrapped, 'BLOCK-12 plus PART heading');
 });
 
+for (const { name, source, body } of require('./fixtures/lf02-passage-boundary.json')) {
+  test('LF02 BLOCK-14: manual Load/Skip for ' + name, () => {
+    const loaded = loadThroughForm([
+      'PASSAGE I',
+      'Read the passage below and answer questions 11 and 12.',
+      'SECTION A Comprehension',
+      source,
+      '',
+      '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+      '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+    ].join('\n'));
+    assert.strictEqual(loaded.field('constant_text').value, body, 'Q11 Constant Text on Load');
+    const { items } = formState(loaded).queue;
+    assert.deepStrictEqual(items.map(item => [item.num, item.contextPosition, item.constantText, item.flags]), [
+      [11, '1', body, []], [12, '2', body, []]
+    ]);
+    assert(items[0].contextRef && items[0].contextRef === items[1].contextRef, 'shared context');
+    assert.strictEqual(loaded.field('question_text').value, 'First linked question?');
+    loaded.field('ocr_skip').onclick();
+    assert.strictEqual(loaded.field('constant_text').value, body, 'Q12 Constant Text on Skip');
+    const { question, a, b, c, d, queue } = formState(loaded);
+    assert.deepStrictEqual([queue.i, question, a, b, c, d], [1, 'Second linked question?', 'One', 'Two', 'Three', 'Four']);
+  });
+}
+
+test('manual Load and Skip render the resolved shared-text ownership matrix', () => {
+  for (const { name, paste, bodies, images, stimuli } of require('./fixtures/shared-ownership.json')) {
+    const loaded = loadThroughForm(paste);
+    const { items } = formState(loaded).queue;
+    assert.deepStrictEqual(items.filter(item => item.needsImage).map(item => item.num), images, name);
+    assert.deepStrictEqual(items.flatMap(item => item.stimuli || []).map(stim => stim.nums), stimuli, name);
+    for (const [i, body] of bodies.entries()) {
+      assert.strictEqual(loaded.field('constant_text').value, body, name + ' Q' + (i + 1));
+      const { question, a, b, c, d, queue } = formState(loaded);
+      assert.deepStrictEqual([queue.i, question, a, b, c, d],
+        [i, 'Which answer best fits question ' + (i + 1) + '?', 'One', 'Two', 'Three', 'Four'], name);
+      if (i + 1 < bodies.length) loaded.field('ocr_skip').onclick();
+    }
+  }
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',

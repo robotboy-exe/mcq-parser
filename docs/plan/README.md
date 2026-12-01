@@ -4,7 +4,7 @@ This is the operational source of truth for the active owner-tool cycle. Read
 this file, [`../../INTENT.md`](../../INTENT.md), the active
 [`phase-map.md`](prompts/phase-map.md), and the one package being executed.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## Current state
 
@@ -269,6 +269,21 @@ Last updated: 2026-11-30.
   question POSTs; the authenticated request order was `2.5.23` then `2.4.25`.
   Re-review is required; nothing was committed, merged, deployed, or written
   live. See the [fix handoff](live-fixes/lf-02-constant-text-and-helper.md#phase-2-re-review-5-fix-note-block-12-block-13-d1-approved).
+- LF02 phase-2 `BLOCK-14` fix (2026-12-01, owner-authorized redesign on
+  `scratch/lf02-passage-boundary` at `005c898`): [re-review 6](reviews/live-fixes-2026-12-phase-2-re-review-6.md)
+  closed `BLOCK-12`/`BLOCK-13`. The open heading/prose regression is fixed
+  locally by one evidence-based preamble rule for comprehension and cloze.
+  It drops verified titles regardless of case and keeps both lines of a
+  wrapped body regardless of the preceding title or rubric. The exact cases
+  failed on `5cdfcba` and pass on both products at 1280px/390px, with zero
+  question POSTs. Core `2.5.24` and helper `?v=2.4.26`; deployment manifest
+  20/20 and Node/PHP baseline green. See the [handoff](live-fixes/lf-02-constant-text-and-helper.md#phase-2-block-14-fix-note).
+- LF02 family-level follow-up (2026-12-01): the owner expanded the scope to the
+  repeated parser ownership failures. The [shared-text handoff](live-fixes/lf02-shared-ownership.md)
+  traces the common cause across LF01, LF02 and the anchored stimulus work.
+  `scratch/lf02-passage-boundary` now resolves cloze/comprehension intervals,
+  ranged stimuli and question membership before projecting Constant Text
+  (`2.5.25` / `2.4.27`). The broader candidate supersedes `2.5.24` locally.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -590,7 +605,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
-| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | in progress — `BLOCK-1`–`BLOCK-11` closed; re-review 5 opened `BLOCK-12`/`BLOCK-13`, fix implemented and verified locally 2026-12-01, independent re-review pending | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed on local disposable staging |
+| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | in progress — `BLOCK-1`–`BLOCK-13` closed; owner-expanded shared-text ownership candidate (including `BLOCK-14`) verified locally on `scratch/lf02-passage-boundary`, pending independent re-review | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed |
 | 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
 
 Status lives only in this table; the active map maps phase numbers to these
@@ -666,7 +681,7 @@ verifies the detail path with the rest of Release A.
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
-| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | in progress — re-review 5 closed `BLOCK-11` and opened `BLOCK-12`/`BLOCK-13`; fix verified locally, independent re-review of the next pushed candidate pending |
+| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | in progress — re-review 6 closed `BLOCK-12`/`BLOCK-13`; independently re-review the `BLOCK-14` closure plus the shared-text ownership evidence after publication |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
 | cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
@@ -677,8 +692,8 @@ verifies the detail path with the rest of Release A.
    integrated onto `scratch/live-fixes-cycle` at `f4613b0`): `regressedBug.txt`
    Q8–11 stay in governed stimulus `constantText` and `(see A.)`–`(see D.)`
    references stay inside their stem or option (`src/parser/core.js` `2.5.16`).
-2. **LF02** — `in progress` (`BLOCK-1`–`BLOCK-11` closed; re-review 5 opened
-   `BLOCK-12`/`BLOCK-13`, fix implemented and locally verified):
+2. **LF02** — `in progress` (`BLOCK-1`–`BLOCK-13` closed; shared-text ownership
+   candidate including `BLOCK-14` locally verified):
    populates `q.constantText` with passage body only for
    linked comprehension passages and cloze tables in `core.parsePaste`
    (bookmarklet `#constant_text` + `autosave.js` parity), **and** adds Answer Key
@@ -687,8 +702,8 @@ verifies the detail path with the rest of Release A.
    `#constant_text` fill/clear to manual `ocr_helper.js` (zero `needsImage`
    blocking, dry run, or autosave), with `tests/unit.js`, `tests/ocr-helper.js`,
    `docs/DEPLOYMENT.md`, and the handoff updated. Next: owner-authorized commit
-   and push on the phase branch, then independent re-review of the exact
-   `BLOCK-12`/`BLOCK-13` candidate.
+   and push of `scratch/lf02-passage-boundary`, then independent re-review of
+   that exact family-level candidate and the frozen `BLOCK-14` cases.
 3. **LF03** — `not started`: extend `src/math-tool.js` (`lastFocused` across
    `question_text` and `option_a`–`option_d` only, compact active-target
    indicator), add inline option previews and empty-hidden behavior across all

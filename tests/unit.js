@@ -1266,6 +1266,134 @@ test('LF02 BLOCK-12: a consumed title keeps the following wrapped prose and stil
   assertBody(linked(['PASSAGE I', rubric, 'SECTION A Comprehension', 'PART I Reading Skills', 'section A English classes were moved', 'to the other halls after the storm.', '', ...tail]), wrapped, 'BLOCK-12 plus PART heading');
 });
 
+const passageBoundaryRubric = 'Read the passage below and answer questions 11 and 12.';
+const passageBoundaryTail = '\n\n11. First linked question? (a) One (b) Two (c) Three (d) Four'
+  + '\n12. Second linked question? (a) One (b) Two (c) Three (d) Four';
+
+for (const { name, source, body } of require('./fixtures/lf02-passage-boundary.json')) {
+  test('LF02 BLOCK-14: ' + name, () => {
+    const parsed = core.parsePaste(['PASSAGE I', passageBoundaryRubric, 'SECTION A Comprehension', source].join('\n') + passageBoundaryTail);
+    eq(parsed.contexts.map(context => [context.type, context.targets, context.text, context.linkedCount]),
+      [['comprehension', [11, 12], body, 2]], 'linked passage');
+    eq(parsed.items.map(item => [item.num, item.question, item.a, item.b, item.c, item.d]), [
+      [11, 'First linked question?', 'One', 'Two', 'Three', 'Four'],
+      [12, 'Second linked question?', 'One', 'Two', 'Three', 'Four']
+    ]);
+    eq(parsed.items.map(item => [item.contextRef, item.contextPosition, item.constantText, item.flags]), [
+      [parsed.contexts[0].id, '1', body, []], [parsed.contexts[0].id, '2', body, []]
+    ]);
+    eq(parsed.warnings, []);
+  });
+}
+
+test('LF02: preamble ownership survives casing, rubric placement, and OCR wraps', () => {
+  const styles = [text => text, text => text.toLowerCase(), text => text.toUpperCase()];
+  const wrappers = ['Section A English\nclasses were moved to the other halls.',
+    'Section A English classes were moved\nto the other halls.',
+    'Part I Reading Skills scores rose\nafter the new programme.',
+    'Part of\nthe course was moved to the other halls.'];
+  for (const style of styles) {
+    const headings = ['SECTION A Comprehension', 'PART I Reading Skills'].map(style);
+    for (const bodyText of wrappers) {
+      const body = style(bodyText) + '\n\n' + 'A second paragraph stays separate.';
+      for (const header of [[passageBoundaryRubric, ...headings], [...headings, passageBoundaryRubric], headings]) {
+        const parsed = core.parsePaste(['PASSAGE I', ...header, body].join('\n') + passageBoundaryTail);
+        eq(parsed.contexts.map(context => context.text), [body], header.join(' / ') + ' before ' + bodyText);
+        eq(parsed.items.map(item => item.constantText), [body, body]);
+      }
+    }
+  }
+
+  const body = 'The body only line.';
+  const freeFormTitle = core.parsePaste(['PASSAGE I', 'paper II Language Use', '',
+    'Read the passage below and answer', 'the questions that follow.', body].join('\n') + passageBoundaryTail);
+  eq(freeFormTitle.contexts.map(context => context.text), [body], 'a rubric corroborates a free-form title');
+
+  const noPeriod = passageBoundaryRubric.slice(0, -1);
+  const lowercaseProse = 'section A English classes were moved\nto the other halls.';
+  const withoutPeriod = core.parsePaste(['PASSAGE I', noPeriod, lowercaseProse].join('\n') + passageBoundaryTail);
+  eq(withoutPeriod.contexts.map(context => context.text), [lowercaseProse], 'an undotted rubric cannot take the body opener');
+});
+
+test('LF02: the shared preamble rule keeps a cloze opener before its numbered gaps', () => {
+  const mixed = fs.readFileSync(path.join(INPUT_DIR, 'sample-cloze-mixed.txt'), 'utf8');
+  const paste = mixed.slice(mixed.indexOf('SECTION 9')).replace('The nurse',
+    'part I Reading Skills\nSection A Health Sciences students\nvisited the clinic where the nurse');
+  const body = "Section A Health Sciences students\nvisited the clinic where the nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.";
+  const parsed = core.parsePaste(paste);
+  eq(parsed.contexts.map(context => [context.type, context.targets, context.text]), [['cloze', [81, 82], body]]);
+  eq(parsed.items.map(item => [item.num, item.constantText, item.a, item.b, item.c, item.d]), [
+    [81, body, 'took', 'measured', 'checked', 'wrote'], [82, body, 'called', 'informed', 'warned', 'saw']
+  ]);
+  eq(parsed.warnings, []);
+});
+
+for (const { name, paste, bodies, targets, stimuli, images } of require('./fixtures/shared-ownership.json')) {
+  test('shared ownership: ' + name, () => {
+    const parsed = core.parsePaste(paste);
+    eq(parsed.contexts.map(context => context.targets), targets, 'passage members');
+    eq(parsed.items.map(item => item.constantText || ''), bodies, 'Constant Text');
+    eq(parsed.items.flatMap(item => item.stimuli || []).map(stim => stim.nums), stimuli, 'independent stimulus spans');
+    eq(parsed.items.filter(item => item.needsImage).map(item => item.num), images, 'image ownership');
+    eq(parsed.items.map(item => [item.num, item.question, item.a, item.b, item.c, item.d]), bodies.map((_, i) =>
+      [i + 1, 'Which answer best fits question ' + (i + 1) + '?', 'One', 'Two', 'Three', 'Four']));
+    eq(parsed.items.flatMap(item => item.flags), []);
+    eq(parsed.warnings, []);
+  });
+}
+
+test('shared ownership: cropping a governed list does not put its exam heading in its body', () => {
+  const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
+  const intro = civic.indexOf('Carefully study');
+  const header = civic.slice(0, civic.indexOf('1. ')).trim();
+  const expected = 'I. HIV/AIDS\nII. LAW\nAND ORDER\nIII. Political apathy\nIV. Human trafficking\n'
+    + 'V. Popular participation\nVI. Responsible parenting\nVII. Fundamental human right';
+  for (const [prefix, heading] of [[civic.slice(0, intro), header], ['', undefined], [header + '\n\n', header]]) {
+    const paste = (prefix + civic.slice(intro)).replace('II. Law and order', 'II. LAW\n    AND ORDER');
+    const parsed = core.parsePaste(paste);
+    eq(parsed.items.filter(item => item.num >= 8).map(item => [item.constantText, item.sectionInstruction]),
+      Array.from({ length: 4 }, () => [expected, heading]));
+    eq(parsed.regions.some(region => /AND ORDER/.test(region.text) && region.kind !== 'passage'), false);
+  }
+});
+
+test('shared ownership: a label-shaped OCR continuation stays in the actual option', () => {
+  const paste = '2. Which alternative is described?\nA. One\nB. Two\nC. Three\nD. The sign says\n'
+    + 'Section A English classes were moved\nto the other halls.';
+  const { items, regions } = core.parsePaste(paste);
+  eq(items.map(item => item.d), ['The sign says Section A English classes were moved to the other halls.']);
+  eq(items[0].flags, []);
+  eq(regions, []);
+});
+
+test('shared ownership: only the conflicting question is flagged when two text scopes overlap', () => {
+  const vector = require('./fixtures/shared-ownership.json').find(v => v.name === 'a later text scope owns its own questions');
+  const parsed = core.parsePaste(vector.paste.replace('questions 3 and 4.', 'questions 2 and 3.'));
+  eq(parsed.contexts.map(context => context.targets), [[1, 2]]);
+  eq(parsed.items.map(item => item.constantText || ''), [
+    'The market opened before dawn.', 'The market opened before dawn.', 'The railway closed after the storm.', ''
+  ]);
+  eq(parsed.items.map(item => item.flags), [[], ['conflicting shared text'], [], []]);
+  eq(parsed.warnings, ['question 2 has both passage text and a different ranged stimulus; check the paste.']);
+});
+
+test('shared ownership: leading and inter-question claims follow source order across text and images', () => {
+  const q = n => `${n}. Which answer best fits question ${n}? (a) One (b) Two (c) Three (d) Four`;
+  const text = 'Use the information below to answer question 2.\nA coastal town had one ferry.';
+  const image = 'Use the diagram below to answer question 3.\n[diagram]';
+  const markerBeforeData = '[diagram]\nA sketch with two labeled points\nUse the diagram above to answer question 3.';
+  for (const before of ['', q(1) + '\n\n']) {
+    for (const [blocks, ranges] of [[[image, text], [[3], [2]]], [[text, image], [[2], [3]]],
+      [[markerBeforeData, text], [[3], [2]]]]) {
+      const parsed = core.parsePaste(before + [...blocks, q(2), q(3)].join('\n\n'));
+      eq(parsed.items.flatMap(item => item.stimuli || []).map(stim => stim.nums), ranges);
+      eq(parsed.items.find(item => item.num === 2).constantText, 'A coastal town had one ferry.');
+      const visual = parsed.items.find(item => item.num === 3);
+      eq([visual.constantText, visual.needsImage], [undefined, true]);
+    }
+  }
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

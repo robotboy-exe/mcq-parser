@@ -2054,3 +2054,21 @@ supersedes the old truncated `(see …)` expectations.
 **Rationale.** Eliminates maintaining two divergent parsing behaviors between the bookmarklet and the deployed helper for shared passages, cloze tables, and answer keys while preserving manual-POST isolation on `admin_questions.php` and preventing PHP file bloat.
 
 **Risk.** Rotating `?v=` script tokens in `deployed/admin_questions.php` keeps it at `+11` net lines (within its `+20` net cap, no exception needed).
+
+**LF02 `BLOCK-14` implementation.** Require positive evidence before stripping
+a leading section title from either a comprehension or a cloze body. A bare
+label, explicit title separator, complete known role title, or adjacent
+answer-questions rubric supplies that evidence; typography and the last
+stripped line do not. OCR often removes the layout that distinguishes a novel
+bare title from unfinished prose. If there is no corroboration, retain the text
+instead of silently removing a possible first line of the passage. The exact
+grammar and fallback are in [SPEC §4](SPEC.md#stage-3c--comprehension-contexts-detect--parsepaste).
+
+**Owner-authorized family-level correction (2026-12-01).** The preamble fix
+alone left other parser stages making independent decisions about those same
+lines and questions. Comprehension and cloze now claim intervals from the same
+source; the region splitter resolves ranged stimuli before assigning option or
+heading ownership; one projection writes the body after linkage. A disputed
+question holds its exact linked passage body and receives an advisory flag when
+a different ranged text also claims it. See the
+[shared ownership handoff](plan/live-fixes/lf02-shared-ownership.md).

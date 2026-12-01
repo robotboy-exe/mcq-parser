@@ -302,8 +302,9 @@ word or option. The UI and the runner call `splitSectionsWithSalvage(raw)`:
 
 ### Stage 2 — Question split (`splitRegions` / `splitQuestions` / `splitQuestionItems`)
 
-The splitter is a four-stage region model (RM01). Stages A–D run in one pass
-and never let leftover text fall into an option by accident.
+The splitter uses the RM01 region model. Line shapes are candidates. A
+confirmed shared interval is resolved before ordinary heading, instruction,
+or option-continuation ownership is assigned to those lines.
 
 **A — classify.** `splitRegions` classifies each line once as `blank`,
 `divider`, `key`, `stem`, `option`, `heading`, `instruction`, or `text`.
@@ -313,7 +314,8 @@ and never let leftover text fall into an option by accident.
   `1. lout` is a stem.
 - `key`: a key heading, `KEY_LINE`, or `PLACEHOLDER` line.
 - `option`: a line-start label in the D-91 grammar.
-- `heading`: a `SECTION`/`PART`/`PAPER` line, or a short all-capitals line.
+- `heading`: a `SECTION`/`PART`/`PAPER` label with verified heading evidence
+  (stage 3c), or a short all-caps heading outside a confirmed shared interval.
 - `instruction`: a rubric line naming `lettered A to D`, `from the words`,
   `choose the`, `answer the questions`, `the following passage`, or a
   `questions N to M` range.
@@ -323,6 +325,9 @@ instructions bind to the nearest following stem: a heading or instruction that
 appears after an option block is removed from that option's text and carried to
 the next stem as `sectionInstruction` and as a `regions` envelope. Same-run
 headings and instructions extend to the item before the next structural run.
+A governed block makes this decision once: its owned lines cannot subsequently
+become section metadata or part of a neighboring stem or option. Leading and
+inter-question blocks use the same boundary evidence.
 
 **C — split only on stems.** The sequence guard is preserved: the first marker
 is always kept and later markers are kept only when `n > last` and
@@ -453,6 +458,13 @@ block from the question text.
   `needsImage` without touching `constantText`. `[missing text]` markers on
   items or extracted stimulus bodies add `MISSING_TEXT_FLAG`
   (`'[missing text] placeholder'`).
+- **Resolved range spans:** a numbered directive can own a following text
+  interval or pair with a balanced marker. A marker plus a positively ranged
+  `above` directive can own the intervening caption. Real section/key/stem
+  boundaries, including a blank-separated option-backed unnumbered stem, end
+  the interval. A later independently anchored paragraph can start its own
+  range. Text in an owned paragraph is preserved even if it resembles a rubric.
+  Unresolved marker/table layouts still use the established marker evidence.
 - **Ranges:** `parseStimulusRange` accepts `14-15`, `14–15`, `14 to 15`,
   `14 and 15`, `14,16`, and `Q14-Q15`; a span over 50 keeps only its endpoints.
 - **Output:** `q.stimuli` is present only when non-empty. Each entry is
@@ -467,8 +479,8 @@ block from the question text.
 
 ### Stage 3c — Comprehension contexts (`detect` / `parsePaste`)
 
-`src/parser/comprehension.js` runs before section splitting and removes only
-recognized passage blocks from the text handed to `splitSections`.
+The comprehension engine in `src/parser/core.js` runs before section splitting
+and removes only recognized passage blocks from the text handed to `splitSections`.
 
 - **Heading evidence:** a line matching `PASSAGE`, `COMPREHENSION`,
   `COMPREHENSION PASSAGE`, or `EXTRACT` followed by a Roman label or 1–3 digits,
@@ -478,13 +490,29 @@ recognized passage blocks from the text handed to `splitSections`.
   the block boundary (next heading, divider-only `===`, key heading, or two
   consecutive key lines). Fewer candidates, or an empty prose block, produces a
   warning and no context; the paste stays on the legacy path.
-- **Prose:** every line between the heading and the first stem, trimmed, with
-  runs of blank lines collapsed to one. An instruction line immediately above
-  the heading (matching `read|study|use|refer to|the following` plus a
-  `questions N to M` range) supplies `expectedCount` and is removed with the
-  block.
+- **Prose:** the body between the heading and the first stem is trimmed per
+  line, with runs of blank lines collapsed to one. At the front, the parser
+  consumes verified rubrics and section headings. A `SECTION`, `PART`, or
+  `PAPER` with a letter, number, or Roman numeral is a heading when the label
+  stands alone, is followed by an explicit separator, or has a whole supported
+  title (`Comprehension`, `Reading Skills`). A free-form title without a
+  separator needs an adjacent, independently recognized answer-questions rubric.
+  Capitalization, the next line's case, and the last consumed line cannot decide
+  ownership. The first line without preamble evidence starts the body; its OCR
+  line breaks are preserved. An instruction line immediately above the passage
+  heading (matching `read|study|use|refer to|the following` plus a
+  `questions N to M` range) supplies `expectedCount` and is removed with the block.
 - **Targets:** the actual stem numbers in the block, in order. A named range
-  that does not match them, or non-contiguous targets, raises a warning.
+  above the heading or in the consumed rubric bounds membership. A verified
+  following governed block or cloze interval ends the current block; its
+  questions keep their own evidence. An incomplete named range or non-contiguous
+  targets raises a warning. A positively governed image preamble remains visual
+  even under a printed `PASSAGE` label.
+- **Constant Text projection:** after linking all contexts and collecting
+  stimulus bodies, the core fills each item once. A linked context supplies its
+  exact body. If another ranged text scope independently claims the same
+  question with different text, that item is flagged for review; the two bodies
+  are not silently combined. Diagram-only items have no text body.
 - **Result:** `contexts[]` entries carry `id` (`ctx-1`…), `order`, `type`
   (`comprehension`), `title`, `text`, `targets`, `expectedCount`, `linkedCount`,
   and `evidence` (`heading`, 1-based `startLine`, `questionStartLine`,
@@ -504,8 +532,10 @@ recognized passage blocks from the text handed to `splitSections`.
 
 ### Stage 3d — Cloze contexts (`cloze.detect` / `parsePaste`)
 
-`src/parser/cloze.js` runs before the comprehension engine and removes only
-fully evidenced cloze blocks from the text handed on to `splitSections`.
+The cloze engine in `src/parser/core.js` runs before the comprehension engine
+and removes only fully evidenced cloze blocks from the text handed on to
+`splitSections`. It uses the same leading preamble rule before checking the
+numbered gaps, preserving heading-shaped prose that starts before the first gap.
 
 - **Recognition evidence (all four required):** an instruction line containing
   `numbered gap(s)` and an A–D options phrase; at least two `.... N. ....` gap

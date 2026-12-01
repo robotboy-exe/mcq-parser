@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.23
+// Version: 2.5.25
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.23";
+const PARSER_VERSION = "2.5.25";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -127,27 +127,30 @@ function pickCategoryIndex(header, optionTexts) {
 
 const REGION_STEM = /^[^\S\n]*(\d{1,3})\s*\.\s+(\S.*)$/;
 const REGION_OPTION = /^[^\S\n]*(?:\(\s*[A-Fa-f]\s*\)|[A-Fa-f]\s*[.)]|[A-F]\/[^\S\n]+)[^\S\n]*\S/;
-const REGION_HEADING = /^(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\b/i;
+const REGION_SECTION_WORD = /^(?:section|part|paper)\b/i;
 const REGION_INSTRUCTION = /\b(?:lettered\s+A\s+to\s+D|from\s+the\s+words|choose\s+(?:the|a|an|one)|select\s+the|pick\s+the|answer\s+(?:all|the|questions?)|read\s+the|study\s+the|use\s+the|refer\s+to|complete\s+each|fill\s+(?:each|in\s+the)|the\s+following\s+(?:passage|words|sentences?|questions?)|questions?\s+\d{1,3}\s*(?:to|and|[-–—])\s*\d{1,3})\b/i;
 const REGION_PAREN = /(^|[^A-Za-z])\(\s*([A-Fa-f])\s*\)\s*[.)]*[^\S\n]*/g;
 const IGNORED_PASSAGE_HEADING = /^(?:PASSAGE|COMPREHENSION|EXTRACT)\b/i;
 const REGION_LABEL = /(?:^|\n)[^\S\n]*([A-Fa-f])[^\S\n]*(?:\n[^\S\n]*)?[.)][^\S\n]*/g;
 
 const STIMULUS_LIST_ENTRY = /^(?:[IVXLC]{1,7}|[ivxlc]{1,7})[^\S\n]*[.)][^\S\n]+\S/;
+const OWNED_STIMULI = Symbol('owned stimuli');
+const OWNED_BODY = Symbol('owned stimulus body');
+const SHARED_LINE = Symbol('shared source line');
+
+function sourceOrder(a, b) {
+  return a[SHARED_LINE] - b[SHARED_LINE];
+}
 
 function stimulusListEntry(line) {
-  // LF01: inside an active stimulus range an enumerator (`I. HIV/AIDS`) is body
-  // text owned by that stimulus, not a section heading. Outside a stimulus the
-  // same shape keeps its existing classification.
   const t = String(line == null ? '' : line).trim();
   return t.length <= 90 && !/[?:]$/.test(t) && STIMULUS_LIST_ENTRY.test(t);
 }
 
 function regionHeading(t) {
   if (t.length > 90) return false;
-  if (/^(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\s*[:.]?$/i.test(t)) return true;
+  if (REGION_SECTION_WORD.test(t)) return explicitSectionHeading(t);
   if (/[?.!:;,]$/.test(t)) return false;
-  if (REGION_HEADING.test(t)) return true;
   if (/[a-z]/.test(t)) return false;
   return t.split(/\s+/).length >= 2 && /[A-Z]/.test(t);
 }
@@ -159,7 +162,7 @@ function regionInstruction(t) {
 function structuralOptionText(text) {
   const t = String(text == null ? '' : text).trim();
   if (regionHeading(t)) return true;
-  if (/(?:^|\s)(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\s*[:.]?(?:\s|$)/i.test(t)) return true;
+  if ([...t.matchAll(/\b(?:section|part|paper)\s+/gi)].some(match => explicitSectionHeading(t.slice(match.index)))) return true;
   if (t.length >= 12 && REGION_INSTRUCTION.test(t)) return true;
   if (/^(?:from\s+the\s+words|choose\s+the|answer\s+all|answer\s+the\s+questions?|read\s+the\s+(?:following|passage|extract)|study\s+the\s+(?:following|passage|table))\b/i.test(t)) return true;
   return /\blettered\s+A\s+to\s+D\b/i.test(t)
@@ -195,14 +198,20 @@ function regionLineKind(line) {
   return 'text';
 }
 
-function headRegionGroups(lines, list) {
+function optionLinesAhead(lines, index, limit = lines.length) {
+  let found = 0;
+  for (let j = index + 1; j < limit; j++) {
+    const kind = regionLineKind(lines[j]);
+    if (kind === 'option' && ++found >= 2) return true;
+    if (kind !== 'option' && kind !== 'text' && kind !== 'blank') break;
+  }
+  return false;
+}
+
+function headRegionGroups(lines, kinds, list) {
   let i = 0;
-  let stimulusHead = false;
-  // LF01 BLOCK-11: once the leading stimulus has owned a governed list entry,
-  // a later heading is a real section heading again instead of body text.
-  let listStarted = false;
   while (i < lines.length) {
-    const kind = regionLineKind(lines[i]);
+    const kind = kinds[i];
     if (kind === 'blank') {
       i++;
       continue;
@@ -211,7 +220,7 @@ function headRegionGroups(lines, list) {
     let blanks = 0;
     let j = i;
     while (j < lines.length) {
-      const k = regionLineKind(lines[j]);
+      const k = kinds[j];
       if (k === 'blank') {
         if (kind === 'heading') break;
         blanks++;
@@ -225,46 +234,9 @@ function headRegionGroups(lines, list) {
       j++;
     }
     const text = parts.join('');
-    const flat = kind === 'text' || kind === 'option' ? 'passage' : kind;
-    // LF01 BLOCK-4: a leading paste may start at the stimulus intro, so its
-    // intro and governed list stay one stimulus body instead of becoming
-    // heading/instruction regions that would leak into sectionInstruction.
-    if (flat === 'instruction' && stimulusIntroLine(text)) {
-      stimulusHead = true;
-      listStarted = false;
-      list.push({ kind: 'passage', text });
-    } else if (stimulusHead && (flat === 'heading' || flat === 'passage')
-      && !/^(?:SECTION|PART|PAPER)\b/i.test(text)) {
-      if (flat === 'heading' && listStarted) {
-        // LF01 BLOCK-12: an all-caps governed enumerator (`VII. ...`) is still
-        // list body; only the heading lines after it leave the stimulus.
-        const lines = String(text).split('\n');
-        let keep = 0;
-        while (keep < lines.length && stimulusListEntry(lines[keep])) keep++;
-        const body = lines.slice(0, keep).join('\n');
-        const heading = lines.slice(keep).join('\n');
-        if (body) {
-          list.push({ kind: 'passage', text: body });
-          listStarted = true;
-        }
-        if (heading) {
-          // LF01 BLOCK-11: the leading list has started, so this heading governs
-          // the covered questions instead of being appended to Constant Text.
-          stimulusHead = false;
-          listStarted = false;
-          list.push({ kind: 'heading', text: heading });
-        }
-      } else {
-        list.push({ kind: 'passage', text });
-        if (String(text).split('\n').some(line => stimulusListEntry(line))) listStarted = true;
-      }
-    } else {
-      if (flat === 'heading' || flat === 'instruction') {
-        stimulusHead = false;
-        listStarted = false;
-      }
-      list.push({ kind: flat, text });
-    }
+    const passage = kind === 'shared' || kind === 'text' || kind === 'option'
+      || (kind === 'instruction' && stimulusIntroLine(text));
+    list.push({ kind: passage ? 'passage' : kind, text });
     i = j;
   }
 }
@@ -272,9 +244,15 @@ function headRegionGroups(lines, list) {
 function splitRegions(text) {
   const src = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
   const lines = src.split('\n');
-  const kinds = lines.map(regionLineKind);
+  const kinds = lines.map((line, i) => {
+    const kind = regionLineKind(line);
+    return kind === 'text' && corroboratedSectionHeading(lines, i) > i ? 'heading' : kind;
+  });
   const chunks = [];
   const head = [];
+  const headKinds = [];
+  const otherHead = [];
+  const leadingClaims = [];
   const trailing = [];
   let current = null;
   let pending = [];
@@ -282,18 +260,25 @@ function splitRegions(text) {
   let sawOption = false;
   let bareOption = false;
   let inStimulusBlock = false;
-  // LF01 BLOCK-8: once a governed list entry has been owned by the active
-  // stimulus body, a following heading is a real section heading again.
-  let listStarted = false;
+
+  function append(line, kind) {
+    if (current) current.lines.push(line);
+    else {
+      head.push(line);
+      headKinds.push(kind);
+      if (kind !== 'shared') otherHead.push(line);
+    }
+  }
 
   function finish() {
     if (!current) return;
-    chunks.push({ num: current.num, text: current.lines.join('\n'), structural: current.structural });
+    const chunk = { num: current.num, text: current.lines.join('\n'), structural: current.structural };
+    if (current.claims?.length) chunk[OWNED_STIMULI] = current.claims;
+    chunks.push(chunk);
     current = null;
     sawOption = false;
     bareOption = false;
     inStimulusBlock = false;
-    listStarted = false;
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -302,7 +287,7 @@ function splitRegions(text) {
     if (kind === 'stem') {
       const n = +REGION_STEM.exec(line)[1];
       if (last && (n <= last || n > last + 5)) {
-        (current ? current.lines : head).push(line);
+        append(line, kind);
         bareOption = false;
         continue;
       }
@@ -315,22 +300,12 @@ function splitRegions(text) {
       sawOption = inlineOptionSet(REGION_STEM.exec(line)[2]);
       bareOption = false;
       inStimulusBlock = false;
-      listStarted = false;
       continue;
     }
     if (kind === 'blank') {
-      (current ? current.lines : head).push(line);
+      append(line, kind);
       bareOption = false;
-      // LF01 BLOCK-4: a blank line inside a governed list does not end the
-      // stimulus body when the next content line is still an enumerator (S1).
-      if (inStimulusBlock === 'body') {
-        let next = i + 1;
-        while (next < lines.length && kinds[next] === 'blank') next++;
-        if (next >= lines.length || !stimulusListEntry(lines[next])) {
-          inStimulusBlock = false;
-          listStarted = false;
-        }
-      }
+      if (inStimulusBlock === 'body') inStimulusBlock = false;
       continue;
     }
     if (kind === 'option') {
@@ -339,51 +314,41 @@ function splitRegions(text) {
         sawOption = true;
         bareOption = false;
         inStimulusBlock = false;
-        listStarted = false;
       } else {
-        head.push(line);
+        append(line, kind);
       }
       continue;
     }
-    const governedListLine = Boolean(inStimulusBlock && stimulusListEntry(line));
-    if (governedListLine) listStarted = true;
-    // LF01 BLOCK-10: a heading-shaped line between two governed list entries is
-    // a wrapped continuation of the previous entry, not a heading.
-    let previousContent = -1;
-    for (let p = i - 1; p >= 0; p--) {
-      if (kinds[p] !== 'blank') { previousContent = p; break; }
+    const claim = readRangedStimulus(lines, i, current ? current.num : null);
+    if (claim && (current ? sawOption && completeOptionTail(current.lines.join('\n'))
+      : countedOptionMatches(otherHead.join('\n')).length < 2)) {
+      // The projected lines on either side retain their original order. An
+      // interval removed here sorts in the gap before the next projected line.
+      claim.stimulus[SHARED_LINE] = (current ? current.lines.length : otherHead.length) - 0.5;
+      if (current) {
+        if (!current.claims) current.claims = [];
+        current.claims.push(claim.stimulus);
+      } else {
+        leadingClaims.push(claim.stimulus);
+        for (let j = i; j < claim.to; j++) append(lines[j], 'shared');
+      }
+      i = claim.to - 1;
+      inStimulusBlock = false;
+      bareOption = false;
+      continue;
     }
-    let nextContent = -1;
-    for (let n = i + 1; n < lines.length; n++) {
-      if (kinds[n] !== 'blank') { nextContent = n; break; }
-    }
-    const wrappedListEntry = Boolean(inStimulusBlock && listStarted
-      && (kind === 'heading' || kind === 'instruction')
-      && previousContent >= 0 && stimulusListEntry(lines[previousContent])
-      && nextContent >= 0 && stimulusListEntry(lines[nextContent]));
-    // LF01 BLOCK-4: a caption that follows an active stimulus intro belongs to
-    // that stimulus body, not to a heading region (S2). Real section headings
-    // still take ownership.
-    // LF01 BLOCK-8: that caption ownership ends once the governed list has
-    // started, so an after-list heading binds to the following stems instead of
-    // being copied into Constant Text.
-    const stimulusCaption = Boolean(inStimulusBlock && !listStarted && kind === 'heading'
-      && !/^(?:SECTION|PART|PAPER)\b/i.test(line.trim()));
-    if (current && !governedListLine && !wrappedListEntry && !stimulusCaption && (kind === 'heading' ||
+    // Unresolved visual/table input stays available to the established marker
+    // detector. Its captions cannot, by themselves, open an orphan item.
+    const insideLegacyBlock = inStimulusBlock && !sharedSectionBoundary(line, i, lines);
+    if (current && !insideLegacyBlock && (kind === 'heading' ||
       (kind === 'instruction' && sawOption && !(bareOption && /^["'\u201c\u2018].*["'\u201d\u2019]$/.test(line.trim())) && !stimulusIntroLine(line)))) {
       pending.push({ kind, text: line.trim() });
       bareOption = false;
       inStimulusBlock = false;
-      listStarted = false;
       continue;
     }
     if (kind === 'text' && current && sawOption && !bareOption && !inStimulusBlock) {
-      let following = 0;
-      for (let j = i + 1; j < lines.length; j++) {
-        if (kinds[j] === 'option') following++;
-        else if (kinds[j] !== 'text' && kinds[j] !== 'blank') break;
-      }
-      if (following >= 2) {
+      if (optionLinesAhead(lines, i)) {
         finish();
         current = { num: null, lines: [line], structural: [] };
         continue;
@@ -395,7 +360,7 @@ function splitRegions(text) {
       inStimulusBlock = 'body';
     }
     bareOption = Boolean(current && isBareOptionLabel(line));
-    (current ? current.lines : head).push(line);
+    append(line, kind);
   }
   finish();
   for (const item of pending) trailing.push(item);
@@ -405,11 +370,11 @@ function splitRegions(text) {
   if (headText.trim()) {
     // BLOCK-31: a spaced dotted initial run (`C. I. F.`) is text, not option
     // evidence, so the head keeps its leading-stimulus shape.
-    const headOptions = countedOptionMatches(headText).length;
+    const headOptions = countedOptionMatches(otherHead.join('\n')).length;
     if (headOptions >= 2) {
       chunks.unshift({ num: null, text: headText, structural: [] });
     } else {
-      headRegionGroups(head, leading);
+      headRegionGroups(head, headKinds, leading);
     }
   }
 
@@ -457,7 +422,12 @@ function splitRegions(text) {
     from: chunks[region.fromIndex] ? chunks[region.fromIndex].num : null,
     to: chunks[region.toIndex] ? chunks[region.toIndex].num : null
   }));
-  return { chunks, regions };
+  const result = { chunks, regions };
+  if (chunks.some(chunk => Number.isInteger(chunk.num))) {
+    const leadingStimuli = leadingClaims.concat(extractLegacyLeadingStimuli(otherHead)).sort(sourceOrder);
+    if (leadingStimuli.length) result[OWNED_STIMULI] = leadingStimuli;
+  }
+  return result;
 }
 
 function keyRunLine(line) {
@@ -1100,6 +1070,11 @@ function stimulusBlockIntroRange(lines, start, end) {
   return [...nums].sort((a, b) => a - b);
 }
 
+function stimulusIntroTargets(line) {
+  const nums = stimulusIntroRange(line);
+  return nums.length ? nums : stimulusSingleQuestionRef(line);
+}
+
 function stimulusMarkerRange(lines, block, markerRange, adjacent) {
   const explicit = parseStimulusRange(markerRange);
   if (explicit.length) return explicit;
@@ -1160,7 +1135,7 @@ function stimulusNeedsImage(stim) {
   if (!stim || typeof stim !== 'object') return false;
   if (stim.source === 'marker') return true;
   if (STIMULUS_IMAGE_NOUN.test(stim.marker || '')) return true;
-  return stimulusTableNotation(stripStimulusIntro(stim.text));
+  return stimulusTableNotation(stim[OWNED_BODY] ?? stripStimulusIntro(stim.text));
 }
 
 function extractStimulusMarkers(raw, num) {
@@ -1224,6 +1199,7 @@ function extractStimulusMarkers(raw, num) {
     };
   });
   const cleaned = [];
+  const lineMap = [];
   for (let i = 0; i < lines.length; i++) {
     if (removed.has(i)) continue;
     let line = lines[i];
@@ -1234,8 +1210,9 @@ function extractStimulusMarkers(raw, num) {
       line = line.slice(0, mk.index) + ' ' + line.slice(mk.index + mk.length);
     }
     cleaned.push(line);
+    lineMap.push(i);
   }
-  return { text: cleaned.join('\n'), stimuli };
+  return { text: cleaned.join('\n'), stimuli, lineMap };
 }
 
 function extractStimulusIntros(raw, num) {
@@ -1302,6 +1279,80 @@ function lineHasMarkerToken(line) {
   return Boolean(m && line[m.index - 1] !== '[' && line[m.index + m[0].length] !== ']');
 }
 
+const STIMULUS_DIRECTIVE_START = /^(?:carefully\s+)?(?:use|study|read|consider|refer\s+to|based\s+on|the\s+following|questions?)\b/i;
+
+function sharedSectionBoundary(line, index, lines) {
+  return explicitSectionHeading(line) || /^(?:objective|theory|multiple[- ]choice)\s+questions\s*[:.]?$/i.test(line.trim())
+    || corroboratedSectionHeading(lines, index) > index;
+}
+
+function nextStimulusAnchor(lines, index, nums) {
+  const line = lines[index].trim();
+  if (!STIMULUS_DIRECTIVE_START.test(line)) return false;
+  const next = stimulusIntroTargets(line);
+  return next.length > 0 && next.every(num => !nums.includes(num));
+}
+
+function readMarkerFirstStimulus(lines, from, sourceNum, limit) {
+  for (let i = from + 1; i < limit; i++) {
+    const line = lines[i];
+    if (stimulusStructuralLine(line) || sharedSectionBoundary(line, i, lines) || lineHasMarkerToken(line)) break;
+    if (!STIMULUS_DIRECTIVE_START.test(line.trim())) continue;
+    const nums = stimulusIntroTargets(line);
+    if (!nums.length) continue;
+    if (!STIMULUS_IMAGE_NOUN.test(line) || !/\babove\b[^\n]*\bquestions?\b/i.test(line)) break;
+    if (hasMalformedMarkerLine(lines, from, i + 1)) return null;
+    const explicit = extractMarkerRangeFromLines(lines, from, from);
+    const raw = lines.slice(from + 1, i + 1).join('\n');
+    const text = (sourceNum === null ? raw : raw.replace(/[^\S\n]+/g, ' ')).trim();
+    return { from, to: i + 1, stimulus: { sourceNum, nums: explicit.length ? explicit : nums,
+      marker: lines[from].trim(), text, source: 'marker' } };
+  }
+  return null;
+}
+
+// An explicit range proposes a source interval. Work on the original lines:
+// only its anchor is an intro, even if a line of its body looks like a rubric.
+function readRangedStimulus(lines, from, sourceNum, limit = lines.length) {
+  const intro = lines[from].trim();
+  if (stimulusMarkerLine(intro)) return readMarkerFirstStimulus(lines, from, sourceNum, limit);
+  if (!STIMULUS_DIRECTIVE_START.test(intro) || /\babove\b[^\n]*\bquestions?\b/i.test(intro) || lineHasMarkerToken(intro)) return null;
+  const nums = stimulusIntroTargets(intro);
+  if (!nums.length) return null;
+  if (STIMULUS_IMAGE_NOUN.test(intro)) {
+    let marker = from + 1;
+    while (marker < limit && !lines[marker].trim()) marker++;
+    if (marker >= limit || !stimulusMarkerLine(lines[marker])) return null;
+    let end = marker + 1;
+    while (end < limit && !lines[end].trim()) end++;
+    // Prose/caption between the marker and the next proven boundary still
+    // needs the legacy marker attachment rules, including Option D wrap safety.
+    if (end < limit && !stimulusStructuralLine(lines[end]) && !sharedSectionBoundary(lines[end], end, lines)
+        && !(end > marker + 1 && nextStimulusAnchor(lines, end, nums))) return null;
+    const explicit = extractMarkerRangeFromLines(lines, marker, marker);
+    return { from, to: marker + 1, stimulus: { sourceNum, nums: explicit.length ? explicit : nums,
+      marker: lines[marker].trim(), text: intro, source: 'marker' } };
+  }
+  let to = from + 1;
+  for (; to < limit; to++) {
+    const line = lines[to];
+    if (sharedSectionBoundary(line, to, lines) || (stimulusStructuralLine(line) && !stimulusListEntry(line))) break;
+    if (!lines[to - 1].trim()) {
+      if (nextStimulusAnchor(lines, to, nums)) break;
+      if (regionLineKind(line) === 'text' && !stimulusListEntry(line) && optionLinesAhead(lines, to, limit)) break;
+    }
+    if (lineHasMarkerToken(line)) return null;
+  }
+  while (to > from + 1 && !lines[to - 1].trim()) to--;
+  if (hasMalformedMarkerLine(lines, from, to)) return null;
+  const suffix = STIMULUS_INTRO_PREFIX.test(intro) ? intro.replace(STIMULUS_INTRO_PREFIX, '').trim() : '';
+  const body = (suffix ? [suffix] : []).concat(lines.slice(from + 1, to)).map(line => line.trim()).join('\n').trim();
+  if (!body || !body.split('\n').some(line => line && !MISSING_TEXT_RE.test(line))) return null;
+  const raw = lines.slice(from, to).join('\n');
+  const text = (sourceNum === null ? raw : raw.replace(/[^\S\n]+/g, ' ')).trim();
+  return { from, to, stimulus: { sourceNum, nums, marker: intro, text, source: 'intro', [OWNED_BODY]: body } };
+}
+
 function extractMarkerRangeFromLines(lines, start, end) {
   for (let i = start; i <= end; i++) {
     const standalone = lines[i].match(STIMULUS_MARKER_LINE);
@@ -1343,11 +1394,11 @@ function extractAnchoredInterQuestionBlocks(raw, num) {
   return { text, stimuli };
 }
 
-function extractOneAnchoredInterQuestionBlock(raw, num) {
+function completeOptionTail(raw) {
   const scanRaw = raw.replace(/(^|\n|\s)([A-F])\/[^\S\n]+/g, (m, lead, letter) => lead + letter + '.' + m.slice(lead.length + 2));
   const matches = optionLabelMatches(raw, scanRaw);
   const best = bestOptionCandidate(matches, raw);
-  if (!best || !hasCompleteOptionSet(best.picked)) return { text: raw, stimuli: [] };
+  if (!best || !hasCompleteOptionSet(best.picked)) return null;
   let last = best.picked.reduce((a, b) => b.start > a.start ? b : a);
   const pickedLetters = new Set(best.picked.map(option => option.letter));
   for (const letter of 'EF') {
@@ -1357,6 +1408,12 @@ function extractOneAnchoredInterQuestionBlock(raw, num) {
     const start = last.end + loose.index;
     last = { letter, start, end: start + loose[0].length };
   }
+  return raw.slice(last.end).trim() ? last : null;
+}
+
+function extractOneAnchoredInterQuestionBlock(raw, num) {
+  const last = completeOptionTail(raw);
+  if (!last) return { text: raw, stimuli: [] };
   const lines = raw.split('\n');
   const tailStart = lineIndexAt(raw, last.end) + 1;
   if (tailStart >= lines.length) return { text: raw, stimuli: [] };
@@ -1466,14 +1523,10 @@ function extractOneAnchoredInterQuestionBlock(raw, num) {
   return { text: cleaned.join('\n'), stimuli };
 }
 
-function extractLeadingStimuli(text) {
-  const m = /(?:^|\n)\s*(\d{1,3})\.\s+/.exec(text);
-  if (!m) return [];
-  const head = text.slice(0, m.index).trim();
-  if (!head) return [];
+function extractLegacyLeadingStimuli(lines) {
+  if (!lines.length) return [];
   // BLOCK-31: spaced initials in the passage are text, not option evidence.
-  if (countedOptionMatches(head).length >= 2) return [];
-  const lines = head.replace(/\r\n?/g, '\n').split('\n');
+  if (countedOptionMatches(lines.join('\n')).length >= 2) return [];
   let start = 0;
   while (start < lines.length && (!lines[start].trim() || sectionTitleLine(lines[start]))) start++;
   if (start >= lines.length) return [];
@@ -1481,21 +1534,15 @@ function extractLeadingStimuli(text) {
   const extracted = extractStimuli(body, null);
   if (extracted.stimuli.length) {
     const owner = extracted.stimuli[extracted.stimuli.length - 1];
-    // LF01 BLOCK-11: a heading after the leading stimulus' governed list is a
-    // section heading for the covered questions, not a trailing caption.
-    const ownerHasList = String(owner.text || '').split('\n').some(line => stimulusListEntry(line));
     // BLOCK-29: plain caption lines after the anchored block belong to the
     // leading stimulus; there is no question in the head to receive them.
     const caption = String(extracted.text || '').split('\n')
       .map(line => line.trim())
-      .filter(line => line && !stimulusStructuralLine(line) && !stimulusMarkerLine(line)
-        && !(ownerHasList && regionHeading(line)));
+      .filter(line => line && !stimulusStructuralLine(line) && !stimulusMarkerLine(line));
     if (caption.length) {
       owner.text = [owner.text, caption.join('\n')].filter(Boolean).join('\n');
     }
-    // LF01 BLOCK-11: a heading that trails a leading governed list is the
-    // heading region of the covered questions, not part of the stimulus body.
-    for (const stim of extracted.stimuli) trimLeadingListHeading(stim);
+    for (const stim of extracted.stimuli) stim[SHARED_LINE] += start;
     return extracted.stimuli;
   }
   const bodyLines = body.split('\n');
@@ -1508,30 +1555,24 @@ function extractLeadingStimuli(text) {
   const anchor = markerIndex >= 0 ? markerIndex : introIndex;
   const explicit = markerIndex >= 0 ? extractMarkerRangeFromLines(bodyLines, markerIndex, markerIndex) : [];
   const introRange = introIndex >= 0 ? stimulusBlockIntroRange(bodyLines, 0, bodyLines.length - 1) : [];
-  return [trimLeadingListHeading({
+  return [{
     sourceNum: null,
     nums: explicit.length ? explicit : introRange,
     marker: bodyLines[anchor].trim(),
     text: bodyLines.filter(line => !stimulusMarkerLine(line)).join('\n').trim(),
-    source: markerIndex >= 0 ? 'marker' : 'intro'
-  })];
+    source: markerIndex >= 0 ? 'marker' : 'intro',
+    [SHARED_LINE]: start + anchor
+  }];
 }
 
-function trimLeadingListHeading(stim) {
-  const body = String(stim.text || '').split('\n');
-  if (!body.some(line => stimulusListEntry(line))) return stim;
-  let end = body.length;
-  while (end > 0 && !body[end - 1].trim()) end--;
-  // LF01 BLOCK-12: a trailing all-caps governed enumerator is list body, so the
-  // trim stops there instead of eating the last entry.
-  while (end > 0 && regionHeading(body[end - 1].trim()) && !stimulusListEntry(body[end - 1])) end--;
-  stim.text = body.slice(0, end).join('\n').trim();
-  return stim;
+function extractLeadingStimuli(text) {
+  return splitRegions(text)[OWNED_STIMULI] || [];
 }
 
 function extractStimuli(raw, num) {
   const marked = extractStimulusMarkers(raw, num);
   const intro = extractStimulusIntros(marked.text, num);
+  for (const stim of intro.stimuli) if (marked.lineMap) stim.at = marked.lineMap[stim.at];
   const ordered = marked.stimuli.concat(intro.stimuli).sort((a, b) => a.at - b.at);
   return {
     text: intro.text,
@@ -1540,18 +1581,19 @@ function extractStimuli(raw, num) {
       nums: stim.nums,
       marker: stim.marker,
       text: stim.text,
-      source: stim.source
+      source: stim.source,
+      [SHARED_LINE]: stim.at
     }))
   };
 }
 
-function applyStimulusFlags(items, leadingStimuli) {
+function collectStimulusBodies(items, leadingStimuli) {
   const list = Array.isArray(items) ? items : [];
   const byNum = new Map();
+  const bodies = new Map();
   for (const item of list) {
     if (!item || typeof item !== 'object') continue;
     if (Object.prototype.hasOwnProperty.call(item, 'needsImage')) delete item.needsImage;
-    if (Object.prototype.hasOwnProperty.call(item, 'constantText')) delete item.constantText;
     if (Number.isInteger(item.num)) byNum.set(item.num, item);
   }
   let order = 0;
@@ -1576,12 +1618,15 @@ function applyStimulusFlags(items, leadingStimuli) {
     stim.missing = [];
     const img = stimulusNeedsImage(stim);
     stim.needsImage = img;
-    const ct = img ? '' : stripStimulusIntro(stim.text);
+    const ct = img ? '' : (stim[OWNED_BODY] ?? stripStimulusIntro(stim.text));
     const hasMissing = MISSING_TEXT_RE.test(stim.text || '');
     for (const n of nums) {
       const target = byNum.get(n);
       if (target) {
-        if (ct) target.constantText = target.constantText ? target.constantText + '\n\n' + ct : ct;
+        if (ct) {
+          if (!bodies.has(target)) bodies.set(target, []);
+          bodies.get(target).push(ct);
+        }
         if (img) target.needsImage = true;
         if (hasMissing) flagMissing(target);
       } else {
@@ -1608,6 +1653,13 @@ function applyStimulusFlags(items, leadingStimuli) {
       for (const stim of item.stimuli) applyOne(stim, item.num, item);
     }
   }
+  return bodies;
+}
+
+function applyStimulusFlags(items, leadingStimuli) {
+  const list = Array.isArray(items) ? items : [];
+  const bodies = collectStimulusBodies(list, leadingStimuli);
+  projectConstantText(list, [], bodies, [], true);
   return list;
 }
 
@@ -1627,16 +1679,17 @@ function optionInlineMatches(raw) {
 
 function parseQuestion(chunk) {
   const { num, text } = chunk || {};
-  const normalized = String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n');
+  const normalized = String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ');
   const inter = extractAnchoredInterQuestionBlocks(normalized, num);
   const extracted = extractStimuli(inter.text, num);
-  const stimuli = extracted.stimuli.concat(inter.stimuli.map(stim => ({
+  const stimuli = (chunk?.[OWNED_STIMULI] || []).concat(extracted.stimuli, inter.stimuli.map(stim => ({
     sourceNum: stim.sourceNum,
     nums: stim.nums,
     marker: stim.marker,
     text: stim.text,
-    source: stim.source
-  })));
+    source: stim.source,
+    [SHARED_LINE]: stim.at
+  }))).sort(sourceOrder);
   const raw = extracted.text.replace(/\n{3,}/g, '\n\n');
   // Options stay one line; stems keep blank-line paragraphs and fold single wraps.
   const clean = s => s.replace(/\s+/g, ' ').trim();
@@ -1969,19 +2022,14 @@ function parseKey(t) {
 
 const PASSAGE_DIVIDER_LINE = /^\s*={3,}\s*$/;
 const PASSAGE_GAP_TOKEN = /\.{2,}\s*\d{1,3}\.?\s*\.{2,}/;
-const PASSAGE_SECTION_LINE = /^\s*(?:SECTION|PART|PAPER)\s+[A-Z0-9IVXLC]+\b([^\n]*)$/i;
+const PASSAGE_SECTION_LINE = /^(?:section|part|paper)[^\S\n]+(?:[a-z]|\d+|[ivxlcdm]+)\b(.*)$/i;
+const PASSAGE_SECTION_SEPARATOR = /^(?:[:–—]|[.-](?=\s|$))/;
+const PASSAGE_SECTION_ROLE = /^(?:comprehension|reading\s+skills)$/i;
 const PASSAGE_INTRO_CUE = /^\s*(?:(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|the\s+following|below|above)\b[^\n]*(?:\b(?:passage|extract|comprehension)\b|\b(?:answer\b[^\n]{0,40}\bquestions?|questions?\s+(?:\d{1,3}|that\s+follow|below|on\s+it))\b)|answer\s+(?:all\s+)?(?:the\s+)?questions?\b)/i;
 const PASSAGE_INTRO_START = /^\s*(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|answer|the\s+following)\b/i;
-
-function isPassageHeadingLine(line, allowTitleGuess = true) {
-  const t = String(line == null ? '' : line).trim();
-  if (!t || t.length > 90 || /\?$/.test(t) || PASSAGE_GAP_TOKEN.test(t)) return false;
-  const match = t.match(PASSAGE_SECTION_LINE);
-  if (!match) return false;
-  const rest = String(match[1] || '').trim();
-  return !rest || /^[:.\-–—]/.test(rest) || !/[a-z]/.test(rest)
-    || (allowTitleGuess && /^[A-Z][^.!?]*$/.test(rest));
-}
+const PASSAGE_ANSWER_DIRECTIVE = /\banswer\s+(?:all\s+)?(?:the\s+)?(?:following\s+)?questions?\b/i;
+const PASSAGE_RANGE = /\bquestions?\b[^.\n]{0,40}?\b(\d{1,3})\s*(?:to|and|[-–—])\s*(\d{1,3})\b/i;
+const PASSAGE_RUBRIC_TAIL = /^(?:(?:and\s+)?answer\b|(?:the\s+)?questions?\s*(?=$|\d|that\s+follow|below|on\s+it)|that\s+follow\b|on\s+it\b|(?:to\s+|and\s+)?\d{1,3}\b)/i;
 
 function passageIntroEnd(lines, start) {
   const first = String(lines[start] || '').trim();
@@ -1990,11 +2038,12 @@ function passageIntroEnd(lines, start) {
   let end = start + 1;
   if (!(PASSAGE_INTRO_CUE.test(first) && /[.!?:]$/.test(first))) {
     for (let i = start + 1; i < lines.length && i < start + 4; i++) {
-      if (/[.!?:]$/.test(joined)) break;
+      if (/[.!?:]$/.test(joined) || PASSAGE_RANGE.test(joined)) break;
       const next = String(lines[i] || '').trim();
-      if (!next || PASSAGE_DIVIDER_LINE.test(next) || isPassageHeadingLine(next) || PASSAGE_GAP_TOKEN.test(next)) break;
-      if (!/^(?:[a-z]|questions?\b|on\s+it\b|that\s+follow\b|\d)/i.test(next)) break;
-      if (/^[A-Z]/.test(next) && !/^(?:questions?\b|on\s+it\b|that\s+follow\b)/i.test(next)) break;
+      if (!next || PASSAGE_DIVIDER_LINE.test(next) || PASSAGE_SECTION_LINE.test(next) || PASSAGE_GAP_TOKEN.test(next)) break;
+      const wrappedSubject = !PASSAGE_INTRO_CUE.test(joined) && /\b(?:the|following|below|above|read|study|use|consider|to)$/i.test(joined)
+        && /^(?:the\s+)?(?:passage|extract|comprehension)\b/i.test(next);
+      if (!wrappedSubject && !PASSAGE_RUBRIC_TAIL.test(next)) break;
       joined += ' ' + next;
       end = i + 1;
       if (joined.length > 280) return -1;
@@ -2005,48 +2054,101 @@ function passageIntroEnd(lines, start) {
   return end;
 }
 
-function isPassageComprehensionTitle(rest) {
-  return /^comprehension$/i.test(String(rest == null ? '' : rest).trim());
+function sectionRemainder(line) {
+  const text = line.trim();
+  if (text.length > 90 || /\?$/.test(text) || PASSAGE_GAP_TOKEN.test(text)) return null;
+  const match = PASSAGE_SECTION_LINE.exec(text);
+  return match ? match[1].trim() : null;
 }
 
-// LF02 D-116: a passage/cloze body starts after any leading intro/rubric or
-// section-heading lines, whether above or below the heading, and drops markers/dividers.
-function stripPassageIntro(text, { comprehension = false } = {}) {
+function explicitSectionHeading(line) {
+  const title = sectionRemainder(line);
+  return title !== null && (!title || PASSAGE_SECTION_SEPARATOR.test(title) || PASSAGE_SECTION_ROLE.test(title));
+}
+
+function corroboratedSectionHeading(lines, start) {
+  // A free-form title needs a corroborating rubric. Casing and the last
+  // consumed line cannot tell a title from the start of an OCR-wrapped sentence.
+  const title = sectionRemainder(lines[start]);
+  if (!title || /[.!?]/.test(title)) return -1;
+  let next = start + 1;
+  while (next < lines.length && !lines[next].trim()) next++;
+  const end = passageIntroEnd(lines, next);
+  return end > next && PASSAGE_ANSWER_DIRECTIVE.test(lines.slice(next, end).join(' ')) ? end : -1;
+}
+
+// Resolve source ownership before rendering the body. Leave all subsequent
+// lines in the body, even if they resemble a title or rubric.
+function readPassageBody(text) {
   const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n')
     .filter(line => !STIMULUS_MARKER_LINE.test(line) && !PASSAGE_DIVIDER_LINE.test(line));
   let start = 0;
-  let afterRubric = false;
-  let afterTitle = false;
+  let range = null;
   while (start < lines.length) {
     while (start < lines.length && !lines[start].trim()) start++;
     if (start >= lines.length) break;
-    if (isPassageHeadingLine(lines[start])) {
-      const titleOnly = !isPassageHeadingLine(lines[start], false);
-      // After a complete rubric, an adjacent lowercase continuation can make
-      // this title-shaped line prose unless its whole remainder is the
-      // section-role word Comprehension. After a consumed title, the same
-      // continuation is prose only when the section keyword itself is lowercase;
-      // a capitalized heading keyword still marks a following heading.
-      if (titleOnly && (afterRubric || afterTitle)) {
-        const restMatch = String(lines[start]).match(PASSAGE_SECTION_LINE);
-        const restText = restMatch ? String(restMatch[1] || '').trim() : '';
-        const lowerKeyword = /^[ ]*(?:section|part|paper)\b/.test(String(lines[start]));
-        if (!isPassageComprehensionTitle(restText)
-            && /^[a-z]/.test(lines[start + 1] || '') && passageIntroEnd(lines, start + 1) < 0
-            && (!afterTitle || lowerKeyword)) break;
-      }
-      afterTitle = titleOnly;
-      afterRubric = false;
-      start++;
+    if (explicitSectionHeading(lines[start])) { start++; continue; }
+    const headingEnd = corroboratedSectionHeading(lines, start);
+    const next = headingEnd > start ? headingEnd : passageIntroEnd(lines, start);
+    if (next <= start) break;
+    if (!range) range = passageRange(lines.slice(start, next).join(' '));
+    start = next;
+  }
+  return { text: lines.slice(start).join('\n').replace(/\n{3,}/g, '\n\n').trim(), range };
+}
+
+function passageRange(text) {
+  const match = text.match(PASSAGE_RANGE);
+  if (!match) return null;
+  const from = +match[1];
+  const to = +match[2];
+  return from > 0 && to >= from && to - from <= 50 ? { from, to } : null;
+}
+
+function ownedLineMask(lines, claims) {
+  const mask = new Uint8Array(lines.length);
+  for (const { from, to } of claims) mask.fill(1, from, to);
+  return mask;
+}
+
+function projectQuestionLines(lines, claims) {
+  const owned = ownedLineMask(lines, claims);
+  return lines.map((line, index) => owned[index] ? '' : line).join('\n');
+}
+
+function governedImageAnchor(line) {
+  if (stimulusMarkerLine(line)) {
+    const marker = STIMULUS_MARKER_LINE.exec(line);
+    return parseStimulusRange(marker[1] || marker[2] || '').length > 0;
+  }
+  return STIMULUS_DIRECTIVE_START.test(line.trim()) && STIMULUS_IMAGE_NOUN.test(line)
+    && stimulusIntroTargets(line).length > 0;
+}
+
+function passageImagePreamble(lines, from, to, above) {
+  let start = from;
+  while (start < to && (!lines[start].trim() || explicitSectionHeading(lines[start]))) start++;
+  let sawMarker = false;
+  let namedRubric = Boolean(above && stimulusIntroTargets(lines[above.line]).length);
+  for (let i = start; i < to;) {
+    const line = lines[i];
+    if (!line.trim() || explicitSectionHeading(line)) { i++; continue; }
+    if (governedImageAnchor(line)) return start;
+    if (stimulusMarkerLine(line)) {
+      if (namedRubric) return start;
+      sawMarker = true;
+      i++;
       continue;
     }
-    const nextStart = passageIntroEnd(lines, start);
-    if (nextStart <= start) break;
-    afterRubric = comprehension && /[.!?:]$/.test(lines[nextStart - 1].trim());
-    afterTitle = false;
-    start = nextStart;
+    const end = passageIntroEnd(lines, i);
+    if (end <= i || end > to) break;
+    if (stimulusIntroTargets(lines.slice(i, end).map(t => t.trim()).join(' ')).length) {
+      if (sawMarker) return start;
+      namedRubric = true;
+    }
+    i = end;
   }
-  return lines.slice(start).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return above && governedImageAnchor(lines[above.line]) ? start : -1;
 }
 
 const OCRComprehension = (function () {
@@ -2055,7 +2157,6 @@ const OCRComprehension = (function () {
 
 const HEADING = /^[^\S\n]*(?:PASSAGE|COMPREHENSION(?:\s+PASSAGE)?|EXTRACT)[^\S\n]+([IVXLC]+|\d{1,3})\b[^\S\n]*[:.\-–—]?[^\S\n]*(.*)$/i;
 const INSTRUCTION = /^\s*(?:read|study|use|refer\s+to|the\s+following)\b/i;
-const INSTRUCTION_RANGE = /\bquestions?\b[^.\n]{0,40}?\b(\d{1,3})\s*(?:to|and|[-–—])\s*(\d{1,3})\b/i;
 const QUESTION_START = /^\s*(\d{1,3})\s*[.)]\s+\S/;
 const KEY_HEADING = /^\s*(?:ANSWERS?|KEY|SCHEME|SOLUTIONS?)\b[^\n]{0,80}$/i;
 const KEY_ENTRY = /^\s*\(?\d{1,3}\)?\s*[.)\-:]?\s*\(?[A-F]\)?\s*(?:$|[-–—/|:,;=]\s)/i;
@@ -2073,14 +2174,18 @@ function headingOf(line) {
 function isKeyLine(line) {
   const text = String(line == null ? '' : line).trim();
   if (!text || text.length > 80) return false;
-  return KEY_HEADING.test(text) || KEY_ENTRY.test(text);
+  return stimulusKeyHeading(text) || KEY_ENTRY.test(text) || keyRunLine(text);
 }
 
 function isBoundary(lines, index) {
   const line = lines[index];
   if (headingOf(line)) return true;
   if (DIVIDER.test(line)) return true;
-  return isKeyLine(line);
+  if (isKeyLine(line)) return true;
+  if (!KEY_HEADING.test(line)) return false;
+  let next = index + 1;
+  while (next < lines.length && !lines[next].trim()) next++;
+  return isKeyLine(lines[next]);
 }
 
 function paragraphs(lines) {
@@ -2123,28 +2228,38 @@ function splitOptions(stem) {
   return { question, options };
 }
 
-function instructionRange(lines, headingIndex) {
+function instructionRange(lines, headingIndex, occupied) {
   let above = headingIndex - 1;
-  while (above >= 0 && !String(lines[above] || '').trim()) above--;
-  if (above < 0 || !INSTRUCTION.test(lines[above])) return null;
-  const match = String(lines[above]).match(INSTRUCTION_RANGE);
-  if (!match) return null;
-  const from = +match[1];
-  const to = +match[2];
-  if (!(from > 0) || to < from || to - from > 50) return null;
-  return { line: above, from, to };
+  while (above >= 0 && !occupied[above] && !lines[above].trim()) above--;
+  if (above < 0 || occupied[above] || !INSTRUCTION.test(lines[above])) return null;
+  const range = passageRange(lines[above]);
+  return range && { line: above, ...range };
 }
 
-function scanContexts(lines, warnings, removed) {
+function separateGovernedScope(lines, index, questionIndex, occupied) {
+  const line = lines[index];
+  if (!governedImageAnchor(line) && !(STIMULUS_DIRECTIVE_START.test(line.trim()) && stimulusIntroTargets(line).length)) return false;
+  let next = index + 1;
+  while (next < lines.length && !occupied[next] && !QUESTION_START.test(lines[next]) && !isBoundary(lines, next)) next++;
+  const stem = !occupied[next] && QUESTION_START.exec(lines[next] || '');
+  const nums = stimulusMarkerLine(line)
+    ? extractMarkerRangeFromLines(lines, index, index) : stimulusIntroTargets(line);
+  return stem && nums.includes(+stem[1]) && (governedImageAnchor(line) || readRangedStimulus(lines, index, null, next))
+    && completeOptionTail(lines.slice(questionIndex, index).join('\n'));
+}
+
+function scan(lines, occupied = new Uint8Array(lines.length)) {
   const contexts = [];
+  const claims = [];
+  const warnings = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!headingOf(lines[i])) continue;
+    if (occupied[i] || !headingOf(lines[i])) continue;
     const title = String(lines[i]).trim();
-    const range = instructionRange(lines, i);
-    const removeFrom = range ? range.line : i;
+    const above = instructionRange(lines, i, occupied);
+    const removeFrom = above ? above.line : i;
     let start = -1;
     for (let j = i + 1; j < lines.length; j++) {
-      if (isBoundary(lines, j)) break;
+      if (occupied[j] || isBoundary(lines, j)) break;
       if (QUESTION_START.test(lines[j])) {
         start = j;
         break;
@@ -2154,34 +2269,43 @@ function scanContexts(lines, warnings, removed) {
       warnings.push(title + ' has fewer than two linked questions; read as ordinary text.');
       continue;
     }
-    let end = lines.length;
-    for (let k = start + 1; k < lines.length; k++) {
-      if (headingOf(lines[k]) || DIVIDER.test(lines[k])) {
-        end = k;
-        break;
-      }
-      if (isKeyLine(lines[k]) && (k + 1 >= lines.length || isKeyLine(lines[k + 1]))) {
-        end = k;
-        break;
-      }
+    const bodyLines = lines.slice(i + 1, start);
+    // A numbered visual directive or ranged marker owns its own data. A
+    // printed PASSAGE wrapper cannot convert that evidence into prose.
+    const visual = passageImagePreamble(lines, i + 1, start, above);
+    if (visual >= 0) {
+      claims.push({ from: i, to: visual });
+      i = start - 1;
+      continue;
     }
+    const body = readPassageBody(paragraphs(bodyLines));
+    const range = above || body.range;
     const targets = [];
-    for (let k = start; k < end; k++) {
-      const match = String(lines[k]).match(QUESTION_START);
+    let end = start;
+    let questionIndex = start;
+    for (; end < lines.length; end++) {
+      const line = lines[end];
+      if (occupied[end] || headingOf(line) || DIVIDER.test(line) || (end > start && sharedSectionBoundary(line, end, lines))
+          || (isKeyLine(line) && (end + 1 >= lines.length || isKeyLine(lines[end + 1])))) break;
+      const match = QUESTION_START.exec(line);
+      if (!match && end > questionIndex && separateGovernedScope(lines, end, questionIndex, occupied)) break;
       if (!match) continue;
+      questionIndex = end;
       const num = +match[1];
+      if (range && (num < range.from || num > range.to)) {
+        if (targets.length) break;
+        continue;
+      }
       if (num > 0 && targets.indexOf(num) === -1) targets.push(num);
     }
-    const bodyLines = lines.slice(i + 1, start);
-    const text = stripPassageIntro(paragraphs(bodyLines), { comprehension: true });
     if (targets.length < 2) {
       warnings.push(title + ' links fewer than two questions; read as ordinary text.');
       continue;
     }
-    if (!text) {
+    if (!body.text) {
       warnings.push(title + ' has no passage text; left unlinked.');
       if (!bodyLines.some(line => STIMULUS_INTRO.test(line) && STIMULUS_IMAGE_NOUN.test(line))) {
-        for (let r = removeFrom; r < start; r++) removed.push(r);
+        claims.push({ from: removeFrom, to: start });
         i = start - 1;
       }
       continue;
@@ -2202,7 +2326,7 @@ function scanContexts(lines, warnings, removed) {
       order: contexts.length + 1,
       type: 'comprehension',
       title,
-      text,
+      text: body.text,
       targets,
       expectedCount,
       evidence: {
@@ -2213,29 +2337,21 @@ function scanContexts(lines, warnings, removed) {
         source: range ? 'instruction' : 'heading'
       }
     });
-    for (let r = removeFrom; r < start; r++) removed.push(r);
+    claims.push({ from: removeFrom, to: start });
     i = start - 1;
   }
-  return contexts;
+  return { contexts, warnings, claims };
 }
 
 function detect(raw) {
-  const source = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n');
-  const lines = source.split('\n');
-  const warnings = [];
-  const removed = [];
-  const contexts = scanContexts(lines, warnings, removed);
-  if (!removed.length) return { text: source, contexts, warnings };
-  const drop = new Set(removed);
-  return {
-    text: lines.map((line, index) => (drop.has(index) ? '' : line)).join('\n'),
-    contexts,
-    warnings
-  };
+  const lines = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').split('\n');
+  const { contexts, warnings, claims } = scan(lines);
+  return { text: projectQuestionLines(lines, claims), contexts, warnings };
 }
 
 const OCRComprehension = {
   detect,
+  scan,
   splitOptions
 };
 return OCRComprehension;
@@ -2412,7 +2528,7 @@ function readTable(lines, instructionIndex, warnings) {
   const found = titleAbove(lines, instructionIndex);
   const title = found ? found.title : 'Cloze passage';
   const passage = paragraphs(lines.slice(instructionIndex + 1, header));
-  const body = stripPassageIntro(passage.raw);
+  const body = readPassageBody(passage.raw).text;
   const gaps = gapNumbers(body);
   const say = reason => {
     warnings.push(title + ' cloze table for ' + rows[0].num + '-' + rows[rows.length - 1].num
@@ -2440,13 +2556,11 @@ function readTable(lines, instructionIndex, warnings) {
 
 // A blocked set keeps a refused group in the source text so the caller can
 // parse its rows as ordinary questions instead of dropping them.
-function detect(raw, blocked) {
-  const source = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n');
-  const lines = source.split('\n');
+function scan(lines, blocked) {
   const warnings = [];
   const contexts = [];
   const items = [];
-  const removed = [];
+  const claims = [];
 
   for (let i = 0; i < lines.length; i++) {
     const instruction = expandTabs(lines[i]);
@@ -2475,19 +2589,23 @@ function detect(raw, blocked) {
     table.rows.forEach((row, index) => {
       items.push({ num: row.num, question: 'Choose the option that best fills gap ' + row.num + '.',
         a: row.cells[0], b: row.cells[1], c: row.cells[2], d: row.cells[3], e: '', f: '', flags: [],
-        contextRef: context.id, contextPosition: String(index + 1), contextSlot: '', constantText: context.text });
+        contextRef: context.id, contextPosition: String(index + 1), contextSlot: '' });
     });
-    for (let r = table.from; r <= table.end; r++) removed.push(r);
+    claims.push({ from: table.from, to: table.end + 1 });
     i = table.end;
   }
 
-  if (!removed.length) return { text: source, contexts: [], items: [], warnings };
-
-  const drop = new Set(removed);
-  return { text: lines.map((line, index) => (drop.has(index) ? '' : line)).join('\n'), contexts, items, warnings };
+  return { contexts, items, warnings, claims };
 }
 
-const OCRCloze = { detect, columnStarts, cellsOf };
+function detect(raw, blocked) {
+  const lines = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').split('\n');
+  const { contexts, items, warnings, claims } = scan(lines, blocked);
+  projectConstantText(items, contexts);
+  return { text: projectQuestionLines(lines, claims), contexts, items, warnings };
+}
+
+const OCRCloze = { detect, scan, columnStarts, cellsOf };
 return OCRCloze;
 })();
 
@@ -2524,7 +2642,7 @@ function renumberContexts(contexts, items) {
   }
 }
 
-function linkComprehension(contexts, items, warnings, engine) {
+function bindComprehension(contexts, items, warnings, engine) {
   const byNum = new Map();
   for (const item of items) {
     if (item && Number.isInteger(item.num) && !byNum.has(item.num)) byNum.set(item.num, item);
@@ -2556,11 +2674,32 @@ function linkComprehension(contexts, items, warnings, engine) {
       item.contextRef = context.id;
       item.contextPosition = String(index + 1);
       item.contextSlot = "";
-      item.constantText = context.text;
       linked++;
     });
     context.linkedCount = linked;
   }
+}
+
+// Constant Text has one writer. Context links, ranged prose and image evidence
+// are resolved before projecting a saveable body onto any question.
+function projectConstantText(items, contexts, stimulusBodies = new Map(), warnings = [], clearUnowned = false) {
+  const byRef = new Map(contexts.map(context => [context.id, context.text]));
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const context = byRef.get(item.contextRef);
+    const stimulus = stimulusBodies.get(item)?.join('\n\n');
+    if (context && stimulus && context !== stimulus) {
+      item.flags.push('conflicting shared text');
+      warnings.push(`question ${item.num} has both passage text and a different ranged stimulus; check the paste.`);
+    }
+    if (context || stimulus) item.constantText = context || stimulus;
+    else if (clearUnowned) delete item.constantText;
+  }
+}
+
+function linkComprehension(contexts, items, warnings, engine) {
+  bindComprehension(contexts, items, warnings, engine);
+  projectConstantText(items, contexts);
 }
 
 function keyWarnings(key, conflicts, contexts, warnings) {
@@ -2584,15 +2723,15 @@ function parseBody(text) {
   let items = regioned.chunks.map(item => parseQuestion(item));
   items = inferMissingGapNums(items);
   items = flagNumberingGaps(items);
-  items = applyStimulusFlags(items, extractLeadingStimuli(fixed));
-  return { salvage, sections, header, items, regions: regioned.regions };
+  return { salvage, sections, header, items, regions: regioned.regions, leadingStimuli: regioned[OWNED_STIMULI] };
 }
 
 function detectContexts(source, engine, cloze, blocked) {
-  const table = cloze ? cloze.detect(source, blocked) : { text: source, contexts: [], items: [], warnings: [] };
-  const passage = engine ? engine.detect(table.text) : { text: table.text, contexts: [], warnings: [] };
+  const lines = String(source).replace(/\r\n?/g, '\n').split('\n');
+  const table = cloze.scan(lines, blocked);
+  const passage = engine.scan(lines, ownedLineMask(lines, table.claims));
   return {
-    text: passage.text,
+    text: projectQuestionLines(lines, table.claims.concat(passage.claims)),
     contexts: passage.contexts.concat(table.contexts),
     clozeItems: table.items || [],
     warnings: table.warnings.concat(passage.warnings || [])
@@ -2649,6 +2788,7 @@ function parsePaste(raw) {
   detected.contexts = deduped.contexts;
   detected.clozeItems = deduped.items;
   const { salvage, sections, header } = parsed;
+  const stimulusBodies = collectStimulusBodies(parsed.items, parsed.leadingStimuli);
   let items = mergeClozeItems(parsed.items, detected.clozeItems);
   if (salvage.salvaged) {
     items.forEach(item => {
@@ -2657,7 +2797,8 @@ function parsePaste(raw) {
   }
   const keyInfo = sections.answers ? parseKeyDetailed(sections.answers) : { key: null, conflicts: [] };
   const warnings = detected.warnings.slice();
-  if (engine) linkComprehension(detected.contexts, items, warnings, engine);
+  if (engine) bindComprehension(detected.contexts, items, warnings, engine);
+  projectConstantText(items, detected.contexts, stimulusBodies, warnings);
   renumberContexts(detected.contexts, items);
   keyWarnings(keyInfo.key, keyInfo.conflicts, detected.contexts, warnings);
   return {

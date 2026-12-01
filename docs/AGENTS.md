@@ -13,7 +13,7 @@ features.
 ## Canonical parser core
 
 The pure, canonical parser implementation lives in `src/parser/core.js` (API
-version `2.5.11`). It contains the pure comprehension and cloze engines,
+version `2.5.25` in LF02). It contains the pure comprehension and cloze engines,
 including scoped `(a)`-`(d)` parsing, gap/table detection, column inference, and
 synthesized cloze items. Node resolves this module through `require` for the
 historical parser suite, and `deployed/admin_questions.php` loads it from
@@ -47,8 +47,9 @@ Git rollback reference.
 
 ### Region model (RM01)
 
-`splitRegions(text)` classifies every line once as `blank`, `divider`, `key`,
-`stem`, `option`, `heading`, `instruction`, or `text`, then applies three rules:
+`splitRegions(text)` records candidate line kinds (`blank`, `divider`, `key`,
+`stem`, `option`, `heading`, `instruction`, or `text`) and resolves confirmed
+ranged stimulus spans before routing ordinary headings or instructions:
 
 - Options bind to the nearest preceding stem; headings and instructions bind to
 the nearest following stem. A heading or instruction after an option block is
@@ -227,6 +228,12 @@ The shared-text/context subsystem is archived under
 | Dry/live run state | Dry and live have separate state, panels, progress, and blockers and are mutually exclusive; auto dry runs after Load/key-only Load and becomes `STALE` when its inputs change (event-driven; no stored-stamp poll). Live `COMPLETE` beats Stop; a live run token stops an old loop from overwriting a new Load's idle state, and an unexpected run error ends `BLOCKED`; reload state comes only from `deriveLiveState(queue, savedLog)`, with no run-state key and no auto-resume (D-58; INV-90, INV-91). |
 
 ## Field contract
+
+Passage and cloze preambles use the same ownership rule (SPEC §4 stage 3c).
+Do not let casing or an earlier stripped title decide whether to discard the
+next line. Preserve the first unproven line and its continuation as body text.
+Keep ownership on source spans across competing scanners. Only the final body
+projection writes `constantText`; do not let each detector fill or overwrite it.
 
 `docs/SPEC.md` §3.5 is authoritative for what each native form field accepts.
 `question_text` and options A–D never receive section headings, instruction

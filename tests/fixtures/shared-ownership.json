@@ -1,0 +1,66 @@
+[
+  {
+    "name": "an undotted rubric stops before lowercase passage prose",
+    "paste": "PASSAGE I\nRead the passage below and answer questions 1 and 2\nthe market opened before dawn.\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["the market opened before dawn.", "the market opened before dawn."],
+    "targets": [[1, 2]],
+    "stimuli": [],
+    "images": []
+  },
+  {
+    "name": "a recognized passage ends before a separately governed diagram",
+    "paste": "PASSAGE I\nRead the passage below and answer questions 1 and 2.\nThe market opened before dawn.\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four\n\nUse the diagram below to answer questions 3 and 4.\n[diagram]\n\n3. Which answer best fits question 3? (a) One (b) Two (c) Three (d) Four\n4. Which answer best fits question 4? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["The market opened before dawn.", "The market opened before dawn.", "", ""],
+    "targets": [[1, 2]],
+    "stimuli": [[3, 4]],
+    "images": [3, 4]
+  },
+  {
+    "name": "a later text scope owns its own questions",
+    "paste": "Read the passage below and answer questions 1 and 2.\nPASSAGE I\nThe market opened before dawn.\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four\n\nUse the information below to answer questions 3 and 4.\nThe railway closed after the storm.\n\n3. Which answer best fits question 3? (a) One (b) Two (c) Three (d) Four\n4. Which answer best fits question 4? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["The market opened before dawn.", "The market opened before dawn.", "The railway closed after the storm.", "The railway closed after the storm."],
+    "targets": [[1, 2]],
+    "stimuli": [[3, 4]],
+    "images": []
+  },
+  {
+    "name": "a PASSAGE wrapper leaves positive diagram evidence intact",
+    "paste": "PASSAGE I\nUse the diagram below to answer questions 1 and 2.\n[diagram]\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["", ""],
+    "targets": [],
+    "stimuli": [[1, 2]],
+    "images": [1, 2]
+  },
+  {
+    "name": "two independently introduced texts stay separate between questions",
+    "paste": "1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n\nUse the information below to answer question 2.\nA coastal town had one ferry.\n\nUse the information below to answer question 3.\nA mountain town had one train.\n\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four\n3. Which answer best fits question 3? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["", "A coastal town had one ferry.", "A mountain town had one train."],
+    "targets": [],
+    "stimuli": [[2], [3]],
+    "images": []
+  },
+  {
+    "name": "a rubric-shaped line inside one paragraph stays in the stimulus",
+    "paste": "Use the information below to answer questions 1 and 2.\nThe editor read the printed message aloud:\nUse the following list to answer questions 1 and 2, she said.\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["The editor read the printed message aloud:\nUse the following list to answer questions 1 and 2, she said.", "The editor read the printed message aloud:\nUse the following list to answer questions 1 and 2, she said."],
+    "targets": [],
+    "stimuli": [[1, 2]],
+    "images": []
+  },
+  {
+    "name": "ordinary Answers prose does not open a key boundary",
+    "paste": "PASSAGE I\nAnswers were hard to come by.\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["Answers were hard to come by.", "Answers were hard to come by."],
+    "targets": [[1, 2]],
+    "stimuli": [],
+    "images": []
+  },
+  {
+    "name": "a numbered marker after a passage rubric stays visual",
+    "paste": "PASSAGE I\nRead the passage below and answer questions 1 and 2.\n[diagram: 1-2]\n\n1. Which answer best fits question 1? (a) One (b) Two (c) Three (d) Four\n2. Which answer best fits question 2? (a) One (b) Two (c) Three (d) Four",
+    "bodies": ["", ""],
+    "targets": [],
+    "stimuli": [[1, 2]],
+    "images": [1, 2]
+  }
+]
