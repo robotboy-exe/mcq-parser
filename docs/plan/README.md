@@ -13,9 +13,9 @@ Last updated: 2026-12-01.
   settled from 4 phases to 3). Active map: [`phase-map.md`](prompts/phase-map.md).
 - Cycle base: `5e39d69`. Cycle scratch integration line:
   `scratch/live-fixes-cycle` (`LF01` fast-forward integrated at `f4613b0`;
-  each remaining package is implemented on a short-lived `scratch/lfNN-*`
-  branch and pushed for independent review before merging into the scratch cycle
-  line).
+  `LF02` fast-forward integrated at `fe23734`; each remaining package is
+  implemented on a short-lived `scratch/lfNN-*` branch and pushed for
+  independent review before merging into the scratch cycle line).
 - `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
   `experiments-alt` remain read-only during phases; any `release-workspace`
   packaging or `main` merge waits for a separate explicit owner authorization
@@ -307,6 +307,11 @@ Last updated: 2026-12-01.
   question POSTs). Committed and pushed to `scratch/lf02-passage-boundary` on
   the owner's explicit request; independent re-review of the frozen matrix is
   required before integration.
+- LF02 phase-2 re-review 8 (2026-12-01, candidate `67d212b`, published at
+  `fe23734`): [`live-fixes-2026-12-phase-2-re-review-8.md`](reviews/live-fixes-2026-12-phase-2-re-review-8.md)
+  returned `PASS`, closing `BLOCK-15`/`BLOCK-16` on their frozen checklists with
+  no open `BLOCK`/`FIX` (`BLOCK-1`–`BLOCK-14` previously closed). LF02 is `done`
+  and fast-forward integrated into `scratch/live-fixes-cycle` at `fe23734`.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -628,7 +633,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
-| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | in progress — `BLOCK-1`–`BLOCK-14` closed; `BLOCK-15`/`BLOCK-16` fixed and pushed on `scratch/lf02-passage-boundary` (`2.5.26` / `2.4.28`), pending independent re-review | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed |
+| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed |
 | 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
 
 Status lives only in this table; the active map maps phase numbers to these
@@ -704,7 +709,7 @@ verifies the detail path with the rest of Release A.
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
-| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | in progress — re-review 7 closed `BLOCK-14` and opened `BLOCK-15`/`BLOCK-16`; both are fixed and pushed, so independently re-review that exact candidate |
+| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
 | cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
@@ -715,8 +720,8 @@ verifies the detail path with the rest of Release A.
    integrated onto `scratch/live-fixes-cycle` at `f4613b0`): `regressedBug.txt`
    Q8–11 stay in governed stimulus `constantText` and `(see A.)`–`(see D.)`
    references stay inside their stem or option (`src/parser/core.js` `2.5.16`).
-2. **LF02** — `in progress` (`BLOCK-1`–`BLOCK-14` closed; `BLOCK-15`/`BLOCK-16`
-   fixed and pushed):
+2. **LF02** — `done` (2026-12-01 re-review 8 `PASS`; integrated onto
+   `scratch/live-fixes-cycle` at `fe23734`; `BLOCK-1`–`BLOCK-16` all closed):
    populates `q.constantText` with passage body only for
    linked comprehension passages and cloze tables in `core.parsePaste`
    (bookmarklet `#constant_text` + `autosave.js` parity), **and** adds Answer Key
@@ -726,9 +731,8 @@ verifies the detail path with the rest of Release A.
    blocking, dry run, or autosave), with `tests/unit.js`, `tests/ocr-helper.js`,
    `docs/DEPLOYMENT.md`, and the handoff updated. `BLOCK-15` (overlapping ranged
    directive absorbed into the first stimulus) and `BLOCK-16` (passage and
-   governed diagram unable to keep both scopes) are fixed at the ownership
-   layer and pushed. Next: independent re-review of the frozen `BLOCK-15` /
-   `BLOCK-16` matrix and the shared-text ownership evidence on that exact ref.
+   governed diagram unable to keep both scopes) are closed at the ownership
+   layer (`2.5.26` / `2.4.28`).
 3. **LF03** — `not started`: extend `src/math-tool.js` (`lastFocused` across
    `question_text` and `option_a`–`option_d` only, compact active-target
    indicator), add inline option previews and empty-hidden behavior across all

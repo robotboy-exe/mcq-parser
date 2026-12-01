@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — `BLOCK-1`–`BLOCK-13` closed. The owner expanded the `BLOCK-14` follow-up to the recurring parser ownership failures. The [family-level candidate](lf02-shared-ownership.md) is verified locally and awaits independent review.
+- **Status:** `done` — integrated into `scratch/live-fixes-cycle` at `fe23734` (2026-12-01 [re-review 8](../reviews/live-fixes-2026-12-phase-2-re-review-8.md) of `67d212b` returned `PASS`, closing `BLOCK-15`/`BLOCK-16`; `BLOCK-1`–`BLOCK-14` previously closed; no open `BLOCK`/`FIX`)
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** `scratch/lf02-constant-text-and-helper`; the owner-authorized ownership redesign is on `scratch/lf02-passage-boundary` from `005c898`.
@@ -910,4 +910,9 @@ store checks, 14 ordering checks and 7/7 deployed-file lints. Manifest audit
 `scratch/lf02-passage-boundary`. Independently re-review that exact pushed ref
 against the frozen `BLOCK-15` / `BLOCK-16` matrix before any integration.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2
+**Settlement & integration (2026-12-01).** [Re-review 8](../reviews/live-fixes-2026-12-phase-2-re-review-8.md)
+of `67d212b` returned `PASS`, closing `BLOCK-15`/`BLOCK-16` with no open
+`BLOCK` or `FIX`. `LF02` is `done` and fast-forward integrated into
+`scratch/live-fixes-cycle` at `fe23734`.
+
+NEXT COMMAND: LF03 package start (phase 3).

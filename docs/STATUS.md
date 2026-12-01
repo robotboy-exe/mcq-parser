@@ -9,11 +9,12 @@ Last updated: 2026-12-01.
   condensed 2026-11-30 from 4 phases to 3 after `LF01` settled).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
-  returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `in progress`, `LF03`
-  `not started`).
+  returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, integrated at `fe23734`
+  after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
+  returned `PASS`; `LF03` `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-14` closed; `BLOCK-15`/`BLOCK-16` fixed and pushed at `2.5.26`/`2.4.28`, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
+  2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -269,6 +270,10 @@ Last updated: 2026-12-01.
   1280px and 390px with native `FormData`, keyed `V1` dry pause at `#3`, zero
   question POSTs. Committed and pushed to `scratch/lf02-passage-boundary`; see
   the [fix note](plan/live-fixes/lf-02-constant-text-and-helper.md#phase-2-block-15--block-16-fix-note-2026-12-01).
+- `LF02` phase-2 [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
+  (2026-12-01, candidate `67d212b`, published at `fe23734`): `PASS`, closing
+  `BLOCK-15`/`BLOCK-16`; every LF02 blocker is closed. `LF02` is `done` and
+  fast-forward integrated into `scratch/live-fixes-cycle` at `fe23734`.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`
