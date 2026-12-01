@@ -11,11 +11,14 @@ Last updated: 2026-12-01.
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
   returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, integrated at `fe23734`
   after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
-  returned `PASS`; `LF03` `in progress` — implemented 2026-12-01 on `scratch/lf03-option-math-previews`, phase-3 `BLOCK-1`/`BLOCK-2`/`FIX-1` fixed (`go, approve D1`), re-review pending).
+  returned `PASS`; `LF03` `done`, integrated at `8b94c76` after
+  [phase-3 re-review](plan/reviews/live-fixes-2026-12-phase-3-re-review.md)
+  returned `PASS WITH ACCEPTED FINDINGS`; cycle-wide rigorous review on
+  `scratch/live-fixes-cycle` is next).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
-  3. `LF03` (`in progress`, implemented 2026-12-01 on `scratch/lf03-option-math-previews`; phase-3 `BLOCK-1`/`BLOCK-2`/`FIX-1` fixed, re-review pending) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
+  3. `LF03` (`done`, `BLOCK-1`/`BLOCK-2`/`FIX-1` closed; non-blocking `NOTE-1` carried; `math-tool.js?v=1.1.4`, integrated at `8b94c76`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
   deferred are fixed at their root causes. A governed enumerator list (`I.
@@ -307,6 +310,13 @@ Last updated: 2026-12-01.
   lint) plus real Chromium/SQLite staging (`1280×800` & `390×844`) pass.
   Re-review required (`Commit: deferred`; see
   [`lf-03-option-math-previews.md`](plan/live-fixes/lf-03-option-math-previews.md#phase-3-fix-note-block-1-block-2-fix-1-d1-approved)).
+- `LF03` phase-3 [re-review](plan/reviews/live-fixes-2026-12-phase-3-re-review.md)
+  (2026-12-01, candidate `79cb48a`, published at `8b94c76`): `PASS WITH
+  ACCEPTED FINDINGS`, closing `BLOCK-1`, `BLOCK-2`, and `FIX-1` on their frozen
+  contracts; pre-existing developer-guide `NOTE-1` remains carried forward and
+  non-blocking. `LF03` is `done` and fast-forward integrated into
+  `scratch/live-fixes-cycle` at `8b94c76`; `LF01`–`LF03` are all phase-settled
+  and ready for the cycle-wide rigorous review.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

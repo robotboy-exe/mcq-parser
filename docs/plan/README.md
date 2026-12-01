@@ -13,9 +13,9 @@ Last updated: 2026-12-01.
   settled from 4 phases to 3). Active map: [`phase-map.md`](prompts/phase-map.md).
 - Cycle base: `5e39d69`. Cycle scratch integration line:
   `scratch/live-fixes-cycle` (`LF01` fast-forward integrated at `f4613b0`;
-  `LF02` fast-forward integrated at `fe23734`; each remaining package is
-  implemented on a short-lived `scratch/lfNN-*` branch and pushed for
-  independent review before merging into the scratch cycle line).
+  `LF02` fast-forward integrated at `fe23734`; `LF03` fast-forward integrated
+  at `8b94c76`; all three mapped phases are now integrated on the scratch cycle
+  line awaiting the cycle-wide rigorous review).
 - `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
   `experiments-alt` remain read-only during phases; any `release-workspace`
   packaging or `main` merge waits for a separate explicit owner authorization
@@ -352,6 +352,14 @@ Last updated: 2026-12-01.
   geometry with `src/math-tool.js?v=1.1.4` requested. Independent re-review is
   required (`Commit: deferred`; `NOTE-1` untouched). See the
   [fix note](live-fixes/lf-03-option-math-previews.md#phase-3-fix-note-block-1-block-2-fix-1-d1-approved).
+- LF03 phase-3 re-review (2026-12-01, candidate `79cb48a`, published at
+  `8b94c76`): [`live-fixes-2026-12-phase-3-re-review.md`](reviews/live-fixes-2026-12-phase-3-re-review.md)
+  returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-1`, `BLOCK-2`, and
+  `FIX-1` on their frozen contracts with no new `BLOCK`/`FIX`; pre-existing
+  developer-guide `NOTE-1` remains carried forward and non-blocking. `LF03` is
+  `done` and fast-forward integrated into `scratch/live-fixes-cycle` at
+  `8b94c76` (`79cb48a` committed and `8b94c76` pushed on
+  `scratch/lf03-option-math-previews`).
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -674,7 +682,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 |---|---|---|---|---|---|
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
 | 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed |
-| 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | in progress — implemented on `scratch/lf03-option-math-previews` (base `0d79110`); [phase-3 review](reviews/live-fixes-2026-12-phase-3.md) recorded `BLOCK-1`, `BLOCK-2`, `FIX-1`; fix session (`go, approve D1`) applied, re-review pending | disposable SQLite/Chromium staging check (desktop + 390px) — passed |
+| 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` | disposable SQLite/Chromium staging check (desktop + 390px) — passed |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
@@ -735,7 +743,8 @@ verifies the detail path with the rest of Release A.
   `scratch/live-fixes-cycle` on a separate explicit owner request. Delete the
   phase branch only after the merge is verified and reachable.
 - `main`, `owner-tool-integration`, `experiments`, and `experiments-alt` remain
-  read-only until `LF03` and the cycle-wide review settle. Real-branch
+  read-only until the cycle-wide review settles (`LF01`–`LF03` are now
+  phase-settled on `scratch/live-fixes-cycle`). Real-branch
   integration and `release-workspace` packaging require separate explicit owner
   authorization.
 - `scratch/stimulus-followups` (`f3f5957`) is preserved evidence. The dirty
@@ -750,8 +759,8 @@ verifies the detail path with the rest of Release A.
 |---|---|---|---|
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
 | phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
-| phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | in progress — [phase-3 review](reviews/live-fixes-2026-12-phase-3.md) returned `BLOCK` (`BLOCK-1`, `BLOCK-2`, `FIX-1`); fix applied, re-review pending |
-| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
+| phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` |
+| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | ready — `LF01`–`LF03` are `done` and integrated on `scratch/live-fixes-cycle` |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
 
 ## Current path to cycle close
@@ -773,8 +782,8 @@ verifies the detail path with the rest of Release A.
    directive absorbed into the first stimulus) and `BLOCK-16` (passage and
    governed diagram unable to keep both scopes) are closed at the ownership
    layer (`2.5.26` / `2.4.28`).
-3. **LF03** — `in progress` (implemented 2026-12-01 on `scratch/lf03-option-math-previews`, phase-3 `BLOCK-1`/`BLOCK-2`/`FIX-1` fixed with `go, approve D1`, independent re-review pending): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
-4. **Cycle-wide rigorous review & cycle close** — `not started`: full
+3. **LF03** — `done` (2026-12-01 re-review `PASS WITH ACCEPTED FINDINGS` on `79cb48a`, published `8b94c76`; integrated onto `scratch/live-fixes-cycle` at `8b94c76`; `BLOCK-1`, `BLOCK-2`, `FIX-1` all closed; non-blocking `NOTE-1` carried): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
+4. **Cycle-wide rigorous review & cycle close** — `ready` (next unblocked step): full
    cycle-wide review on `scratch/live-fixes-cycle`, then cycle close (`main`
    merge and `release-workspace` packaging remain separate owner actions).
 

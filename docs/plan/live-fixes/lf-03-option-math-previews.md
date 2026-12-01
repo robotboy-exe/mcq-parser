@@ -1,6 +1,6 @@
 # LF03 — Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS
 
-- **Status:** `in progress` — implemented 2026-12-01 on `scratch/lf03-option-math-previews` from package base `0d79110`; phase-3 review ([`live-fixes-2026-12-phase-3.md`](../reviews/live-fixes-2026-12-phase-3.md)) returned `BLOCK` (`BLOCK-1`, `BLOCK-2`, `FIX-1`, plus non-blocking `NOTE-1`); phase-3 fix session (`go, approve D1`) applied locally; independent re-review pending
+- **Status:** `done` — integrated into `scratch/live-fixes-cycle` at `8b94c76` (2026-12-01 [re-review](../reviews/live-fixes-2026-12-phase-3-re-review.md) of `79cb48a` returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-1`, `BLOCK-2`, and `FIX-1`; pre-existing developer-guide `NOTE-1` remains non-blocking)
 - **Cycle:** `live-fixes-2026-12` (Phase 3)
 - **Package base:** `0d79110` (`scratch/live-fixes-cycle` tip after `LF02` integration)
 - **Implementation branch:** short-lived `scratch/lf03-option-math-previews`
@@ -100,6 +100,13 @@ Enable authoring and previewing Math Tool inputs across Options A–D on `admin_
 - **Full baseline after final edits:** `tests/runner.js` 87/87 PASS (0 FAIL, 0 PENDING), `tests/unit.js` 260 PASS, `tests/ocr-helper.js` 76 PASS, `tests/underline-toolbar.js` 10 PASS, `tests/question-preview.js` 9 PASS, `tests/math-tool.js` 30 PASS, `tests/render-markup.js` 70 PASS, `tests/single-source.js` 10 PASS, `tools/extract-bank.js --check` OK, `build.js --check` OK; PHP `8.5.12` and `8.3.32` (`tests/php-render.php` 33 PASS, `tests/admin-question-store.php` 8 PASS, `tests/cbt-question-order.php` 14 PASS, `php -l deployed/*.php` 7/7 clean).
 - **Commit:** deferred (not committed or pushed; no live writes; independent re-review required).
 
-```text
-NEXT COMMAND: @docs/plan/prompts/review-session.md review phase 3
-```
+**Settlement & integration (2026-12-01).** [Phase-3 re-review](../reviews/live-fixes-2026-12-phase-3-re-review.md)
+of `79cb48a` (published at `8b94c76` on `scratch/lf03-option-math-previews`)
+returned `PASS WITH ACCEPTED FINDINGS`, closing `BLOCK-1`, `BLOCK-2`, and `FIX-1`
+on their frozen contracts with no new `BLOCK` or `FIX`; pre-existing
+developer-guide `NOTE-1` remains carried forward and non-blocking. `LF03` is
+`done` and fast-forward integrated into `scratch/live-fixes-cycle` at
+`8b94c76`. All three mapped cycle phases (`LF01`–`LF03`) are now integrated and
+ready for the cycle-wide rigorous review.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md review phases 1-3 on scratch/live-fixes-cycle
