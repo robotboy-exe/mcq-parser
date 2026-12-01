@@ -1232,6 +1232,40 @@ test('LF02 BLOCK-11: an after-rubric title drops without losing prose', () => {
   assertBody(linked(['PASSAGE I', rubric, 'Section A Comprehension-based classes began', 'on Monday.', '', ...tail]), 'Section A Comprehension-based classes began\non Monday.', 'hyphenated sentence start');
 });
 
+test('LF02 BLOCK-12: a consumed title keeps the following wrapped prose and still drops a stacked heading', () => {
+  const tail = [
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ];
+  const rubric = 'Read the passage below and answer questions 11 and 12.';
+  const linked = lines => parser.parsePaste(lines.join('\n'));
+  const assertBody = (parsed, body, label) => {
+    eq(parsed.contexts.length, 1, label + ' one context');
+    const [context] = parsed.contexts;
+    eq(context.type, 'comprehension', label + ' context type');
+    eq(context.targets, [11, 12], label + ' context targets');
+    eq(context.text, body, label + ' context body');
+    eq(parsed.items.map(item => item.num), [11, 12], label + ' question numbers');
+    eq(parsed.items.map(item => item.question), ['First linked question?', 'Second linked question?'], label + ' stems');
+    eq(parsed.items.map(item => item.contextPosition), ['1', '2'], label + ' linked positions');
+    for (const item of parsed.items) {
+      eq(item.contextRef, context.id, label + ' Q' + item.num + ' context ref');
+      eq(item.constantText, body, label + ' Q' + item.num + ' constantText');
+      eq([item.a, item.b, item.c, item.d], ['One', 'Two', 'Three', 'Four'], label + ' Q' + item.num + ' options');
+      eq(item.flags, [], label + ' Q' + item.num + ' no flags');
+    }
+    eq(parsed.warnings, [], label + ' no warnings');
+  };
+
+  const wrapped = 'section A English classes were moved\nto the other halls after the storm.';
+  assertBody(linked(['PASSAGE I', rubric, 'SECTION A Comprehension', 'section A English classes were moved', 'to the other halls after the storm.', '', ...tail]), wrapped, 'BLOCK-12 exact');
+  assertBody(linked(['PASSAGE I', rubric, 'section A English classes were moved', 'to the other halls after the storm.', '', ...tail]), wrapped, 'BLOCK-12 no-title control');
+
+  const body = 'the body starts lowercase.';
+  assertBody(linked(['PASSAGE I', rubric, 'SECTION A Comprehension', 'PART I Reading Skills', body, '', ...tail]), body, 'BLOCK-11 plus PART heading');
+  assertBody(linked(['PASSAGE I', rubric, 'SECTION A Comprehension', 'PART I Reading Skills', 'section A English classes were moved', 'to the other halls after the storm.', '', ...tail]), wrapped, 'BLOCK-12 plus PART heading');
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',

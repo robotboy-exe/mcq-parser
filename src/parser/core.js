@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.22
+// Version: 2.5.23
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.22";
+const PARSER_VERSION = "2.5.23";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -2016,19 +2016,26 @@ function stripPassageIntro(text, { comprehension = false } = {}) {
     .filter(line => !STIMULUS_MARKER_LINE.test(line) && !PASSAGE_DIVIDER_LINE.test(line));
   let start = 0;
   let afterRubric = false;
+  let afterTitle = false;
   while (start < lines.length) {
     while (start < lines.length && !lines[start].trim()) start++;
     if (start >= lines.length) break;
     if (isPassageHeadingLine(lines[start])) {
+      const titleOnly = !isPassageHeadingLine(lines[start], false);
       // After a complete rubric, an adjacent lowercase continuation can make
       // this title-shaped line prose unless its whole remainder is the
-      // section-role word Comprehension. Still drop explicit headings and rubrics.
-      if (afterRubric && !isPassageHeadingLine(lines[start], false)) {
+      // section-role word Comprehension. After a consumed title, the same
+      // continuation is prose only when the section keyword itself is lowercase;
+      // a capitalized heading keyword still marks a following heading.
+      if (titleOnly && (afterRubric || afterTitle)) {
         const restMatch = String(lines[start]).match(PASSAGE_SECTION_LINE);
         const restText = restMatch ? String(restMatch[1] || '').trim() : '';
+        const lowerKeyword = /^[ ]*(?:section|part|paper)\b/.test(String(lines[start]));
         if (!isPassageComprehensionTitle(restText)
-            && /^[a-z]/.test(lines[start + 1] || '') && passageIntroEnd(lines, start + 1) < 0) break;
+            && /^[a-z]/.test(lines[start + 1] || '') && passageIntroEnd(lines, start + 1) < 0
+            && (!afterTitle || lowerKeyword)) break;
       }
+      afterTitle = titleOnly;
       afterRubric = false;
       start++;
       continue;
@@ -2036,6 +2043,7 @@ function stripPassageIntro(text, { comprehension = false } = {}) {
     const nextStart = passageIntroEnd(lines, start);
     if (nextStart <= start) break;
     afterRubric = comprehension && /[.!?:]$/.test(lines[nextStart - 1].trim());
+    afterTitle = false;
     start = nextStart;
   }
   return lines.slice(start).join('\n').replace(/\n{3,}/g, '\n\n').trim();

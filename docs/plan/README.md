@@ -248,6 +248,27 @@ Last updated: 2026-11-30.
   checks passed. See the [fix handoff](live-fixes/lf-02-constant-text-and-helper.md#phase-2-re-review-3-fix-note)
   for the frozen checklist and measurements. Commit/push and independent
   re-review are pending.
+- LF02 phase-2 re-review 5 fix session (2026-12-01, `go, approve D1`, target
+  `6f235a7` = `afb3542` product plus published re-review 5, with the owner-added
+  `PART I Reading Skills` check): re-review 5 closed `BLOCK-11` and opened
+  `BLOCK-12` (a consumed title dropped the following wrapped passage prose) and
+  `BLOCK-13` (the deployment manifest still described the previous build). Both
+  were reproduced failing-first. `src/parser/core.js` (2,729 L / 106,800 B,
+  `1f6b55f8…`, version `2.5.23`, `+100/−8` from package base `521a22b`) keeps
+  lowercase-keyword prose after a consumed title while a capitalized stacked
+  heading still drops; `ocr_helper.js` (287 L / 10,419 B, `de46b59e…`, pin
+  `2.5.23`, exempt per `D-116`) and `deployed/admin_questions.php` (1,057 L /
+  62,985 B, `6057fb2e…`, `?v=2.5.23` / `?v=2.4.25`, live-origin `+99/−88`,
+  `+11` net) rotate tokens. `docs/DEPLOYMENT.md` reconciles the three stale
+  rows and token instructions; the recomputed audit is **20/20**. Rebuilt
+  `src/bookmarklet.js` is 1 L / 190,317 B (`73756fa9…`). Additive tests: 238
+  unit, 71 helper. Full Node v26.13.0 and PHP 8.3.32/8.5.12 baseline green.
+  Before/after disposable Chromium staging at 1280px and 390px reproduced the
+  truncation before and passed 28/28 runs after (exact `BLOCK-12`, no-title,
+  `BLOCK-11`, both `PART` compositions, `BLOCK-10` wrapped/unwrapped) with zero
+  question POSTs; the authenticated request order was `2.5.23` then `2.4.25`.
+  Re-review is required; nothing was committed, merged, deployed, or written
+  live. See the [fix handoff](live-fixes/lf-02-constant-text-and-helper.md#phase-2-re-review-5-fix-note-block-12-block-13-d1-approved).
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -569,7 +590,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | Phase | ID | Package | Depends on | Status | External gate |
 |---|---|---|---|---|---|
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
-| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | in progress — `BLOCK-1`–`BLOCK-10` closed; re-review 4 opened `BLOCK-11`, fix implemented and verified locally 2026-12-01, independent re-review pending | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed on local disposable staging |
+| 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | in progress — `BLOCK-1`–`BLOCK-11` closed; re-review 5 opened `BLOCK-12`/`BLOCK-13`, fix implemented and verified locally 2026-12-01, independent re-review pending | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed on local disposable staging |
 | 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | not started | disposable SQLite/Chromium staging check (desktop + 390px) |
 
 Status lives only in this table; the active map maps phase numbers to these
@@ -645,7 +666,7 @@ verifies the detail path with the rest of Release A.
 | Checkpoint | Scope | Level | Status |
 |---|---|---|---|
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
-| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | in progress — re-review 4 closed `BLOCK-10` and opened `BLOCK-11`; fix verified locally, independent re-review of the next pushed candidate pending |
+| phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | in progress — re-review 5 closed `BLOCK-11` and opened `BLOCK-12`/`BLOCK-13`; fix verified locally, independent re-review of the next pushed candidate pending |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | not started |
 | cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | not started |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
@@ -656,8 +677,8 @@ verifies the detail path with the rest of Release A.
    integrated onto `scratch/live-fixes-cycle` at `f4613b0`): `regressedBug.txt`
    Q8–11 stay in governed stimulus `constantText` and `(see A.)`–`(see D.)`
    references stay inside their stem or option (`src/parser/core.js` `2.5.16`).
-2. **LF02** — `in progress` (`BLOCK-1`–`BLOCK-10` closed; re-review 4 opened
-   `BLOCK-11`, fix implemented and locally verified):
+2. **LF02** — `in progress` (`BLOCK-1`–`BLOCK-11` closed; re-review 5 opened
+   `BLOCK-12`/`BLOCK-13`, fix implemented and locally verified):
    populates `q.constantText` with passage body only for
    linked comprehension passages and cloze tables in `core.parsePaste`
    (bookmarklet `#constant_text` + `autosave.js` parity), **and** adds Answer Key
@@ -666,8 +687,8 @@ verifies the detail path with the rest of Release A.
    `#constant_text` fill/clear to manual `ocr_helper.js` (zero `needsImage`
    blocking, dry run, or autosave), with `tests/unit.js`, `tests/ocr-helper.js`,
    `docs/DEPLOYMENT.md`, and the handoff updated. Next: owner-authorized commit
-   and push on the phase branch, then independent `BLOCK-11` re-review of that
-   exact candidate.
+   and push on the phase branch, then independent re-review of the exact
+   `BLOCK-12`/`BLOCK-13` candidate.
 3. **LF03** — `not started`: extend `src/math-tool.js` (`lastFocused` across
    `question_text` and `option_a`–`option_d` only, compact active-target
    indicator), add inline option previews and empty-hidden behavior across all

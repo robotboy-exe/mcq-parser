@@ -13,7 +13,7 @@ Last updated: 2026-12-01.
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-10` closed; re-review 4 opened `BLOCK-11`, fix implemented and verified locally, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
+  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-11` closed; re-review 5 opened `BLOCK-12`/`BLOCK-13`, fix implemented and verified locally, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus `ocr_helper.js` Answer Key support (manual-submit only, zero stimulus-blocking/autosave).
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -230,6 +230,18 @@ Last updated: 2026-12-01.
   `?v=2.4.24` verified on both products at 1280px and 390px with 15 vectors;
   zero question POSTs. Full Node/PHP baseline passed (87 fixture, 237 unit, 70
   helper). Commit/push and independent re-review are pending.
+- `LF02` phase-2 re-review 5 fix session (2026-12-01, `go, approve D1`,
+  target `6f235a7`): [re-review 5](plan/reviews/live-fixes-2026-12-phase-2-re-review-5.md)
+  closed `BLOCK-11` and opened `BLOCK-12` (a consumed title dropped the
+  following wrapped passage prose) and `BLOCK-13` (the deployment manifest
+  still described the previous build). The [fix handoff](plan/live-fixes/lf-02-constant-text-and-helper.md#phase-2-re-review-5-fix-note-block-12-block-13-d1-approved)
+  records the two-state title/prose guard, the owner-added `PART I Reading
+  Skills` check, the three reconciled manifest rows with a recomputed 20/20
+  audit, and core `2.5.23` / helper `?v=2.4.25`. Failing-first reproduced on
+  unit and helper; before/after Chromium staging at 1280px and 390px passed
+  28/28 after runs with zero question POSTs. Full Node/PHP baseline passed
+  (87 fixture, 238 unit, 71 helper). Commit/push and independent re-review are
+  pending.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

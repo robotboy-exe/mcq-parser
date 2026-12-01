@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `in progress` — `BLOCK-1`–`BLOCK-10` closed. [Re-review 4](../reviews/live-fixes-2026-12-phase-2-re-review-4.md) closed `BLOCK-10` and opened `BLOCK-11`; approved fix implemented and verified locally 2026-12-01, pending independent re-review of the next pushed candidate.
+- **Status:** `in progress` — `BLOCK-1`–`BLOCK-11` closed. [Re-review 5](../reviews/live-fixes-2026-12-phase-2-re-review-5.md) opened `BLOCK-12` (wrapped prose lost after a consumed title) and `BLOCK-13` (stale deployment manifest); both fixed and verified locally 2026-12-01, pending independent re-review of the next pushed candidate.
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** short-lived `scratch/lf02-constant-text-and-helper`
@@ -585,8 +585,11 @@ The boundary change stays in the shared pure core; no new module or include.
 | `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `bfbc9c0001a725d72c4214d7e313dcb3622993340c1e946634a7f96f606004f7` | Site-root `admin_questions.php`; two asset tokens only. Both PHP lints and actual HTTP script requests. Live-origin +99/−88 = +11 net (cap +20). |
 
 Other live-origin caps are unchanged this round: `deployed/cbt.php` +41
-(cap +60), `deployed/answer_details.php` +18 (cap +30). `docs/DEPLOYMENT.md`
-stays reconciled 20/20.
+(cap +60), `deployed/answer_details.php` +18 (cap +30). This round claimed
+`docs/DEPLOYMENT.md` stayed reconciled 20/20; re-review 5's independent audit
+observed **17/20** on the pushed `6f235a7` (three stale rows), so that claim was
+wrong. The re-review 5 fix note below records the reconciliation and the
+recomputed 20/20.
 
 **Excluded artifacts.** Generated `src/bookmarklet.js` is 1 line / 190,090 bytes
 (base 186,445; round +1/−1, +305 bytes), SHA-256
@@ -611,3 +614,117 @@ exact pushed ref against the frozen `BLOCK-11` matrix before integrating LF02.
 **Commit:** deferred.
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2 BLOCK-11
+
+### Phase-2 Re-review 5 Fix Note (`BLOCK-12`, `BLOCK-13`, `D1` approved)
+
+**2026-12-01 · `BLOCK-12`, `BLOCK-13` · `scratch/lf02-constant-text-and-helper` ·
+package base `521a22b` · target `6f235a7` = `afb3542` product plus
+[published re-review 5](../reviews/live-fixes-2026-12-phase-2-re-review-5.md) ·
+Gate 1 `go, approve D1` included the owner-added `PART I Reading Skills`
+vector.**
+
+**Failing first.** With only the additive tests applied over `6f235a7`,
+`node tests/unit.js` exited 1 at
+`[FAIL] LF02 BLOCK-12: a consumed title keeps the following wrapped prose and still drops a stacked heading`
+(`BLOCK-12 exact context body`), and `node tests/ocr-helper.js` exited 1 with
+`AssertionError [ERR_ASSERTION]: BLOCK-12 exact Q11 constantText`. Both gave:
+
+```diff
++ 'to the other halls after the storm.'
+- 'section A English classes were moved\nto the other halls after the storm.'
+```
+
+**Fix.** `stripPassageIntro` gains `afterTitle`. After a consumed title, a
+title-shaped line whose first word starts lowercase is treated as prose only
+when its section keyword itself is lowercase (`section|part|paper`); a
+capitalized keyword still marks a stacked heading. The after-rubric rule is
+unchanged, so `SECTION A Comprehension` plus a following `PART I Reading Skills`
+keeps `the body starts lowercase.` (owner check), and the same stack followed by
+the lowercase wrapped body keeps both body lines.
+
+**Frozen criteria.**
+
+| Criterion | Evidence |
+|---|---|
+| One context `[11,12]`, text exactly `section A English classes were moved\nto the other halls after the storm.` | New `tests/unit.js` vector fails on `6f235a7`, passes on the fix; asserts context, both item `constantText`s, stems, A–D, positions `'1'`/`'2'`, refs, empty flags/warnings. |
+| Real helper Load/Skip fills the same value | New `tests/ocr-helper.js` vector through the actual handlers; 71/71 helper vectors pass. |
+| No-title lowercase control | Core, helper, and both browser products return the complete two-line body. |
+| Exact `BLOCK-11` body and `BLOCK-11` + `PART I Reading Skills` | `the body starts lowercase.` through core, helper, and both products. |
+| Exact `BLOCK-10` wrapped/unwrapped | `Section A English classes were moved\nto the other halls after the storm.` and the one-line form both retained. |
+| Zero question POSTs | No Save clicked; both before and after runs recorded zero `admin_questions.php` POSTs. |
+
+**Before/after Chromium evidence.** Disposable SQLite staging
+(`tools/start-phone-staging.sh`, `127.0.0.1:18462`) at 1280px and 390px. Before
+the fix, the served helper and the built bookmarklet returned
+`to the other halls after the storm.` for Q11 Load and Q12 Skip in both
+`#constant_text` and `FormData.get('constant_text')`, with zero POSTs. After the
+fix, 28/28 runs passed (7 vectors × 2 products × 2 widths): exact `BLOCK-12`,
+no-title control, `BLOCK-11`, `BLOCK-11` + `PART`, `BLOCK-12` + `PART`, and
+`BLOCK-10` wrapped/unwrapped, with stems `First/Second linked question?` and
+zero POSTs. The authenticated page requested `src/parser/core.js?v=2.5.23`
+then `ocr_helper.js?v=2.4.25`, both 200, in that order. Staging and Chromium
+were stopped.
+
+**`BLOCK-13` reconciliation.** The manifest's three stale rows now carry the
+fixed bytes and versions; `docs/DEPLOYMENT.md` token instructions (cache,
+smoke row retired ranges, stop condition) name `2.5.23`/`2.4.25`. A Python audit
+of all 20 rows (LF count, LF-normalized bytes, SHA-256) against the working tree
+returned **20/20**. The actual PHP tags, core export, helper pin, and staging
+request order agree on the `2.5.23`/`2.4.25` pair.
+
+```text
+deployed/admin_questions.php: 1057 / 62985 / 6057fb2ede42 OK
+deployed/admin_question_store.php: 113 / 4918 / ff93f0c92415 OK
+deployed/cbt.php: 1085 / 47093 / 29d734ba18e0 OK
+deployed/cbt_question_order.php: 56 / 1444 / 5c0a9b8c125b OK
+deployed/subject_display.php: 12 / 386 / 3f8ce0e86787 OK
+deployed/answer_details.php: 268 / 13672 / f8b812f278c2 OK
+deployed/render.php: 311 / 10208 / 3deed214787b OK
+ocr_helper.js: 287 / 10419 / de46b59e680c OK
+src/parser/core.js: 2729 / 106800 / 1f6b55f84cbc OK
+src/underline-toolbar.js: 136 / 4288 / 55f3d7f4953e OK
+src/question-preview.js: 104 / 3759 / 472c69fedda6 OK
+src/question-preview.css: 117 / 2070 / dbc136ea6bd2 OK
+src/math-tool.js: 660 / 21427 / 1cd92542ee44 OK
+src/math-tool.css: 255 / 4118 / fb87dbd9b065 OK
+src/owner-tool/render.js: 449 / 15377 / d930aab35a4f OK
+deployed/sql/01-constant-text.sql: 49 / 1719 / 7c3666af857f OK
+deployed/sql/02-constant-text-rollback.sql: 38 / 1169 / 09b4293d88f8 OK
+deployed/sql/03-english-lexis-structure.sql: 82 / 2728 / b7653537170f OK
+deployed/sql/04-english-lexis-structure-rollback.sql: 69 / 2204 / 519021bc96c8 OK
+deployed/sql/README.md: 125 / 5103 / 1f731a668bbd OK
+```
+
+**Production files, from package base `521a22b`.** `D1` rotates parser/helper
+to `2.5.23` and page tokens to `2.5.23`/`2.4.25`.
+
+| File | Base → final (LF lines / bytes); package, round +/− | SHA-256 | Responsibility |
+|---|---|---|---|
+| `src/parser/core.js` | 2,637 / 102,091 → 2,729 / 106,800; +100/−8, +13/−5 | `1f6b55f84cbcf6faa1cfbcc414b14ccc5d17efa7b06d3fbb3e7e0d03b0f68d68` | Title/prose boundary; version `2.5.23` |
+| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `de46b59e680c0a025a453b1f7c431bda22ab86bab8cafe672c5c33523faf0130` | Pin `2.5.23`; exempt per `D-116` |
+| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `6057fb2ede4220ce387af3f07fccf2d8e6626dd5fd8c00356f56c8593ef912ad` | Tokens only; live-origin +99/−88 = +11 net (cap +20) |
+| `docs/DEPLOYMENT.md` | 20-row manifest and token instructions | — | Three rows reconciled, recomputed audit 20/20 |
+
+`deployed/cbt.php` +41 (cap +60) and `deployed/answer_details.php` +18
+(cap +30) are unchanged. `src/bookmarklet.js` is the excluded generated
+artifact: 1 L / 190,317 B, SHA-256
+`73756fa9b2781e49affd3517a0ee6a301e76777db3542aa1989f998b4dea6ec2`;
+`build.js --check` and one-line `node --check` pass. This round's tests are
+additive: `tests/unit.js` +34/−0 (238 checks) and `tests/ocr-helper.js` +34/−0
+(71 checks).
+
+**Baseline.** Node v26.13.0: runner 87/87 (zero pending), unit 238, helper 71,
+single-source 10, underline 10, preview 7, math 26, JS render-markup 69,
+`build.js --check`, and one-line `node --check`. PHP 8.3.32: 33 renderer,
+14 ordering, 8 store, and `php -l deployed/admin_questions.php`; PHP 8.5.12
+lint passed every `deployed/*.php`. No commit, push, deploy, or live write was
+made.
+
+**Continuation.** A separate explicit owner request is required to commit and
+push on `scratch/lf02-constant-text-and-helper`. Independently re-review the
+exact pushed ref against the frozen `BLOCK-12` and `BLOCK-13` contracts before
+integrating LF02.
+
+**Commit:** deferred.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2

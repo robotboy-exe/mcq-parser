@@ -1374,6 +1374,40 @@ test('LF02 BLOCK-11: manual Load/Skip drops an after-rubric title and keeps pros
   assertBody(['PASSAGE I', rubric, 'Section A English', 'classes were moved to the other halls after the storm.', ...tail], 'Section A English\nclasses were moved to the other halls after the storm.', 'earlier wrap without heading');
 });
 
+test('LF02 BLOCK-12: manual Load/Skip keeps wrapped prose after a consumed title and drops a stacked heading', () => {
+  const tail = [
+    '',
+    '11. First linked question? (a) One (b) Two (c) Three (d) Four',
+    '12. Second linked question? (a) One (b) Two (c) Three (d) Four'
+  ];
+  const rubric = 'Read the passage below and answer questions 11 and 12.';
+  const assertBody = (lines, body, label) => {
+    const loaded = loadThroughForm(lines.join('\n'));
+    const items = formState(loaded).queue.items;
+    assert.strictEqual(items.length, 2, label + ' two items');
+    assert.deepStrictEqual(items.map(item => item.num), [11, 12], label + ' numbers');
+    assert.deepStrictEqual(items.map(item => item.contextPosition), ['1', '2'], label + ' positions');
+    assert(items[0].contextRef && items[0].contextRef === items[1].contextRef, label + ' shared context ref');
+    for (let i = 0; i < 2; i++) {
+      const state = formState(loaded);
+      assert.strictEqual(state.question, ['First linked question?', 'Second linked question?'][i], label + ' Q' + (11 + i) + ' stem');
+      assert.deepStrictEqual([state.a, state.b, state.c, state.d], ['One', 'Two', 'Three', 'Four'], label + ' Q' + (11 + i) + ' options');
+      assert.strictEqual(state.queue.items[i].constantText, body, label + ' Q' + (11 + i) + ' constantText');
+      assert.deepStrictEqual(state.queue.items[i].flags, [], label + ' Q' + (11 + i) + ' flags');
+      assert.strictEqual(loaded.field('constant_text').value, body, label + ' Q' + (11 + i) + ' textarea');
+      if (i === 0) loaded.field('ocr_skip').onclick();
+    }
+  };
+
+  const wrapped = 'section A English classes were moved\nto the other halls after the storm.';
+  assertBody(['PASSAGE I', rubric, 'SECTION A Comprehension', 'section A English classes were moved', 'to the other halls after the storm.', ...tail], wrapped, 'BLOCK-12 exact');
+  assertBody(['PASSAGE I', rubric, 'section A English classes were moved', 'to the other halls after the storm.', ...tail], wrapped, 'BLOCK-12 no-title control');
+
+  const body = 'the body starts lowercase.';
+  assertBody(['PASSAGE I', rubric, 'SECTION A Comprehension', 'PART I Reading Skills', body, ...tail], body, 'BLOCK-11 plus PART heading');
+  assertBody(['PASSAGE I', rubric, 'SECTION A Comprehension', 'PART I Reading Skills', 'section A English classes were moved', 'to the other halls after the storm.', ...tail], wrapped, 'BLOCK-12 plus PART heading');
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',
