@@ -105,8 +105,9 @@ tests/
 - A read-only admin preview renders Constant Text and Question with the same safe
   exact-tag renderer and preserves blank-line paragraphs. Its Constant Text box
   matches the input's default 150px height and scrolls longer passages.
-- The OCR helper never reads or writes `constant_text`; passage/cloze-shaped
-  input can only follow its ordinary-question path and may be flagged for review.
+- The OCR helper fills `constant_text` from the body of a linked passage or
+  cloze. Put each context immediately before its own questions; finish those
+  questions before starting the next context. See the [paste layout rule](docs/SPEC.md#shared-context-layout).
 - Saves stay manual through the existing PRG flow; the four-option rule, CSRF,
   field names, and success flash text are unchanged.
 
@@ -115,14 +116,11 @@ Full details: `docs/SPEC.md`. Rationale and risks: `docs/DECISIONS.md`.
 ## Status
 
 Current test counts and live-test state are in [`docs/STATUS.md`](docs/STATUS.md).
-Current work state, package gates, and branch strategy are in
-[`docs/plan/README.md`](docs/plan/README.md). The active cycle is
-`parser-convergence-2026-11`: two supported products — the deployed manual
-helper (`ocr_helper.js`) and the one supported stimulus-first bookmarklet
-(`src/bookmarklet.js`) — share one canonical parser source (`src/parser/core.js`),
-implementations run on the owner's VM on short-lived scratch branches, and this
-environment reviews exact pushed candidates. Real branches remain read-only
-until the final cycle review and a separate owner authorization.
+Current work state, package gates, and branch strategy for `live-fixes-2026-12`
+are in [`docs/plan/README.md`](docs/plan/README.md). The scratch cycle's
+shared-context acceptance follows [D-117](docs/DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases).
+
+The previous cycle, `parser-convergence-2026-11`, is archived.
 `PC01`–`PC03` and `PC07` (and the cycle-wide review through `ee3aafa`) are
 settled on `scratch/parser-convergence-cycle`.
 [PC08](docs/plan/parser-convergence/pc-08-key-comparator-retirement.md) retired

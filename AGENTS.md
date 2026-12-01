@@ -5,14 +5,15 @@
 - **Live site safety:** read `docs/LIVE-SAFETY.md` before any live/browser check. By default, the agent does not delete or clean up live records; cleanup is owner-only.
 - `docs/AGENTS.md` is the detailed contract: dangerous regexes, behavior to preserve, evidence policy. Read it before editing `src/parser/core.js`, `src/bookmarklets/stimulus/autosave.js`, or `src/ui/ui.js`.
 - Behavior spec: `docs/SPEC.md`; rationale: `docs/DECISIONS.md`; test status: `docs/INVARIANTS.md`, `docs/EDGE_CASES.md`.
+- Shared-context work and review must apply [D-117](docs/DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases) before selecting paste examples or filing findings.
 - Work tracker and session protocol: `docs/plan/README.md`. Read it before starting a work package; update its status row and the package handoff when done.
 - The archived migration docs and live PHP/HTML are the source of truth (not prose guesses): `archive/migration-docs/`, `archive/live-sources/`.
 
 ## Session scope
 
 - Execute one `docs/plan/` package per session unless the user explicitly asks to continue. Stop after the package handoff.
-- Active work happens on `owner-tool-integration` (with short-lived scratch branches per package as needed); `main` stays held at `94a7593` until the upcoming live-site bug-fix cycle settles and the owner authorizes merging into `main`. `experiments` and `experiments-alt` remain read-only. `parser-convergence-2026-11` (PC01–PC03, PC07, [PC08](docs/plan/parser-convergence/pc-08-key-comparator-retirement.md), superseding PC04–PC06) is settled, closed at `a17e767`, integrated into `owner-tool-integration`, and archived under `docs/plan/prompts/cycles/parser-convergence-2026-11.md`; no cycle is active until the owner confirms the new cycle scope.
-- Implementation is performed on the owner's VM on one short-lived `scratch/pcNN-*` branch per package. This environment reviews the exact pushed ref in a separate session and does not implement product fixes during review. Merge a package into the scratch cycle line only after its rigorous review settles.
+- The active cycle is `live-fixes-2026-12` on `scratch/live-fixes-cycle`; use [the coordinator](docs/plan/README.md#current-state) for its current owner decisions and gates. `owner-tool-integration`, `main` (held at `94a7593`), `experiments` and `experiments-alt` remain read-only during the cycle. The settled `parser-convergence-2026-11` cycle closed at `a17e767` and was integrated into `owner-tool-integration`; its map is [archived](docs/plan/prompts/cycles/parser-convergence-2026-11.md).
+- Implementation is performed on the owner's VM on short-lived scratch branches. This environment reviews the exact pushed ref in a separate session and does not implement product fixes during review. Merge a package into the scratch cycle line only after its rigorous review settles.
 - Do not archive the active phase map when the last phase stops; archive only when the user confirms the cycle is complete or asks to shelve it.
 - Commit only at a phase boundary: at the start of a new phase, after the previous phase's review settles. Do not commit current-phase work; commit the final phase before archiving the cycle.
 - Rigorous reviews are separate sessions using `docs/plan/prompts/review-session.md`; they may write only `docs/plan/reviews/`, never edit product files, and never alter a real branch.

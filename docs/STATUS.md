@@ -13,8 +13,13 @@ Last updated: 2026-12-01.
   after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
   returned `PASS`; `LF03` `done`, integrated at `8b94c76` after
   [phase-3 re-review](plan/reviews/live-fixes-2026-12-phase-3-re-review.md)
-  returned `PASS WITH ACCEPTED FINDINGS`; cycle-wide rigorous review on
-  `scratch/live-fixes-cycle` is next).
+  returned `PASS WITH ACCEPTED FINDINGS`).
+- The [cycle-wide review](plan/reviews/live-fixes-2026-12-cycle-review.md) is
+  complete at `000a638`. [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
+  rejects the synthetic stacked layouts (`BLOCK-17` and the combined case)
+  with zero fix rounds. The owner plans one attempt on the four separate-opener
+  `BLOCK-18` examples, followed by indefinite deferral if unresolved. Neither
+  is a production acceptance gate.
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
@@ -315,8 +320,7 @@ Last updated: 2026-12-01.
   ACCEPTED FINDINGS`, closing `BLOCK-1`, `BLOCK-2`, and `FIX-1` on their frozen
   contracts; pre-existing developer-guide `NOTE-1` remains carried forward and
   non-blocking. `LF03` is `done` and fast-forward integrated into
-  `scratch/live-fixes-cycle` at `8b94c76`; `LF01`–`LF03` are all phase-settled
-  and ready for the cycle-wide rigorous review.
+  `scratch/live-fixes-cycle` at `8b94c76`; `LF01`–`LF03` are all phase-settled.
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`

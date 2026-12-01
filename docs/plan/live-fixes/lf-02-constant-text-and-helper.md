@@ -915,4 +915,34 @@ of `67d212b` returned `PASS`, closing `BLOCK-15`/`BLOCK-16` with no open
 `BLOCK` or `FIX`. `LF02` is `done` and fast-forward integrated into
 `scratch/live-fixes-cycle` at `fe23734`.
 
-NEXT COMMAND: LF03 package start (phase 3).
+## Cycle review scope decision (D-117)
+
+**2026-12-01 · owner clarification after the [cycle review of
+`000a638`](../reviews/live-fixes-2026-12-cycle-review.md).** Valid exam pastes
+alternate each shared context with its questions. The replays for the two
+findings below are synthetic and outside production acceptance under
+[D-117](../../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases).
+This is an explicit scope decision, not an escalation or a rewrite of the
+review evidence.
+
+- **`BLOCK-17` — rejected, out of scope.** All four versions stack the Q1–2
+  passage and Q3–4 diagram before Q1. The combined example does too. The owner
+  declined any fix round for these layouts; remove them from fix/re-review
+  routing. The already-verified `passage → Q1–2 → diagram → Q3–4` control is
+  in scope and passed on the reviewed build.
+- **`BLOCK-18` — one planned fix attempt.** The owner will try the four
+  existing separate `Use the passage between the wards …` opener examples
+  once: wrapped and unwrapped comprehension and cloze. The stacked combined
+  example is outside this round. If still unresolved, defer it indefinitely
+  without a new package, retry, or re-review requirement for that synthetic
+  case. If there is a product patch, review its effect on supported pastes as
+  usual.
+
+These findings no longer gate cycle close. No parser fix is recorded by this
+handoff; the LF02 phase settlement above and existing test evidence stay in
+history. After publication of this decision and the cycle review to the
+reviewed scratch history, open the one fix Gate 1 with:
+
+```text
+@docs/plan/prompts/fix-session.md fix cycle live-fixes-2026-12 against 000a63812f1c3b323937537f585aab3089bd3265 from docs/plan/reviews/live-fixes-2026-12-cycle-review.md BLOCK-18
+```

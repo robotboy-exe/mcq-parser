@@ -6,6 +6,10 @@ failures across parser paths and authorized a redesign on scratch. This
 candidate (`2.5.25`) supersedes the narrower local `2.5.24` change and also
 meets the original [BLOCK-14 contract](../reviews/live-fixes-2026-12-phase-2-re-review-6.md#block-14--casing-misclassifies-a-heading-and-wrapped-prose-after-a-consumed-title).
 
+**Current input scope:** [D-117](../../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
+requires each context's questions before the next distinct context. Any stacked
+layout checks below are historical evidence, not production acceptance.
+
 ## Why fixes kept moving the failure
 
 The parser treated a lexical match as a decision about ownership. The heading

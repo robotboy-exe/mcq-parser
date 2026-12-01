@@ -5,9 +5,10 @@ Approved: 2026-11-14; owner-amended 2026-11-15 (D-91), 2026-11-17
 (D-108), 2026-11-24 (one parser source, scratch-only cycle workflow),
 2026-11-26 (PC07 two-surface convergence: deployed manual helper plus one
 supported stimulus-first bookmarklet), 2026-11-28 (PC08 retirement of the
-temporary key-only comparator in a separate reviewed diff), and 2026-11-30
+temporary key-only comparator in a separate reviewed diff), 2026-11-30
 (D-116: passage/cloze body-only `constantText` routing plus deployed manual
-helper Answer Key & `constant_text` fill). Supersedes
+helper Answer Key & `constant_text` fill), and 2026-12-01 (D-117: supported
+shared-context order and synthetic-case exclusions). Supersedes
 the `owner-tool-2026-11` product intent while preserving every review-settled
 shipped behavior below.
 
@@ -94,6 +95,11 @@ this file, stop and ask instead of silently changing the product direction.
   `constant_text` on standalone/diagram items (`D-116`) on both the stimulus
   bookmarklet and the deployed manual helper. Lead-in/intro lines, headings,
   dividers, and diagram-only markers never enter any form field.
+- For shared-context OCR pastes, require `context → its questions → next context
+  → its questions`. Stacking distinct shared contexts ahead of their questions
+  is unsupported. Apply [D-117](docs/DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
+  before selecting acceptance examples or filing a review finding; its excluded
+  synthetic cases do not establish a production requirement.
 - For A-D option labels, match letters case-insensitively and keep the existing
   unspaced forms. In the bare-letter-plus-period, bare-letter-plus-closing-paren,
   parenthesized-letter, and parenthesized-letter-plus-period forms, whitespace is

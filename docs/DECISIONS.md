@@ -2072,3 +2072,30 @@ heading ownership; one projection writes the body after linkage. A disputed
 question holds its exact linked passage body and receives an advisory flag when
 a different ranged text also claims it. See the
 [shared ownership handoff](plan/live-fixes/lf02-shared-ownership.md).
+
+## D-117 — Shared-context paste order and synthetic cases
+
+**Owner scope clarification (2026-12-01).** In a supported OCR paste, each
+shared context is followed by the questions it governs before the next shared
+context starts: `context A → questions for A → context B → questions for B`.
+One context followed by its own questions also qualifies. A rubric or title
+belongs to its context; the numbered rows of a cloze table are that context's
+questions. Stacking distinct contexts before their questions is out of scope.
+
+The owner classified the following examples from the [review of
+`000a638`](plan/reviews/live-fixes-2026-12-cycle-review.md) as synthetic and
+unrepresentative of supported real exam pastes:
+
+| Finding | Owner disposition |
+|---|---|
+| `BLOCK-17` and the `BLOCK-17`/`BLOCK-18` combined example | **Rejected as out of scope.** They put a passage and a separately governed diagram before the first passage question. Zero fix or re-review rounds for these layouts. |
+| `BLOCK-18` | The manufactured `Use the passage between the wards …` prose opener on a separate line after a genuine exam rubric is a synthetic stress case. The owner will give its **four existing examples one fix attempt total**: wrapped and unwrapped comprehension and cloze. Anything still failing after that round is **deferred indefinitely**, with no destination package or further round. |
+
+Neither family is required acceptance evidence or a release/cycle-close gate.
+Do not refile, request, or carry forward these same synthetic patterns under new
+wording, wraps, or IDs. Reopen them only on explicit owner instruction. A genuine
+regression on a representative paste in the supported order is a separate matter
+and must have its own source evidence; D-116 still governs body preservation on
+those inputs. The original observations remain historical evidence. This
+decision does not claim a parser fix or require runtime rejection of an
+unsupported paste.

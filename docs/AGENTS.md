@@ -229,6 +229,12 @@ The shared-text/context subsystem is archived under
 
 ## Field contract
 
+Apply [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
+before testing or reviewing shared-text boundaries. Supported input alternates
+each context with its own questions. Stacked contexts and D-117's excluded
+synthetic opening cases are not acceptance evidence; do not refile them under
+different wording or IDs.
+
 Passage and cloze preambles use the same ownership rule (SPEC §4 stage 3c).
 Do not let casing or an earlier stripped title decide whether to discard the
 next line. Preserve the first unproven line and its continuation as body text.

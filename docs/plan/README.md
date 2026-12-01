@@ -14,8 +14,13 @@ Last updated: 2026-12-01.
 - Cycle base: `5e39d69`. Cycle scratch integration line:
   `scratch/live-fixes-cycle` (`LF01` fast-forward integrated at `f4613b0`;
   `LF02` fast-forward integrated at `fe23734`; `LF03` fast-forward integrated
-  at `8b94c76`; all three mapped phases are now integrated on the scratch cycle
-  line awaiting the cycle-wide rigorous review).
+  at `8b94c76`; all three mapped phases are integrated on the scratch cycle
+  line).
+- [Cycle-wide review](reviews/live-fixes-2026-12-cycle-review.md) completed at
+  `000a638`. Under the owner's [D-117 scope decision](../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases),
+  `BLOCK-17` is rejected with **zero fix rounds**; the owner plans **one
+  `BLOCK-18` fix attempt** on the four separate-opener examples, then indefinite
+  deferral if unresolved. Neither gates cycle close. See the [LF02 disposition](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-scope-decision-d-117).
 - `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
   `experiments-alt` remain read-only during phases; any `release-workspace`
   packaging or `main` merge waits for a separate explicit owner authorization
@@ -798,7 +803,7 @@ verifies the detail path with the rest of Release A.
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
 | phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` |
-| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | ready — `LF01`–`LF03` are `done` and integrated on `scratch/live-fixes-cycle` |
+| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | original review complete at `000a638`; D-117 excludes `BLOCK-17`/the combined layout and removes `BLOCK-18` from required acceptance. One `BLOCK-18` fix attempt is planned. |
 | cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
 
 ## Current path to cycle close
@@ -821,15 +826,19 @@ verifies the detail path with the rest of Release A.
    governed diagram unable to keep both scopes) are closed at the ownership
    layer (`2.5.26` / `2.4.28`).
 3. **LF03** — `done` (2026-12-01 re-review `PASS WITH ACCEPTED FINDINGS` on `79cb48a`, published `8b94c76`; integrated onto `scratch/live-fixes-cycle` at `8b94c76`; `BLOCK-1`, `BLOCK-2`, `FIX-1` all closed; non-blocking `NOTE-1` carried): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
-4. **Cycle-wide rigorous review** — after the integrated `scratch/live-fixes-cycle`
-   tip is pushed, use a clean dedicated checkout of that exact commit and run
-   `@docs/plan/prompts/review-session.md review cycle`. The
-   [cycle-wide protocol](prompts/review-session.md#cycle-wide-review) verifies
-   the reviewed LF01–LF03 histories and tests combined workflows on the integrated
-   build. Follow the review record's exact next command for findings and re-review.
-5. **Cycle close** — use `@docs/plan/prompts/cycle-close.md` after the cycle-wide
-   review settles and any reviewed fixes are integrated. `main` integration,
-   `release-workspace` packaging, deployment, and live actions are separate.
+4. **Cycle-wide rigorous review** — [recorded at `000a638`](reviews/live-fixes-2026-12-cycle-review.md).
+   The original verdict is historical; the later [owner scope decision](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-scope-decision-d-117)
+   controls routing. Publish the review and D-117 docs on the scratch line on
+   explicit owner instruction before opening the single planned fix Gate 1 for
+   the four separate-opener `BLOCK-18` examples. There is no fix or re-review
+   for `BLOCK-17` or the stacked combined case. After the single `BLOCK-18`
+   round, do not carry any remaining synthetic repro into another review gate
+   or backlog.
+5. **Cycle close** — use `@docs/plan/prompts/cycle-close.md` when the owner is
+   ready and any optional product patch has been independently reviewed and
+   integrated. Success on the excluded examples is not a prerequisite. `main`
+   integration, `release-workspace` packaging, deployment, and live actions are
+   separate.
 
 ## Cycle-close handoff
 

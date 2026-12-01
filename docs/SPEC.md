@@ -156,6 +156,20 @@ only:
 
 The key section is not spell-corrected.
 
+### Shared-context layout
+
+For either OCR product, a shared context must be followed by the questions it
+governs before the next distinct context begins (D-117). For example:
+`passage → Q1–2 → diagram → Q3–4`. The passage's title and rubric belong to
+the same context. For cloze, the numbered option rows are its questions.
+`Passage → diagram → Q1–4` is an unsupported stacked layout even if each
+context names a disjoint question range.
+
+[D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases) also
+excludes the manufactured rubric-plus-`Use the passage between the wards …`
+opening, wrapped or unwrapped, from acceptance evidence. Genuine passage and
+cloze bodies still follow the field contract below.
+
 ## 3. Output format
 
 ### 3.1 Parsed question object
@@ -510,9 +524,9 @@ and removes only recognized passage blocks from the text handed to `splitSection
   following governed block or cloze interval ends the current block; its
   questions keep their own evidence. An incomplete named range or non-contiguous
   targets raises a warning. A positively governed image preamble remains visual
-  even under a printed `PASSAGE` label; one whose declared range excludes the
-  passage's own targets is a separate stimulus, and a governed visual scope
-  inside the passage interval keeps its own lines so the body stays prose.
+  even under a printed `PASSAGE` label. A diagram governing a different block
+  is a separate context and follows the preceding context's questions under the
+  [shared-context layout rule](#shared-context-layout).
 - **Constant Text projection:** after linking all contexts and collecting
   stimulus bodies, the core fills each item once. A linked context supplies its
   exact body. If another ranged text scope independently claims the same
@@ -579,8 +593,9 @@ numbered gaps, preserving heading-shaped prose that starts before the first gap.
   The first group keeps its context and every member; no zero-member context is
   emitted.
 - **Composition:** a paste may carry comprehension, cloze, and standalone
-  groups. Contexts are renumbered `ctx-1…` in paste order and items are merged
-  in number order without numbering-gap flags between families.
+  groups. Each context must be followed by its own questions before another
+  context starts. Contexts are renumbered `ctx-1…` in paste order and items are
+  merged in number order without numbering-gap flags between families.
 
 ### Stage 4 — Header inference
 
