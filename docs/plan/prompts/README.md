@@ -16,16 +16,18 @@ that package and stop after its handoff.
 
 Use [`review-session.md`](review-session.md) with `review phase N`, a package ID,
 or an approved range. A review changes only its review record and never fixes or
-commits product work. Original reviews are exploratory; re-reviews verify frozen
-finding closure criteria and regressions. A new defect receives a new ID rather
-than broadening an accepted finding.
+commits product work. Re-reviews verify frozen checklists and follow evidence of
+related regressions. The same review record names related finding IDs and what
+to investigate. A different confirmed defect gets its own ID and checklist.
 
 ## Fix session
 
-Use [`fix-session.md`](fix-session.md) with a review record or finding IDs. It
-repairs only accepted findings, reruns package acceptance, updates the handoff,
-and stops without committing. Gate 1 restates the finite closure matrix and
-waits for `go`; implementation and re-review may not expand it.
+Use the review's `NEXT COMMAND:` to open [`fix-session.md`](fix-session.md).
+Repeated or cross-component regressions get a root-cause investigation before
+one ordinary Gate 1. Approve the behavior to restore and the evidence needed;
+one `go` can cover the related fixes together. The implementer makes the
+technical choices. No design review, `READY` gate, or draft relay is required.
+The pushed result gets an independent re-review in a separate session.
 
 ## Finding disposition
 
@@ -43,11 +45,20 @@ instead. The one exception is a finding the fix session reports as
 `NOT REPRODUCED`: it goes straight to owner disposition. This does not force a
 pass or hide unresolved risk.
 
-## Cycle close
+## Cycle-wide review and close
 
-Use [`cycle-close.md`](cycle-close.md) only after the active cycle's final
-package and rigorous cycle-wide review are settled. Cycle close may commit only
-with explicit user approval and does not archive the cycle automatically.
+Once all mapped packages are review-settled and integrated on the **pushed**
+scratch cycle branch, open a separate clean checkout of that exact commit and send:
+
+```text
+@docs/plan/prompts/review-session.md review cycle
+```
+
+For `live-fixes-2026-12`, that branch is `scratch/live-fixes-cycle` with LF01–LF03
+integrated. The review tests workflows that use changes from more than one
+phase. Follow its `NEXT COMMAND:` for any findings. Use
+`@docs/plan/prompts/cycle-close.md` only after the cycle-wide review settles and
+any reviewed fixes are integrated. Cycle close does not archive automatically.
 
 ## Response terminator
 

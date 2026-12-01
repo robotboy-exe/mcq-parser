@@ -622,20 +622,21 @@ and cycle close.
 
 Reviews are rigorous without creating a moving target:
 
-- Every `BLOCK` and `FIX` records an exact defect, supported operating
-  preconditions, a finite closure checklist, required evidence, and explicit
-  non-goals or deferred checks. Broad labels such as "exact schema" or "safe
-  rollback" are not closure criteria by themselves.
-- Once the owner authorizes a fix, its closure contract is frozen. A fix Gate 1
-  must restate it before offering `go`. Only the owner may broaden it or change
-  the underlying requirement.
+- Every `BLOCK` and `FIX` has an immutable ID and records the exact defect and
+  reproduction, supported operating preconditions, a finite closure checklist,
+  required evidence, and explicit non-goals or deferred checks. Broad labels such
+  as "exact schema" or "safe rollback" are not closure criteria by themselves.
+- Once the owner authorizes a fix, its closure contract is frozen. Fix Gate 1
+  restates it before offering `go`. A change to the underlying requirement
+  needs a recorded owner decision and leaves the original review evidence intact.
 - An original review is exploratory. A re-review is closure-focused: it verifies
   the named closure checklist, tests regressions from the fix, and runs an
-  adversarial probe derived from that checklist. It does not search unrelated
-  dimensions merely to satisfy the adversarial-probe requirement.
+  adversarial probe derived from that checklist. The checklist controls the
+  finding's verdict; investigation follows evidence beyond it when warranted.
 - A named finding closes when its frozen checklist passes. A different defect
-  discovered during re-review receives the next unused ID in its severity
-  namespace across all package review records; it never keeps the old ID open.
+  receives the next unused ID in its severity namespace across the package's
+  records (across the cycle's records for a cycle-wide finding) and its own
+  reproduction and checklist; it never keeps the old ID open.
 - A new re-review finding is a `BLOCK` only when it demonstrates an unmet package
   acceptance requirement, a material regression introduced by the fix, or a
   reproducible security/data-loss risk on a supported path under documented
@@ -652,8 +653,8 @@ Reviews are rigorous without creating a moving target:
   immutable review evidence; a `fix` disposition remains unresolved until its
   frozen checklist passes re-review.
 - Owner disposition is an escalation, not the first step. A review round is one
-  recorded review or re-review. A finding escalates only after **three review
-  rounds** without resolution: the review that recorded it left it open
+  recorded review or re-review. Except for `NOT REPRODUCED`, a finding escalates
+  only after **three review rounds** without resolution: the review left it open
   (round 1), the re-review after fix round 1 still left it open or recommended
   another fix (round 2), and the re-review after fix round 2 still leaves it
   open or prescribes another fix (round 3). In its first or second review round,
@@ -664,8 +665,11 @@ Reviews are rigorous without creating a moving target:
 - A defect recorded for the first time in a re-review starts in its own first
   review round and routes through the same three-review-round lifecycle; it
   escalates only if its own third review round leaves it unresolved. This is an
-  escalation rule, not an automatic pass; genuine unresolved risk remains
-  visible.
+  escalation rule, not an automatic pass or a reason to delay investigating a
+  related regression. Genuine unresolved risk remains visible.
+- A finding the fix session reports as `NOT REPRODUCED` goes straight to owner
+  disposition with the exact attempt and observed evidence. The fix session
+  does not close or reject it.
 - Owner decisions use
   [`prompts/finding-disposition.md`](prompts/finding-disposition.md), which
   records the decision in current-facing package/coordinator documents without
@@ -673,6 +677,40 @@ Reviews are rigorous without creating a moving target:
 - For review records written before this contract, the frozen checklist is the
   concrete reproduced defect, named vectors, required fix, and evidence stated
   in the accepted review and fix Gate 1. Any ambiguity stops for owner decision.
+
+### Regression families
+
+- Investigate the whole family before recommending another symptom fix when a
+  material regression recurs around a shared behavior, evidence implicates more
+  than one component, or the owner asks for root cause. A new finding ID never
+  restarts that inquiry. Prove a common cause with evidence and separate failures
+  with different causes.
+- Both implementer and reviewer follow the evidence without a preset scope
+  limit: across code, modules, products, workflows, prior phases, settled
+  findings, fixtures, and Git history. The exact reproduction, approved edits,
+  and planned probes are starting points. Inspection and reproduction elsewhere
+  need no extra approval; worktree and [live-site rules](../LIVE-SAFETY.md) still
+  apply. Use real production paths and disposable staging as needed.
+- Trace from inputs through decisions, text ownership or state changes, to every
+  affected consumer. Reproduce material symptoms, compare known-good and failing
+  refs where available, and use controls to distinguish competing explanations.
+  Follow credible leads until the cause accounts for the reproduced family;
+  report unexplained symptoms and the actual evidence gaps. An exact passing
+  example or green baseline alone does not establish a root-cause fix.
+- Put related IDs, evidence, and recommended investigation in the normal review
+  record. Use one ordinary [fix Gate 1](prompts/fix-session.md#gate-1) for the
+  behavior to restore, related failures, what must keep working, and the proof.
+  One approval can cover a coherent correction across components. Keep each
+  finding's frozen checklist and independently review the pushed fix in a
+  separate session.
+
+In the [LF02 shared-text handoff](live-fixes/lf02-shared-ownership.md), several
+passes independently claimed, removed, or overwrote the same source text.
+Resolving ownership before projecting the body into form values addressed the
+shared cause. The separate [`BLOCK-11` design review](reviews/lf02-block-11-design-review.md)
+added rounds without catching the decisive combined case. Its records remain
+history; there is no separate design review, `READY` gate, or draft relay in the
+fix protocol.
 
 ## Package states
 
@@ -737,8 +775,8 @@ verifies the detail path with the rest of Release A.
   worktree. Review sessions may write only their record under
   [`reviews/`](reviews/README.md) and never edit product files.
 - A review session never commits. Afterward, a separate explicit owner request
-  may commit/push only that immutable review record onto the package branch so
-  the VM can pull it before a fix or merge.
+  may commit/push only that immutable review record onto the reviewed scratch
+  line (package or cycle) so the VM can pull it before a fix or merge.
 - After a rigorous review settles, the package may be merged into
   `scratch/live-fixes-cycle` on a separate explicit owner request. Delete the
   phase branch only after the merge is verified and reachable.
@@ -783,9 +821,15 @@ verifies the detail path with the rest of Release A.
    governed diagram unable to keep both scopes) are closed at the ownership
    layer (`2.5.26` / `2.4.28`).
 3. **LF03** — `done` (2026-12-01 re-review `PASS WITH ACCEPTED FINDINGS` on `79cb48a`, published `8b94c76`; integrated onto `scratch/live-fixes-cycle` at `8b94c76`; `BLOCK-1`, `BLOCK-2`, `FIX-1` all closed; non-blocking `NOTE-1` carried): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
-4. **Cycle-wide rigorous review & cycle close** — `ready` (next unblocked step): full
-   cycle-wide review on `scratch/live-fixes-cycle`, then cycle close (`main`
-   merge and `release-workspace` packaging remain separate owner actions).
+4. **Cycle-wide rigorous review** — after the integrated `scratch/live-fixes-cycle`
+   tip is pushed, use a clean dedicated checkout of that exact commit and run
+   `@docs/plan/prompts/review-session.md review cycle`. The
+   [cycle-wide protocol](prompts/review-session.md#cycle-wide-review) verifies
+   the reviewed LF01–LF03 histories and tests combined workflows on the integrated
+   build. Follow the review record's exact next command for findings and re-review.
+5. **Cycle close** — use `@docs/plan/prompts/cycle-close.md` after the cycle-wide
+   review settles and any reviewed fixes are integrated. `main` integration,
+   `release-workspace` packaging, deployment, and live actions are separate.
 
 ## Cycle-close handoff
 
@@ -1024,7 +1068,8 @@ summary and final counts live in [`history.md`](history.md).
 
 ## Cycle close
 
-After PC08 and the rigorous cycle-wide review settle, use
-[`prompts/cycle-close.md`](prompts/cycle-close.md).
-Cycle close executes no package, commits only with explicit authorization, and
-leaves the cycle active until the owner separately confirms archival.
+Follow the [current path to cycle close](#current-path-to-cycle-close) for the
+active cycle. Use [`prompts/cycle-close.md`](prompts/cycle-close.md) only once all
+mapped packages and the rigorous cycle-wide review are settled. Cycle close
+executes no package, commits only with explicit authorization, and leaves the
+cycle active until the owner separately confirms archival.

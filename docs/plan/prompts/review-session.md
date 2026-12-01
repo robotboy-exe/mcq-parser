@@ -7,8 +7,8 @@ update package status, or commit. The only file this session may write is its
 review record under `docs/plan/reviews/`.
 
 For the VM workflow, the review record remains uncommitted at session end. A
-later explicit owner request may publish only that record to the package branch;
-the review command itself never commits or pushes.
+later explicit owner request may publish only that record to the reviewed
+package or cycle scratch branch; the review command never commits or pushes.
 
 Apply the coordinator's externalize-first and response contracts. Every review
 or early-stop response must end with the exact terminal `NEXT COMMAND:` line,
@@ -16,32 +16,72 @@ with nothing after it.
 
 ## Scope
 
-- Resolve `review phase N`, a package ID, or an explicitly approved phase range
-  through the active map.
+- Resolve `review phase N`, `re-review phase N`, a package ID, or an explicitly
+  approved phase range through the active map. Use the cycle-wide mode below
+  for `review cycle`, `re-review cycle`, or a handoff that asks to review all
+  mapped phases on the integrated scratch line.
 - Review a clean dedicated worktree checked out at the exact pushed candidate
-  commit/ref named by the package handoff (whether detached or on a
-  sandbox-provisioned branch from that exact commit). Do not create, switch,
-  merge, pull, or move branches in a review session. Never review an unpushed
-  VM working tree by description.
-- Read the intent, coordinator, package, handoff, implementation, tests, and
-  prior review records.
-- Stop if the package is not done or the target record already exists without
-  an explicit re-review request.
+  commit named by the handoff or resolved below (whether detached or on a
+  sandbox-provisioned branch from that commit). Do not create, switch, merge,
+  pull, or move branches in a review session. Never review an unpushed VM
+  working tree by description.
+- Read the intent, coordinator, package(s), handoff(s), implementation, tests,
+  prior review records, and recorded owner dispositions.
+- Stop if a required package is not done, the checkout does not match the
+  verified pushed commit, or the target record already exists without an
+  explicit re-review request. Name the exact missing prerequisite in the
+  terminal routing.
 
-## Review modes and frozen scope
+## Cycle-wide review
+
+Entry point: `@docs/plan/prompts/review-session.md review cycle`.
+
+1. Resolve the active cycle ID, approved packages, base, and scratch integration
+   branch from the [active map](phase-map.md) and [coordinator](../README.md).
+2. For `review cycle`, verify the published integration tip. For
+   `live-fixes-2026-12`, verify `scratch/live-fixes-cycle` with
+   `git ls-remote --exit-code origin refs/heads/scratch/live-fixes-cycle` once
+   LF01–LF03 are review-settled and integrated. For `re-review cycle`, verify
+   the pushed fix ref named in the handoff and require the original integrated
+   target and published review records in its history. Record the full target
+   commit and match it to `git rev-parse HEAD` in the clean dedicated checkout.
+3. Verify each approved package's reviewed product commit and published review
+   history are reachable from the target (`git merge-base --is-ancestor`).
+   Compare the integration diff with the reviewed handoffs: inspect for
+   merge-added or otherwise unreviewed production changes. If the integrated
+   history is incomplete or unpushed, stop and route to the pending package
+   review, integration, or publication step.
+4. Run the baseline, package acceptance, and relevant settled regression checks
+   on this build. Verify release evidence against the actual integrated files:
+   [deployment manifest](../../DEPLOYMENT.md) and asset tokens, generated
+   artifact, production-file caps and approvals, and applicable
+   migration/rollback evidence. A re-review also verifies the frozen findings
+   and affected cross-phase workflows on the pushed fix candidate.
+5. Exercise real workflows across phase boundaries. Start with the highest-risk
+   combinations and explain why; follow evidence farther where needed. For this
+   cycle, examples include loading an OCR passage or governed stimulus with its
+   answer key, navigating the queue and checking actual fields and previews;
+   then use Math Tool on a loaded option, save on disposable staging, and check
+   the stored values and CBT render. Cover the deployed helper and built
+   bookmarklet wherever the interaction matters. Record commands, observations,
+   and material unverified paths. Separate phase passes do not verify these
+   combinations.
+
+## Review modes and frozen closure
 
 - An original review is exploratory across the complete package acceptance and
   production boundary.
-- Every `BLOCK` and `FIX` must define a finite closure contract: exact defect,
-  supported operating preconditions, closure criteria, required evidence, and
-  explicit non-goals or deferred checks. Broad requirement prose alone is not a
-  finite closure criterion.
+- Every `BLOCK` and `FIX` must have an immutable ID and a finite closure
+  contract: exact defect and reproduction, supported operating preconditions,
+  closure criteria, required evidence, and explicit non-goals or deferred checks.
+  Broad requirement prose alone is not a finite closure criterion.
 - A re-review is closure-focused. Resolve the named findings and extract their
   frozen closure contracts from the accepted review and fix Gate 1/handoff.
-  Stop for owner clarification if any contract is missing or ambiguous.
-- Once the owner authorizes a fix, only the owner may broaden its closure
-  contract or change the requirement. A re-review never broadens or repurposes
-  an existing finding ID.
+  Stop for owner clarification if any contract is missing or ambiguous. The
+  finite checklist controls that finding's verdict. Follow evidence beyond the
+  checklist without broadening or repurposing its ID.
+- Changes to the underlying requirement need a recorded owner decision and
+  leave the original evidence and checklist intact.
 - For records created before this rule, freeze the concrete reproduced defect,
   named vectors, requested fix, and required evidence in the accepted review and
   fix Gate 1. Do not infer additional dimensions from a broad finding title.
@@ -57,7 +97,7 @@ with nothing after it.
 6. For an original review, add at least one adversarial probe near a package
    boundary not already asserted. For a re-review, add at least one adversarial
    probe derived from the frozen closure criteria and aimed at the claimed fix.
-   Do not search unrelated dimensions merely to satisfy this requirement.
+   This is a starting point; extend the probes when the evidence warrants it.
 7. Identify unrelated worktree changes rather than attributing them to scope.
 8. Establish the package base independently. Reproduce `git diff --numstat`
    additions/deletions for every production file and verify baseline/final
@@ -78,18 +118,46 @@ with nothing after it.
 
 ## Independent Adversarial Investigation
 
-Before reaching a verdict, reconstruct the relevant production behavior across component boundaries.
+Investigate the whole [regression family](../README.md#regression-families)
+before recommending another symptom fix when a material regression recurs
+around a shared behavior, evidence points to several components, or the owner
+asks for root cause. A new ID or first review round does not delay that inquiry.
+Follow the evidence without a preset scope limit across code, modules, products,
+workflows, prior phases, settled findings, fixtures, and Git history. No additional
+owner approval is needed to inspect or reproduce elsewhere, subject to worktree
+and [live-site rules](../../LIVE-SAFETY.md). The exact reproduction, approved
+implementation scope, and planned probes are starting points for inquiry.
 
-1. Identify the important state variables, their sources of truth, initialization paths, mutation points, persistence boundaries, and consumers.
-2. Trace complete supported workflows across entry points, modules, browser state, asynchronous operations, and server interactions. Do not treat individual functions as isolated units.
-3. Identify operations that can overlap, repeat, fail, be interrupted, or execute against stale state. Examine their ordering and resulting state.
-4. Construct adversarial scenarios from interactions between independently implemented behaviors. Prioritize scenarios where two individually valid operations can produce an invalid combined result.
-5. Build a scenario matrix from the package itself and record it. List the user actions the package supports, including repeated or re-entered activation, and the states each can occur in: idle, mid-operation (a request, save, or other asynchronous step still pending), after a failure, and with state left behind by another component, product, or earlier session. Exercise each action in every state where the combination is reachable on a supported path, or record why it is unreachable. For shared or persisted state, test values that are well-formed and plausible but belong to a different context (an earlier batch, another product, another user flow), not only malformed or obviously invalid values. Mark each cell executed, inspected only, or unverified. In a re-review, limit the matrix to the actions and states touched by the frozen closure criteria and the fix.
-6. Where browser behavior is relevant and browser tooling is available, exercise the real production path in a disposable environment. Observe actual state, DOM changes, network requests, and resulting server effects. A mocked or reimplemented path is not equivalent evidence.
-7. Compare observed behavior against the package contract, not merely against existing tests or implementation intent.
-8. Before issuing PASS, explicitly identify the highest-risk supported interactions examined, the scenarios actually executed, and material scenarios that remain unverified.
+1. Trace inputs through decisions, ownership or state changes, and every
+   affected consumer. Identify sources of truth, initialization, mutations, and
+   persistence across modules, browser state, asynchronous operations, and
+   server interactions.
+2. Identify operations that can overlap, repeat, fail, be interrupted, or run
+   against stale state. Prioritize interactions where individually valid
+   behaviors produce an invalid result together.
+3. Record a scenario matrix starting with the supported user actions, including
+   repeated or re-entered activation, while idle, mid-operation, after failure,
+   and with state left by another component, product, or session. In a re-review
+   start with the frozen checklist and the changes made; extend the matrix along
+   credible leads. Exercise each reachable combination, including well-formed
+   state from another context, such as an earlier batch. Mark each cell
+   executed, inspected only, or unverified, with reasons where a combination
+   is unreachable or evidence is missing.
+4. Reproduce material symptoms on real production paths, using disposable
+   staging for browser and save behavior. Observe actual state, DOM changes,
+   network requests, and server effects. Compare known-good and failing refs
+   where available and use controls to distinguish a hypothesized shared cause
+   from competing explanations. Separate failures with different causes.
+5. Compare observations with the approved behavior. Follow credible leads until
+   the explanation accounts for the reproduced family. Before issuing PASS,
+   name the highest-risk interactions examined, what actually ran, and material
+   unexplained symptoms or evidence gaps. An exact passing example or green
+   baseline alone does not establish closure for the family.
 
-Do not manufacture findings to demonstrate effort. Distinguish reproducible defects from plausible risks and missing evidence. Do not claim a scenario was tested unless it was actually executed or directly verified.
+Put the related finding IDs, reproduced evidence, and recommended investigation
+in the normal review record. Qualify prior-phase IDs with their package. Use no
+separate design review, `READY` gate, draft relay, or mandatory design handoff.
+Distinguish confirmed defects from plausible risks or unverified evidence.
 
 ## Findings
 
@@ -115,10 +183,12 @@ supported path is a `BLOCK`; if the reviewer cannot point to the precondition
 or exception that lowers it, it stays a `BLOCK`. Every `BLOCK` quotes the text
 it violates in the same way.
 
-Write `docs/plan/reviews/<cycle-id>-phase-N.md` (using the active cycle ID from `phase-map.md`, or `<cycle-id>-cycle-review.md` for a cycle-wide review). The first re-review uses
-`-re-review.md`; later records use `-re-review-2.md`, `-re-review-3.md`, and so
-on. A re-review explicitly disposes every requested prior finding and never
-overwrites an earlier record.
+Write `docs/plan/reviews/<cycle-id>-phase-N.md` for phase reviews and
+`docs/plan/reviews/<cycle-id>-cycle-review.md` for a cycle-wide review, using
+the active cycle ID from `phase-map.md`. Use `-phase-N-re-review.md` or
+`-cycle-re-review.md` for the first re-review, and append `-2`, `-3`, and so on
+before `.md` for later rounds. A re-review explicitly disposes every requested
+prior finding and never overwrites an earlier record.
 
 The record must include date, scope, commands, acceptance coverage, numbered
 findings with file/line evidence, verdict, commit readiness, review status, and
@@ -131,8 +201,9 @@ production-path test evidence, approvals, and excluded-artifact list.
 - Close a named finding when every frozen closure criterion passes, even if the
   re-review separately discovers a different issue.
 - A different defect receives the next unused finding ID in its severity
-  namespace across all package review records and its own finite closure
-  contract. Never keep a prior ID open by substituting a new vector.
+  namespace across the package records (the cycle's review records for a
+  cycle-wide finding), with its own reproduction and finite closure contract.
+  Never keep a prior ID open by substituting a new vector.
 - During re-review, a new `BLOCK` is permitted only for a directly unmet package
   acceptance requirement, a material regression introduced by the fix, or a
   reproducible security/data-loss defect on a supported path. Other new concerns
@@ -166,3 +237,25 @@ round names `fix-session.md` with every exact finding ID; only a finding that
 has survived three review rounds (two fix rounds and their re-reviews, or was
 reported `NOT REPRODUCED`) names the disposition-session prompt. Never offer a
 dependent package while an unresolved blocker remains.
+
+For cycle findings, name the package handoff where each fix or disposition is
+tracked and the other affected packages. Route a disposition with the owning
+package, finding IDs, and exact cycle review record. For a fix round, use the
+terminal form below with the actual cycle ID, exact reviewed commit, review
+record path, and all finding IDs routed to the fix. State any required
+publication or scratch checkout in the response body.
+
+```text
+NEXT COMMAND: @docs/plan/prompts/fix-session.md fix cycle <cycle-id> against <commit> from <review-record> <finding IDs>
+```
+
+For a settled cycle review, once the record is available to the close session
+and any reviewed fixes are integrated, use exactly:
+
+```text
+NEXT COMMAND: @docs/plan/prompts/cycle-close.md
+```
+
+If the record still needs publication or reviewed fixes need integration, route
+to that exact owner action first. Merge, deployment, and live actions remain
+separate from review.
