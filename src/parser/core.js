@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.25
+// Version: 2.5.27
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.26";
+const PARSER_VERSION = "2.5.27";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -2044,11 +2044,12 @@ const PASSAGE_GAP_TOKEN = /\.{2,}\s*\d{1,3}\.?\s*\.{2,}/;
 const PASSAGE_SECTION_LINE = /^(?:section|part|paper)[^\S\n]+(?:[a-z]|\d+|[ivxlcdm]+)\b(.*)$/i;
 const PASSAGE_SECTION_SEPARATOR = /^(?:[:–—]|[.-](?=\s|$))/;
 const PASSAGE_SECTION_ROLE = /^(?:comprehension|reading\s+skills)$/i;
-const PASSAGE_INTRO_CUE = /^\s*(?:(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|the\s+following|below|above)\b[^\n]*(?:\b(?:passage|extract|comprehension)\b|\b(?:answer\b[^\n]{0,40}\bquestions?|questions?\s+(?:\d{1,3}|that\s+follow|below|on\s+it))\b)|answer\s+(?:all\s+)?(?:the\s+)?questions?\b)/i;
+const PASSAGE_INTRO_CUE = /^\s*(?:(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|the\s+following|below|above)\b[^\n]*\b(?:answer\b[^\n]{0,40}\bquestions?|questions?\s+(?:\d{1,3}|that\s+follow|below|on\s+it))|answer\s+(?:all\s+)?(?:the\s+)?(?:following\s+)?questions?(?:\s+(?:\d{1,3}|that\s+follow|below|on\s+it)|\s*[.!?:]?\s*$))/i;
+const PASSAGE_DEICTIC_RUBRIC = /^\s*(?:carefully\s+)?(?:read|study|consider|refer\s+to)\s+(?:(?:each|the|this)\s+following\s+(?:passage|extract)|(?:each|the|this)\s+(?:passage|extract)\s+(?:below|above))(?:\s+carefully)?\s*[.!?:]?\s*$/i;
 const PASSAGE_INTRO_START = /^\s*(?:carefully\s+)?(?:read|study|use|consider|refer\s+to|answer|the\s+following)\b/i;
 const PASSAGE_ANSWER_DIRECTIVE = /\banswer\s+(?:all\s+)?(?:the\s+)?(?:following\s+)?questions?\b/i;
 const PASSAGE_RANGE = /\bquestions?\b[^.\n]{0,40}?\b(\d{1,3})\s*(?:to|and|[-–—])\s*(\d{1,3})\b/i;
-const PASSAGE_RUBRIC_TAIL = /^(?:(?:and\s+)?answer\b|(?:the\s+)?questions?\s*(?=$|\d|that\s+follow|below|on\s+it)|that\s+follow\b|on\s+it\b|(?:to\s+|and\s+)?\d{1,3}\b)/i;
+const PASSAGE_RUBRIC_TAIL = /^(?:(?:(?:below|above)\s+)?(?:(?:and|to)\s+)?answer\b|(?:the\s+)?questions?\s*(?=$|\d|that\s+follow|below|on\s+it)|that\s+follow\b|on\s+it\b|(?:to\s+|and\s+)?\d{1,3}\b)/i;
 
 function passageIntroEnd(lines, start) {
   const first = String(lines[start] || '').trim();
@@ -2068,7 +2069,13 @@ function passageIntroEnd(lines, start) {
       if (joined.length > 280) return -1;
     }
   }
-  if (joined.length > 280 || !PASSAGE_INTRO_CUE.test(joined)) return -1;
+  if (joined.length > 280) return -1;
+  if (!PASSAGE_INTRO_CUE.test(joined)) {
+    const after = String(lines[end] || '').trim();
+    const closedDeictic = PASSAGE_DEICTIC_RUBRIC.test(joined)
+      && (/[.!?:]$/.test(joined) || !after || !/^[a-z]/.test(after));
+    if (!closedDeictic) return -1;
+  }
   if (STIMULUS_IMAGE_NOUN.test(joined) && !/\b(?:passage|extract|comprehension)\b/i.test(joined)) return -1;
   return end;
 }
@@ -2098,19 +2105,23 @@ function corroboratedSectionHeading(lines, start) {
 
 // Resolve source ownership before rendering the body. Leave all subsequent
 // lines in the body, even if they resemble a title or rubric.
-function readPassageBody(text) {
+function readPassageBody(text, hasRubric = false) {
   const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n')
     .filter(line => !STIMULUS_MARKER_LINE.test(line) && !PASSAGE_DIVIDER_LINE.test(line));
   let start = 0;
   let range = null;
+  let sawRubric = hasRubric;
   while (start < lines.length) {
     while (start < lines.length && !lines[start].trim()) start++;
     if (start >= lines.length) break;
     if (explicitSectionHeading(lines[start])) { start++; continue; }
+    if (sawRubric) break;
     const headingEnd = corroboratedSectionHeading(lines, start);
     const next = headingEnd > start ? headingEnd : passageIntroEnd(lines, start);
     if (next <= start) break;
-    if (!range) range = passageRange(lines.slice(start, next).join(' '));
+    const slice = lines.slice(start, next).join(' ');
+    if (!range) range = passageRange(slice);
+    if (PASSAGE_ANSWER_DIRECTIVE.test(slice) || Boolean(range)) sawRubric = true;
     start = next;
   }
   return { text: lines.slice(start).join('\n').replace(/\n{3,}/g, '\n\n').trim(), range };
@@ -2586,7 +2597,7 @@ function readTable(lines, instructionIndex, warnings) {
   const found = titleAbove(lines, instructionIndex);
   const title = found ? found.title : 'Cloze passage';
   const passage = paragraphs(lines.slice(instructionIndex + 1, header));
-  const body = readPassageBody(passage.raw).text;
+  const body = readPassageBody(passage.raw, true).text;
   const gaps = gapNumbers(body);
   const say = reason => {
     warnings.push(title + ' cloze table for ' + rows[0].num + '-' + rows[rows.length - 1].num

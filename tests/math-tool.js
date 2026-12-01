@@ -629,7 +629,7 @@ test('admin page loads the palette after the preview and the stylesheet beside i
   const previewScript = admin.indexOf('<script src="src/question-preview.js?v=1.1.1"></script>');
   const previewCss = admin.indexOf('<link rel="stylesheet" href="src/question-preview.css?v=1.1.4">');
   const renderScript = admin.indexOf('<script src="src/owner-tool/render.js?v=2.3.4"></script>');
-  const helperScript = admin.indexOf('<script src="ocr_helper.js?v=2.4.29"></script>');
+  const helperScript = admin.indexOf('<script src="ocr_helper.js?v=2.4.30"></script>');
   assert.ok(css > 0, 'missing math-tool stylesheet link');
   assert.ok(previewCss > 0, 'the preview stylesheet must carry the fresh LF03 cache key');
   assert.ok(previewScript > 0, 'the preview script must carry its LF03 cache key');
@@ -656,6 +656,7 @@ test('admin page loads the palette after the preview and the stylesheet beside i
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.3'), false, 'the option-preview stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/owner-tool/render.js?v=2.3.3'), false, 'the crossed-marker fix needs a fresh renderer token');
   assert.strictEqual(admin.includes('ocr_helper.js?v=2.4.28'), false, 'the input-dispatching helper needs a fresh token');
+  assert.strictEqual(admin.includes('ocr_helper.js?v=2.4.29'), false, 'the rotated core-pin helper needs a fresh token');
   assert.strictEqual(admin.includes('math_tool_toolbar'), false, 'no PHP markup change allowed');
 
   const stylesheet = fs.readFileSync(path.join(__dirname, '..', 'src', 'math-tool.css'), 'utf8');

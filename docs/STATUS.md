@@ -15,11 +15,17 @@ Last updated: 2026-12-01.
   [phase-3 re-review](plan/reviews/live-fixes-2026-12-phase-3-re-review.md)
   returned `PASS WITH ACCEPTED FINDINGS`).
 - The [cycle-wide review](plan/reviews/live-fixes-2026-12-cycle-review.md) is
-  complete at `000a638`. [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
+  complete at `000a638` (`144e296` published the record and D-117 scope).
+  [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
   rejects the synthetic stacked layouts (`BLOCK-17` and the combined case)
-  with zero fix rounds. The owner plans one attempt on the four separate-opener
-  `BLOCK-18` examples, followed by indefinite deferral if unresolved. Neither
-  is a production acceptance gate.
+  with zero fix rounds, and authorizes one fix attempt on the four
+  separate-opener `BLOCK-18` examples. That `BLOCK-18` fix is implemented
+  (uncommitted, `Commit: deferred`) on `scratch/live-fixes-block-18` from
+  `144e296` (`src/parser/core.js` `2.5.27`, `ocr_helper.js` pin `2.5.27`,
+  `deployed/admin_questions.php` `?v=2.5.27`/`?v=2.4.30`, rebuilt
+  `src/bookmarklet.js`, and [the fix handoff](plan/live-fixes/lf-02-constant-text-and-helper.md#cycle-review-block-18-fix-note))
+  and awaits commit/push and independent cycle re-review. Neither `BLOCK-17` nor
+  `BLOCK-18` is a production acceptance gate.
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.

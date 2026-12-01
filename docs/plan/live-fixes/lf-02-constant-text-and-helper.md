@@ -938,11 +938,52 @@ review evidence.
   case. If there is a product patch, review its effect on supported pastes as
   usual.
 
-These findings no longer gate cycle close. No parser fix is recorded by this
-handoff; the LF02 phase settlement above and existing test evidence stay in
-history. After publication of this decision and the cycle review to the
-reviewed scratch history, open the one fix Gate 1 with:
+These findings no longer gate cycle close. The LF02 phase settlement above and
+existing test evidence stay in history. After publication of this decision and
+the cycle review to the reviewed scratch history, the single `BLOCK-18` fix
+round was executed below.
 
-```text
-@docs/plan/prompts/fix-session.md fix cycle live-fixes-2026-12 against 000a63812f1c3b323937537f585aab3089bd3265 from docs/plan/reviews/live-fixes-2026-12-cycle-review.md BLOCK-18
-```
+### Cycle review `BLOCK-18` fix note
+
+**2026-12-01 · branch `scratch/live-fixes-block-18` · target `144e296` (reviewed
+cycle candidate `000a638` + published [cycle review](../reviews/live-fixes-2026-12-cycle-review.md#L48-L66)
+and `D-117`) · Gate 1 `go, approve D1 D2` (`D1`: provision `scratch/live-fixes-block-18`;
+`D2`: rotate `core.js?v=2.5.27`, `ocr_helper.js?v=2.4.30`, and update `tests/math-tool.js`
+token checks).**
+
+- **Failing-first reproductions on unfixed `144e296` (before editing `src/parser/core.js`):**
+  - `node tests/unit.js` exited `1` (`260 PASS, 2 FAIL`):
+    - `[FAIL] BLOCK-18: prose openers with passage cues survive across comprehension and cloze`
+      (`comp unwrapped context`: returned `'The doctor waited by the door.'` instead of `'Use the passage between the wards to reach the waiting room.\nThe doctor waited by the door.'`).
+    - `[FAIL] UI BLOCK-18: built artifact Load and Skip keep prose openers across comprehension and cloze`
+      (`comp unwrapped Q1 constant_text`: actual `'The doctor waited by the door.'`).
+  - `node tests/ocr-helper.js` exited `1` at `tests/ocr-helper.js:1479` (`comp unwrapped Q1 Constant Text`: actual `'The doctor waited by the door.'` vs `'Use the passage between the wards to reach the waiting room.\nThe doctor waited by the door.'`).
+  - Also reproduced failing on `144e296` in Node: wrapped comprehension (`'between the wards to reach the waiting room.\nThe doctor waited by the door.'`), unwrapped cloze (`"The nurse [[gap:81]]..."`), wrapped cloze (`"between the wards to reach the waiting room.\nThe nurse [[gap:81]]..."`), rubric-less `PASSAGE I\nUse the passage...`, and supported-order `passage → Q1–2 → diagram → Q3–4`.
+
+- **Frozen closure mapping:**
+
+| Criterion | Implementation (`src/parser/core.js`) | Verification |
+|---|---|---|
+| Comp unwrapped & wrapped (`Use the passage ...` + exact LF kept; `PASSAGE I`/rubric out; Q1/Q2 stems, `(a)`–`(d)`, key `1. A`/`2. B`, positions `1`/`2`, `flags: []`, `warnings: []`) | Tightened `PASSAGE_INTRO_CUE` to require an `answer ... questions?` / `questions? (\d\|that follow\|below\|on it)` directive; added `PASSAGE_DEICTIC_RUBRIC` (`read\|study\|consider\|refer to` + closed `following passage/extract` or `passage/extract below/above` without lowercase continuation if undotted); extended `PASSAGE_RUBRIC_TAIL` for wrapped `below and answer` / `to answer`; updated `readPassageBody` to stop consuming `passageIntroEnd` after an answer/ranged rubric is consumed (`sawRubric`), while preserving post-rubric `explicitSectionHeading`. | `tests/unit.js` (`BLOCK-18`, `UI BLOCK-18`), `tests/ocr-helper.js` (`BLOCK-18`), and Chromium staging (`1280×800` & `390×844`) on both products (`FormData`, previews, radios, 0 POSTs). |
+| Cloze unwrapped & wrapped (over unmodified `sample-cloze-mixed.txt` table; exact LF + `[[gap:81]]`/`[[gap:82]]` kept; Q11/Q12, cells, positions `1`/`2`, `flags: []`, `warnings: []`) | Same `readPassageBody` fix, with `OCRCloze.readTable` calling `readPassageBody(passage.raw, true)` because the cloze instruction line was already matched. | Same unit, built-artifact, manual-helper, and Chromium staging runs on both widths/products. |
+| Preserved controls (`supported-order` `passage → Q1–2 → diagram → Q3–4`, rubric-less `PASSAGE I`, wrapped/undotted/above rubrics, `Use public transport...`, `Use this tool...`, `Section A...`, `lf02-passage-boundary.json`, `shared-ownership.json`, `lf02-shared-ownership-2.json`, unmodified cloze, LF01/LF03 baselines) | No changes to `OCRComprehension` boundary rules, `readRangedStimulus`, `governedImageSpans`, `REGION_INSTRUCTION`, cloze gap/table rules, or LF03 preview/math/CBT code. | Additive control assertions + full Node (`87/262/77/10/9/30/70/10`, bank/build checks) & PHP `8.5.12`/`8.3.32` (`33/8/14/7` lint, `cbt-staging` 7/7) + Chromium staging (`PAUSED — would pause at #3 for an image; 2 of 4 checked.` on bookmarklet dry run at both widths). |
+| Excluded synthetic layouts (`D-117`) | Left untouched (`BLOCK-17` and stacked `BLOCK-17`/`BLOCK-18` `V1` combined layout remain rejected per `D-117`). | — |
+
+- **Production file measurements (LF lines / bytes):**
+
+| File | LF02 base `521a22b` → final | Round `144e296` → final | Cycle `5e39d69` → final | SHA-256 (LF) | Responsibility, deployment & direct evidence |
+|---|---|---|---|---|---|
+| `src/parser/core.js` | `2,637 / 102,091 → 2,939 / 116,200` (`+522/−220`) | `+19/−8` | `+611/−123` | `58f8ce5a0802e48a7099187d4df23c3e1d59c74eea10a22ae346726d3be83523` | Canonical parser (`2.5.27`); site root `src/parser/core.js` & inlined in `src/bookmarklet.js`; `runner.js`, `unit.js`, `ocr-helper.js`, `single-source.js`, staging Loads. |
+| `ocr_helper.js` | `131 / 5,221 → 294 / 10,733` (`+177/−14`) | `+1/−1` | `+177/−14` (`+217/−46` vs live `ocr_helper-2026-11-01.js`, `D-116` exempt) | `fe37cb3bfc1d9bcfc254f7440870392d0fdbe1fdb7c47f130d6ebc278949813a` | Manual adapter (`EXPECTED_CORE_VERSION` `'2.5.27'` via `D2`); site root; `tests/ocr-helper.js`, `tests/single-source.js`, staging Load/Skip. |
+| `deployed/admin_questions.php` | `1,057 / 62,985 → 1,057 / 62,993` (`+6/−6`) | `+2/−2` | `+6/−6` (live-origin `+99/−88` = **`+11` net** ≤ `+20` cap) | `8d15285e173594da2c8baab76adae11609ffd7a3b5486276b264c38de3726bf9` | Site-root admin entry (`?v=2.5.27`, `?v=2.4.30` via `D2`); `tests/math-tool.js`, `php -l`, staging HTTP requests. |
+
+- **Unchanged live-origin caps:** `deployed/cbt.php` (`+79/−38` = `+41` net ≤ `+60`), `deployed/answer_details.php` (`+21/−3` = `+18` net ≤ `+30`).
+- **Excluded artifacts:** Rebuilt `src/bookmarklet.js` (`1` L / `200,721` B with LF / `200,720` B reported by `build.js --check`, round `+1/−1`, SHA-256 `2bb7075f922c8ebd9ea7f350d045a1b70d4bc09d92c7ce453de7d2931bb20bc3`; `wc -l` = `1`, `node --check` & `build.js --check` pass), additive `tests/unit.js` (`+144/−0`), additive `tests/ocr-helper.js` (`+74/−0`), `D2` token assertion update in `tests/math-tool.js` (`+2/−1`), and reconciled docs (`docs/DEPLOYMENT.md` 20/20 manifest, `docs/STATUS.md`, `docs/plan/README.md`, this handoff). Review records and archived snapshots are untouched.
+- **Verification after final edits:**
+  - Node `v26.13.0`: `tests/runner.js` 87/87 PASS, `tests/unit.js` 262/262 PASS, `tests/ocr-helper.js` 77/77 PASS, `tests/underline-toolbar.js` 10/10 PASS, `tests/question-preview.js` 9/9 PASS, `tests/math-tool.js` 30/30 PASS, `tests/render-markup.js` 70/70 PASS, `tests/single-source.js` 10/10 PASS, `tools/extract-bank.js --check` OK, `src/build/build.js --check` current, `node --check` on bookmarklet body OK.
+  - PHP `8.5.12` and `8.3.32`: `tests/php-render.php` 33/33 PASS, `tests/admin-question-store.php` 8/8 PASS, `tests/cbt-question-order.php` 14/14 PASS, `php -l deployed/*.php` 7/7 clean on both runtimes; `php tests/cbt-staging.php` 7/7 PASS against disposable staging (`127.0.0.1:8197`).
+  - Disposable SQLite/Chromium (`HeadlessChrome/157.0.0.0`, `1280×800` & `390×844`): verified `src/parser/core.js?v=2.5.27` then `ocr_helper.js?v=2.4.30` loaded 200 OK; walked 36 runs (9 cases × 2 products × 2 viewports: all 4 `BLOCK-18` variants plus `supported-order`, `Use public transport...`, wrapped rubric, `lf02-passage-boundary` wrapped prose, unmodified `sample-cloze-mixed.txt`) verifying exact textarea/`FormData`, key ticks, and inline/panel previews, plus bookmarklet dry-run pause (`PAUSED — would pause at #3 for an image; 2 of 4 checked.`) at both widths, with **0** question POSTs and **0** `pageErrors`.
+- **Continuation:** Commit and push `scratch/live-fixes-block-18` on explicit owner authorization, then run independent cycle re-review against that pushed commit using `@docs/plan/prompts/review-session.md re-review cycle` (naming `scratch/live-fixes-block-18`).
+- **Commit:** deferred.
+
+NEXT COMMAND: Commit and push the BLOCK-18 fix candidate on scratch/live-fixes-block-18

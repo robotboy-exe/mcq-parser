@@ -1465,6 +1465,80 @@ test('manual Load and Skip render the overlapping-scope and passage/diagram matr
   }
 });
 
+test('BLOCK-18: manual Load and Skip keep prose openers across comprehension and cloze', () => {
+  const q = n => `${n}. Which answer best fits question ${n}? (a) One (b) Two (c) Three (d) Four`;
+  const compTail = [q(1), q(2), '', '=== ANSWER KEY ===', '1. A', '2. B'].join('\n');
+  const compRubric = 'Read the passage below and answer questions 1 and 2.';
+  const opener = 'Use the passage between the wards to reach the waiting room.';
+  const wrappedOpener = 'Use the passage\nbetween the wards to reach the waiting room.';
+  const secondComp = 'The doctor waited by the door.';
+
+  for (const [label, first] of [['comp unwrapped', opener], ['comp wrapped', wrappedOpener]]) {
+    const body = first + '\n' + secondComp;
+    const loaded = loadThroughForm(['PASSAGE I', compRubric, first, secondComp, '', compTail].join('\n'));
+    assert.strictEqual(loaded.field('constant_text').value, body, label + ' Q1 Constant Text');
+    assert.strictEqual(loaded.field('question_text').value, 'Which answer best fits question 1?');
+    assert.deepStrictEqual(loaded.radios.map(r => r.checked), [true, false, false, false], label + ' Q1 key A');
+    loaded.field('ocr_skip').onclick();
+    assert.strictEqual(loaded.field('constant_text').value, body, label + ' Q2 Constant Text');
+    assert.strictEqual(loaded.field('question_text').value, 'Which answer best fits question 2?');
+    assert.deepStrictEqual(loaded.radios.map(r => r.checked), [false, true, false, false], label + ' Q2 key B');
+    const state = formState(loaded);
+    assert.deepStrictEqual(state.queue.items.map(item => [item.num, item.contextPosition, item.flags]), [
+      [1, '1', []], [2, '2', []]
+    ]);
+  }
+
+  const mixed = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/sample-cloze-mixed.txt'), 'utf8');
+  const compWant = 'The heavy rain had fallen for three days. When the villagers finally reached the river,\nthey found the bridge gone and the water still rising.';
+  const clozeTail = "The nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.";
+  for (const [label, first] of [['cloze unwrapped', opener], ['cloze wrapped', wrappedOpener]]) {
+    const clozeWant = first + '\n' + clozeTail;
+    const loaded = loadThroughForm(mixed.replace('The nurse .... 81.', first + '\nThe nurse .... 81.'));
+    assert.strictEqual(loaded.field('constant_text').value, compWant, label + ' Q11 body');
+    loaded.field('ocr_skip').onclick();
+    assert.strictEqual(loaded.field('constant_text').value, compWant, label + ' Q12 body');
+    loaded.field('ocr_skip').onclick();
+    assert.strictEqual(loaded.field('constant_text').value, clozeWant, label + ' Q81 body');
+    assert.deepStrictEqual(
+      ['option_a', 'option_b', 'option_c', 'option_d'].map(id => loaded.field(id).value),
+      ['took', 'measured', 'checked', 'wrote'],
+      label + ' Q81 cells'
+    );
+    loaded.field('ocr_skip').onclick();
+    assert.strictEqual(loaded.field('constant_text').value, clozeWant, label + ' Q82 body');
+    assert.deepStrictEqual(
+      ['option_a', 'option_b', 'option_c', 'option_d'].map(id => loaded.field(id).value),
+      ['called', 'informed', 'warned', 'saw'],
+      label + ' Q82 cells'
+    );
+  }
+
+  const supported = loadThroughForm([
+    'PASSAGE I',
+    compRubric,
+    opener,
+    secondComp,
+    '',
+    q(1),
+    q(2),
+    '',
+    'Use the diagram below to answer questions 3 and 4.',
+    '[diagram]',
+    '',
+    q(3),
+    q(4)
+  ].join('\n'));
+  const twoLine = opener + '\n' + secondComp;
+  assert.strictEqual(supported.field('constant_text').value, twoLine, 'supported order Q1');
+  supported.field('ocr_skip').onclick();
+  assert.strictEqual(supported.field('constant_text').value, twoLine, 'supported order Q2');
+  supported.field('ocr_skip').onclick();
+  assert.strictEqual(supported.field('constant_text').value, '', 'supported order Q3 cleared');
+  supported.field('ocr_skip').onclick();
+  assert.strictEqual(supported.field('constant_text').value, '', 'supported order Q4 cleared');
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',

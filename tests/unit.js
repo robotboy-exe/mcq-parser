@@ -1408,6 +1408,105 @@ test('shared ownership: leading and inter-question claims follow source order ac
   }
 });
 
+test('BLOCK-18: prose openers with passage cues survive across comprehension and cloze', () => {
+  const q = n => `${n}. Which answer best fits question ${n}? (a) One (b) Two (c) Three (d) Four`;
+  const compTail = [q(1), q(2), '', '=== ANSWER KEY ===', '1. A', '2. B'].join('\n');
+  const compRubric = 'Read the passage below and answer questions 1 and 2.';
+  const opener = 'Use the passage between the wards to reach the waiting room.';
+  const wrappedOpener = 'Use the passage\nbetween the wards to reach the waiting room.';
+  const secondComp = 'The doctor waited by the door.';
+
+  for (const [label, head] of [
+    ['comp unwrapped', [compRubric, opener, secondComp]],
+    ['comp wrapped', [compRubric, wrappedOpener, secondComp]],
+    ['no-rubric comp unwrapped', [opener, secondComp]],
+    ['no-rubric comp wrapped', [wrappedOpener, secondComp]]
+  ]) {
+    const body = head[head.length - 2] + '\n' + secondComp;
+    const parsed = core.parsePaste(['PASSAGE I', ...head, '', compTail].join('\n'));
+    eq(parsed.contexts.length, 1, label + ' context count');
+    eq([parsed.contexts[0].type, parsed.contexts[0].targets, parsed.contexts[0].text],
+      ['comprehension', [1, 2], body], label + ' context');
+    eq(parsed.items.map(item => [item.num, item.question, item.a, item.b, item.c, item.d, item.contextPosition, item.constantText, item.flags]), [
+      [1, 'Which answer best fits question 1?', 'One', 'Two', 'Three', 'Four', '1', body, []],
+      [2, 'Which answer best fits question 2?', 'One', 'Two', 'Three', 'Four', '2', body, []]
+    ], label + ' items');
+    eq(parsed.key, { 1: 'A', 2: 'B' }, label + ' key');
+    eq(parsed.warnings, [], label + ' warnings');
+  }
+
+  const mixed = fs.readFileSync(path.join(INPUT_DIR, 'sample-cloze-mixed.txt'), 'utf8');
+  const compWant = 'The heavy rain had fallen for three days. When the villagers finally reached the river,\nthey found the bridge gone and the water still rising.';
+  const clozeTail = "The nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.";
+  for (const [label, first] of [['cloze unwrapped', opener], ['cloze wrapped', wrappedOpener]]) {
+    const paste = mixed.replace('The nurse .... 81.', first + '\nThe nurse .... 81.');
+    const clozeWant = first + '\n' + clozeTail;
+    const parsed = core.parsePaste(paste);
+    eq(parsed.contexts.map(c => [c.type, c.targets, c.text]), [
+      ['comprehension', [11, 12], compWant],
+      ['cloze', [81, 82], clozeWant]
+    ], label + ' contexts');
+    eq(parsed.items.map(item => [item.num, item.contextPosition, item.constantText, item.flags]), [
+      [11, '1', compWant, []],
+      [12, '2', compWant, []],
+      [81, '1', clozeWant, []],
+      [82, '2', clozeWant, []]
+    ], label + ' items');
+    eq([parsed.items[2].a, parsed.items[2].b, parsed.items[2].c, parsed.items[2].d], ['took', 'measured', 'checked', 'wrote'], label + ' Q81 cells');
+    eq([parsed.items[3].a, parsed.items[3].b, parsed.items[3].c, parsed.items[3].d], ['called', 'informed', 'warned', 'saw'], label + ' Q82 cells');
+    eq(parsed.warnings, [], label + ' warnings');
+  }
+
+  const supportedOrder = core.parsePaste([
+    'PASSAGE I',
+    compRubric,
+    opener,
+    secondComp,
+    '',
+    q(1),
+    q(2),
+    '',
+    'Use the diagram below to answer questions 3 and 4.',
+    '[diagram]',
+    '',
+    q(3),
+    q(4)
+  ].join('\n'));
+  const twoLine = opener + '\n' + secondComp;
+  eq(supportedOrder.contexts.map(c => [c.targets, c.text]), [[[1, 2], twoLine]], 'supported passage->diagram order context');
+  eq(supportedOrder.items.map(item => [item.num, item.constantText || '', Boolean(item.needsImage)]), [
+    [1, twoLine, false],
+    [2, twoLine, false],
+    [3, '', true],
+    [4, '', true]
+  ], 'supported passage->diagram order items');
+  eq(supportedOrder.warnings, [], 'supported passage->diagram warnings');
+
+  const secondLineProse = core.parsePaste([
+    'PASSAGE I',
+    compRubric,
+    "Use the passage to answer your friend's questions about the clinic.",
+    secondComp,
+    '',
+    compTail
+  ].join('\n'));
+  eq(secondLineProse.contexts[0].text,
+    "Use the passage to answer your friend's questions about the clinic.\n" + secondComp,
+    'prose after genuine rubric stays intact');
+
+  for (const [label, rubricLines, bodyLines] of [
+    ['wrapped rubric before below', ['Read the passage', 'below and answer questions 1 and 2.'], ['The doctor waited by the door.']],
+    ['wrapped rubric before to answer', ['Use the passage below', 'to answer questions 1 and 2.'], ['The doctor waited by the door.']],
+    ['closed deictic rubric', ['Read the passage below.'], ['The doctor waited by the door.']],
+    ['wrapped non-rubric continuation kept', [compRubric], ['Read the following passage', 'to your sister when she gets home.']]
+  ]) {
+    const expectedBody = bodyLines.join('\n');
+    const parsed = core.parsePaste(['PASSAGE I', ...rubricLines, ...bodyLines, '', q(1), q(2)].join('\n'));
+    eq(parsed.contexts.length, 1, label + ' context');
+    eq(parsed.contexts[0].text, expectedBody, label + ' body');
+  }
+});
+
 test('parsePaste keeps the legacy shape when no passage is recognized', () => {
   const parsed = parser.parsePaste([
     'CRS 1994 JAMB',
@@ -4893,6 +4992,51 @@ testAsync('UI BLOCK-44: adopting the next item clears stale native media (built 
   eq(tabB.posts[0].body.get('question_image'), '', 'the Q2 POST carries no stale upload');
   eq(tabB.posts[0].body.get('answer_explanation'), '', 'the Q2 POST carries no stale explanation');
   eq(JSON.parse(shared.get('ocrSavedLog')).map(entry => entry.num), [1, 2], 'Q1 keeps one row and Q2 is logged once');
+});
+
+testAsync('UI BLOCK-18: built artifact Load and Skip keep prose openers across comprehension and cloze', async () => {
+  const q = n => `${n}. Which answer best fits question ${n}? (a) One (b) Two (c) Three (d) Four`;
+  const compTail = [q(1), q(2), '', '=== ANSWER KEY ===', '1. A', '2. B'].join('\n');
+  const compRubric = 'Read the passage below and answer questions 1 and 2.';
+  const opener = 'Use the passage between the wards to reach the waiting room.';
+  const wrappedOpener = 'Use the passage\nbetween the wards to reach the waiting room.';
+  const secondComp = 'The doctor waited by the door.';
+
+  for (const [label, first] of [['comp unwrapped', opener], ['comp wrapped', wrappedOpener]]) {
+    const body = first + '\n' + secondComp;
+    const ui = uiHarness.createUI({ built: true });
+    ui.setPaste(['PASSAGE I', compRubric, first, secondComp, '', compTail].join('\n'));
+    await ui.click('ocr_load');
+    await ui.flush();
+    eq(ui.form.elements.constant_text.value, body, label + ' Q1 constant_text');
+    eq(ui.form.elements.question_text.value, 'Which answer best fits question 1?', label + ' Q1 stem');
+    await ui.click('ocr_skip');
+    await ui.flush();
+    eq(ui.form.elements.constant_text.value, body, label + ' Q2 constant_text');
+    eq(ui.form.elements.question_text.value, 'Which answer best fits question 2?', label + ' Q2 stem');
+    eq(ui.posts.length, 0, label + ' zero POSTs');
+  }
+
+  const mixed = fs.readFileSync(path.join(INPUT_DIR, 'sample-cloze-mixed.txt'), 'utf8');
+  const clozeTail = "The nurse [[gap:81]] the patient's temperature and [[gap:82]] the doctor immediately.";
+  for (const [label, first] of [['cloze unwrapped', opener], ['cloze wrapped', wrappedOpener]]) {
+    const clozeWant = first + '\n' + clozeTail;
+    const ui = uiHarness.createUI({ built: true });
+    ui.setPaste(mixed.replace('The nurse .... 81.', first + '\nThe nurse .... 81.'));
+    await ui.click('ocr_load');
+    await ui.flush();
+    await ui.click('ocr_skip');
+    await ui.flush();
+    await ui.click('ocr_skip');
+    await ui.flush();
+    eq(ui.form.elements.constant_text.value, clozeWant, label + ' Q81 constant_text');
+    eq(['option_a', 'option_b', 'option_c', 'option_d'].map(id => ui.form.elements[id].value),
+      ['took', 'measured', 'checked', 'wrote'], label + ' Q81 cells');
+    await ui.click('ocr_skip');
+    await ui.flush();
+    eq(ui.form.elements.constant_text.value, clozeWant, label + ' Q82 constant_text');
+    eq(ui.posts.length, 0, label + ' zero POSTs');
+  }
 });
 
 (async () => {
