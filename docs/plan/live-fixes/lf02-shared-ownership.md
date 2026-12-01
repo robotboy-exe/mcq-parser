@@ -88,19 +88,49 @@ needs a delimiter, a known role title, or surrounding rubric evidence.
 
 | File | Base → final (LF lines / bytes); package, round +/− | Final SHA-256 | Responsibility and direct evidence |
 |---|---|---|---|
-| `src/parser/core.js` | 2,637 / 102,091 → 2,870 / 112,869; +453/−220, +408/−267 | `1862f7c3b1d678bcd88a20bda13aa4256600ad9c27c9c28c4168edcc87b89ce7` | Pure source ownership and body projection. Site-root asset and bundled core, run by Node and both staging products. |
-| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `bd1e801070f63a94c831025ece04243373a16d9602ff5bce36b964eec6020626` | Manual adapter at site root, core pin only this round. Native helper handler suite and staging Load/Skip. D-116 cap exemption. |
-| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `03213f5073e521e9ef4b4f5a6db41a8b17a52e96fbc55b9da4d7af46f25e0e62` | Site-root entry point; cache tokens `2.5.25` and `2.4.27`. Real staging requests and PHP lint. Live-origin +11 net, cap +20. |
+| `src/parser/core.js` | 2,637 / 102,091 → 2,928 / 115,485; +511/−220, +65/−7 | `99ee2829f52c6cc94a58d80ad13955a7e5e77d87b71e5cd71c6ff6cf1a2832a9` | Pure source ownership and body projection. Site-root asset and bundled core, run by Node and both staging products. |
+| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `c6d1582605ea72ff3cc6f8b387b02f065c3e1c43abb56057ea444d43ca628dc3` | Manual adapter at site root, core pin only this round. Native helper handler suite and staging Load/Skip. D-116 cap exemption. |
+| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `247dc10dd7424985d0af4ed631b72ee05c9d5d0cf72a452fc039fca8abdfffa0` | Site-root entry point; cache tokens `2.5.26` and `2.4.28`. Real staging requests and PHP lint. Live-origin +11 net, cap +20. |
 
-Round counters are from `005c898`, the last published review record;
+Round counters are from `558ef9e`, the last published review target;
 package counters are from `521a22b`. The generated install artifact
-`src/bookmarklet.js` is outside the server manifest: 1 LF line, 197,771 bytes,
-SHA-256 `5fb93711a7a400c78c030fda8df3b7bf0280063e83550a2192eff01915cdc6e4`.
+`src/bookmarklet.js` is outside the server manifest: 1 LF line, 199,635 bytes,
+SHA-256 `31453fca269e4aaa2a964930c541aa459f7aba3ae8566f965124de353193a687`.
 Additive tests and manually transcribed fixtures are evidence, as are the
 archived sources and disposable staging artifacts.
 
-**Commit: deferred.** Independent review should replay the frozen BLOCK-14
-checks, the composed ownership matrix and existing LF02 acceptance on the
-exact scratch candidate after publication.
+## `BLOCK-15` / `BLOCK-16` (2026-12-01)
+
+[Re-review 7](../reviews/live-fixes-2026-12-phase-2-re-review-7.md) closed
+`BLOCK-14` and opened two faults in the same redesign: an overlapping second
+directive was absorbed into the first stimulus body (`BLOCK-15`), and a
+governed diagram before the first stem could not keep its evidence alongside a
+passage (`BLOCK-16`). Both are fixed at the ownership layer.
+
+- `startsSeparateStimulusScope` ends a ranged span at any later printed
+directive that reads as its own scope, including an overlapping declared range,
+while a repeat of the same range or a bodiless directive is still absorbed.
+Two separately resolved spans then project in source order, so the shared
+target carries both bodies and neither directive reaches a form field.
+- `governedImageSpans` carves an explicitly governed visual scope out of a
+comprehension interval before the passage body and its claims are taken, so the
+image evidence survives to the projection. `passageImagePreamble` keeps a
+passage as prose when a governed marker's declared range excludes that
+passage's own rubric targets; a marker that intersects those targets still
+produces the visual-only preamble.
+
+Five hand-transcribed vectors (`L`, `I`, the stem-separated control, `V1`,
+`V2`) are in [`tests/fixtures/lf02-shared-ownership-2.json`](../../../tests/fixtures/lf02-shared-ownership-2.json)
+and run through the real core, the real helper Load/Skip handlers and the
+regenerated bookmarklet. All five failed on `558ef9e` and pass on this
+candidate; the disjoint-leading, quoted-directive, diagram-after-Q2, pure
+passage and `PASSAGE`-wrapped diagram controls stay green. Evidence: 260 unit
+and 76 helper checks, four Chromium walks (both products, 1280px and 390px, 72
+displayed items, native `FormData`), a keyed `V1` dry run that pauses at `#3`
+after checking 2 of 4, zero question POSTs, and 20/20 manifest rows.
+
+**Commit:** owner-authorized commit and push to
+`scratch/lf02-passage-boundary`. Independent re-review of that exact ref against
+the frozen `BLOCK-15` / `BLOCK-16` matrix is required before integration.
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2

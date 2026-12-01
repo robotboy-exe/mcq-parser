@@ -1449,6 +1449,22 @@ test('manual Load and Skip render the resolved shared-text ownership matrix', ()
   }
 });
 
+test('manual Load and Skip render the overlapping-scope and passage/diagram matrix', () => {
+  for (const { name, paste, bodies, images, stimuli } of require('./fixtures/lf02-shared-ownership-2.json')) {
+    const loaded = loadThroughForm(paste);
+    const { items } = formState(loaded).queue;
+    assert.deepStrictEqual(items.filter(item => item.needsImage).map(item => item.num), images, name);
+    assert.deepStrictEqual(items.flatMap(item => item.stimuli || []).map(stim => stim.nums), stimuli, name);
+    for (const [i, body] of bodies.entries()) {
+      assert.strictEqual(loaded.field('constant_text').value, body, name + ' Q' + (i + 1));
+      const { question, a, b, c, d, queue } = formState(loaded);
+      assert.deepStrictEqual([queue.i, question, a, b, c, d],
+        [i, 'Which answer best fits question ' + (i + 1) + '?', 'One', 'Two', 'Three', 'Four'], name);
+      if (i + 1 < bodies.length) loaded.field('ocr_skip').onclick();
+    }
+  }
+});
+
 test('LF02 BLOCK-5: Clear saved key preserves unsaved edits and clears radio after Clear list', () => {
   const twoKeyed = [
     '1. First active question?',

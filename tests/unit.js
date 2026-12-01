@@ -1342,6 +1342,20 @@ for (const { name, paste, bodies, targets, stimuli, images } of require('./fixtu
   });
 }
 
+for (const { name, paste, bodies, targets, stimuli, images } of require('./fixtures/lf02-shared-ownership-2.json')) {
+  test('shared ownership: ' + name, () => {
+    const parsed = core.parsePaste(paste);
+    eq(parsed.contexts.map(context => context.targets), targets, 'passage members');
+    eq(parsed.items.map(item => item.constantText || ''), bodies, 'Constant Text');
+    eq(parsed.items.flatMap(item => item.stimuli || []).map(stim => stim.nums), stimuli, 'independent stimulus spans');
+    eq(parsed.items.filter(item => item.needsImage).map(item => item.num), images, 'image ownership');
+    eq(parsed.items.map(item => [item.num, item.question, item.a, item.b, item.c, item.d]), bodies.map((_, i) =>
+      [i + 1, 'Which answer best fits question ' + (i + 1) + '?', 'One', 'Two', 'Three', 'Four']));
+    eq(parsed.items.flatMap(item => item.flags), []);
+    eq(parsed.warnings, []);
+  });
+}
+
 test('shared ownership: cropping a governed list does not put its exam heading in its body', () => {
   const civic = fs.readFileSync(path.join(__dirname, 'fixtures/regressed-bug-civic.txt'), 'utf8');
   const intro = civic.indexOf('Carefully study');

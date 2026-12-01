@@ -2,7 +2,7 @@
 // Version: 2.5.25
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.25";
+const PARSER_VERSION = "2.5.26";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -1293,6 +1293,25 @@ function nextStimulusAnchor(lines, index, nums) {
   return next.length > 0 && next.every(num => !nums.includes(num));
 }
 
+// LF02 BLOCK-15: a separately printed directive owns its own interval even
+// when its declared range overlaps the current one. A repeated rubric for the
+// same range is still absorbed, and a directive with no body of its own never
+// opens a new scope.
+function startsSeparateStimulusScope(lines, index, nums, limit) {
+  const line = lines[index].trim();
+  if (!STIMULUS_DIRECTIVE_START.test(line)) return false;
+  const next = stimulusIntroTargets(line);
+  if (!next.length) return false;
+  if (next.every(num => !nums.includes(num))) return true;
+  if (next.every(num => nums.includes(num)) && next.length === nums.length) return false;
+  let body = index + 1;
+  while (body < limit && !lines[body].trim()) body++;
+  if (body >= limit) return false;
+  const text = lines[body].trim();
+  if (stimulusStructuralLine(text) || sharedSectionBoundary(text, body, lines)) return false;
+  return !(STIMULUS_DIRECTIVE_START.test(text) && stimulusIntroTargets(text).length);
+}
+
 function readMarkerFirstStimulus(lines, from, sourceNum, limit) {
   for (let i = from + 1; i < limit; i++) {
     const line = lines[i];
@@ -1338,7 +1357,7 @@ function readRangedStimulus(lines, from, sourceNum, limit = lines.length) {
     const line = lines[to];
     if (sharedSectionBoundary(line, to, lines) || (stimulusStructuralLine(line) && !stimulusListEntry(line))) break;
     if (!lines[to - 1].trim()) {
-      if (nextStimulusAnchor(lines, to, nums)) break;
+      if (startsSeparateStimulusScope(lines, to, nums, limit)) break;
       if (regionLineKind(line) === 'text' && !stimulusListEntry(line) && optionLinesAhead(lines, to, limit)) break;
     }
     if (lineHasMarkerToken(line)) return null;
@@ -2129,11 +2148,19 @@ function passageImagePreamble(lines, from, to, above) {
   let start = from;
   while (start < to && (!lines[start].trim() || explicitSectionHeading(lines[start]))) start++;
   let sawMarker = false;
-  let namedRubric = Boolean(above && stimulusIntroTargets(lines[above.line]).length);
+  let rubricTargets = above ? stimulusIntroTargets(lines[above.line]) : [];
+  let namedRubric = rubricTargets.length > 0;
   for (let i = start; i < to;) {
     const line = lines[i];
     if (!line.trim() || explicitSectionHeading(line)) { i++; continue; }
-    if (governedImageAnchor(line)) return start;
+    if (governedImageAnchor(line)) {
+      // LF02 BLOCK-16: a governed image scope whose declared range excludes the
+      // passage's own targets is a separate stimulus, not this passage's image.
+      const markerRange = extractMarkerRangeFromLines(lines, i, i);
+      if (markerRange.length && rubricTargets.length
+          && !markerRange.some(num => rubricTargets.includes(num))) { i++; continue; }
+      return start;
+    }
     if (stimulusMarkerLine(line)) {
       if (namedRubric) return start;
       sawMarker = true;
@@ -2142,13 +2169,34 @@ function passageImagePreamble(lines, from, to, above) {
     }
     const end = passageIntroEnd(lines, i);
     if (end <= i || end > to) break;
-    if (stimulusIntroTargets(lines.slice(i, end).map(t => t.trim()).join(' ')).length) {
+    const introTargets = stimulusIntroTargets(lines.slice(i, end).map(t => t.trim()).join(' '));
+    if (introTargets.length) {
       if (sawMarker) return start;
       namedRubric = true;
+      rubricTargets = introTargets;
     }
     i = end;
   }
   return above && governedImageAnchor(lines[above.line]) ? start : -1;
+}
+
+// LF02 BLOCK-16: an explicitly governed visual scope inside a printed passage
+// keeps its own source lines, so its image evidence survives to the projection.
+function governedImageSpans(lines, from, to) {
+  const spans = [];
+  for (let i = from; i < to; i++) {
+    if (!governedImageAnchor(lines[i])) continue;
+    if (stimulusMarkerLine(lines[i])) {
+      spans.push({ from: i, to: i + 1 });
+      continue;
+    }
+    const claim = readRangedStimulus(lines, i, null, to);
+    if (!claim || claim.from !== i || claim.to > to) continue;
+    if (!stimulusNeedsImage(claim.stimulus)) { i = claim.to - 1; continue; }
+    spans.push({ from: i, to: claim.to });
+    i = claim.to - 1;
+  }
+  return spans;
 }
 
 const OCRComprehension = (function () {
@@ -2278,7 +2326,11 @@ function scan(lines, occupied = new Uint8Array(lines.length)) {
       i = start - 1;
       continue;
     }
-    const body = readPassageBody(paragraphs(bodyLines));
+    const visuals = governedImageSpans(lines, i + 1, start);
+    const body = readPassageBody(paragraphs(visuals.length
+      ? bodyLines.filter((line, index) =>
+        !visuals.some(span => i + 1 + index >= span.from && i + 1 + index < span.to))
+      : bodyLines));
     const range = above || body.range;
     const targets = [];
     let end = start;
@@ -2337,8 +2389,14 @@ function scan(lines, occupied = new Uint8Array(lines.length)) {
         source: range ? 'instruction' : 'heading'
       }
     });
-    claims.push({ from: removeFrom, to: start });
+    let cursor = removeFrom;
+    for (const span of visuals) {
+      if (span.from > cursor) claims.push({ from: cursor, to: span.from });
+      cursor = Math.max(cursor, span.to);
+    }
+    if (cursor < start) claims.push({ from: cursor, to: start });
     i = start - 1;
+    continue;
   }
   return { contexts, warnings, claims };
 }

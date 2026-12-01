@@ -463,8 +463,11 @@ block from the question text.
   `above` directive can own the intervening caption. Real section/key/stem
   boundaries, including a blank-separated option-backed unnumbered stem, end
   the interval. A later independently anchored paragraph can start its own
-  range. Text in an owned paragraph is preserved even if it resembles a rubric.
-  Unresolved marker/table layouts still use the established marker evidence.
+  range, and a separately printed directive starts its own span even when its
+  declared range overlaps the current one; a repeat of the same declared range,
+  or a directive with no body of its own, stays absorbed. Text in an owned
+  paragraph is preserved even if it resembles a rubric. Unresolved marker/table
+  layouts still use the established marker evidence.
 - **Ranges:** `parseStimulusRange` accepts `14-15`, `14–15`, `14 to 15`,
   `14 and 15`, `14,16`, and `Q14-Q15`; a span over 50 keeps only its endpoints.
 - **Output:** `q.stimuli` is present only when non-empty. Each entry is
@@ -507,7 +510,9 @@ and removes only recognized passage blocks from the text handed to `splitSection
   following governed block or cloze interval ends the current block; its
   questions keep their own evidence. An incomplete named range or non-contiguous
   targets raises a warning. A positively governed image preamble remains visual
-  even under a printed `PASSAGE` label.
+  even under a printed `PASSAGE` label; one whose declared range excludes the
+  passage's own targets is a separate stimulus, and a governed visual scope
+  inside the passage interval keeps its own lines so the body stays prose.
 - **Constant Text projection:** after linking all contexts and collecting
   stimulus bodies, the core fills each item once. A linked context supplies its
   exact body. If another ranged text scope independently claims the same

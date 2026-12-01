@@ -827,3 +827,87 @@ independently re-review that exact pushed ref against the `BLOCK-14` contract
 and the shared-text ownership matrix before integrating LF02. **Commit: deferred.**
 
 NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2
+
+## Phase 2 `BLOCK-15` / `BLOCK-16` fix note (2026-12-01)
+
+**Target.** `88268c0` = reviewed `558ef9e` (core `2.5.25`) plus the published
+[re-review 7](../reviews/live-fixes-2026-12-phase-2-re-review-7.md). Both
+findings were open in their first review round, so that record authorized the
+fix. Package base is still `521a22b`; neither frozen contract was broadened, and
+`sandbox` work ran on `scratch/lf02-passage-boundary` only.
+
+**Reproduced failing-first on `558ef9e`.** `node tests/unit.js` failed all five
+new registrations (255 PASS / 5 FAIL) and `node tests/ocr-helper.js` failed the
+real helper Load/Skip matrix on the first `BLOCK-15` vector, with the exact
+output re-review 7 recorded: L kept one `[1,2]` span and fed
+`M\n\nUse the information below to answer questions 2 and 3.\nR` to Q1/Q2 with
+Q3 blank; I shifted the same leak; V1 kept context `[1,2]` but with the late
+diagram directive inside the body and no `needsImage`; V2 dropped the context
+entirely and left the prose in the `[3,4]` marker's metadata.
+
+**Cause and fix (`src/parser/core.js`).**
+
+1. `BLOCK-15`: `readRangedStimulus` only ended a span at a later anchor whose
+   numbers were all outside the current range, so an overlapping second
+   directive was absorbed as body prose. `startsSeparateStimulusScope` now ends
+   the current span at any later printed directive that reads as its own scope,
+   while a repeat of the same declared range or a directive with no body of its
+   own is still absorbed. Two independently resolved ranged spans then project
+   in source order, which is why Q2 — the shared target — carries `M\n\nR`.
+2. `BLOCK-16`: a comprehension interval owned every line before its first stem,
+   which masked both the late diagram directive and its marker. `scan` now
+   carves `governedImageSpans` (resolved with the existing `readRangedStimulus`
+   image rules, plus a ranged marker line) out of the passage body and out of
+   its claims, so the evidence reaches the projection unchanged and the body is
+   the passage prose only. `passageImagePreamble` no longer converts a passage
+   into visual-only when the governed marker's declared range excludes the
+   passage's own rubric targets, which is exactly V2's layout.
+
+**Frozen closure mapping.**
+
+| ID | Criterion | Implementation | Evidence |
+|---|---|---|---|
+| `BLOCK-15` | Exact L displays `M`, `M\n\nR`, `R`; I displays blank, `M`, `M\n\nR`, `R`; both directives stay out of Constant Text, stems and choices; exact numbers/A–D, empty flags and warnings, no comprehension context | `startsSeparateStimulusScope` + the unchanged single-writer projection | 5 new unit registrations, the real helper matrix, and 4 browser walks |
+| `BLOCK-15` preserved controls | Disjoint leading control, Q1-separated overlap control, same-paragraph quoted fixture | no change to non-overlapping anchors; identical-range repeats remain absorbed | `tests/fixtures/shared-ownership.json` quoted and disjoint cases stay green, plus the new stem-separated control |
+| `BLOCK-16` | V1 and V2 each keep one context `[1,2]` with body exactly `M`, references `'1'`/`'2'`, Q3/Q4 with no body and one visual stimulus `[3,4]` marked `needsImage`; no rubric/heading/marker in a form field | `governedImageSpans` carving plus the disjoint-marker rule in `passageImagePreamble` | 5 new unit registrations, real helper Load/Skip, regenerated bookmarklet, keyed V1 dry run |
+| `BLOCK-16` preserved controls | Diagram-after-Q2, pure passage, pure diagram under a printed `PASSAGE` label | the intersection case still returns the visual-only preamble | the `shared-ownership.json` diagram and passage cases stay green |
+
+**Additive tests only.** `tests/unit.js` (260 checks) and `tests/ocr-helper.js`
+(76 checks) each gained one loop over the new
+[`tests/fixtures/lf02-shared-ownership-2.json`](../../../tests/fixtures/lf02-shared-ownership-2.json)
+(5 hand-transcribed vectors: L, I, the stem-separated control, V1, V2). No
+existing assertion, fixture or expected output was edited.
+
+**Production file measurements.** LF lines / bytes, from package base `521a22b`
+and round base `558ef9e`:
+
+| File | Package base → final; package, round +/− | SHA-256 | Responsibility and direct evidence |
+|---|---|---|---|
+| `src/parser/core.js` | 2,637 / 102,091 → 2,928 / 115,485; **+511/−220**, +65/−7 | `99ee2829f52c6cc94a58d80ad13955a7e5e77d87b71e5cd71c6ff6cf1a2832a9` | Canonical ownership/body projection parser; site-root asset, also inlined into the bookmarklet. Executed by fixtures, new unit vectors and both real browser products. |
+| `ocr_helper.js` | 131 / 5,221 → 287 / 10,419; +170/−14, +1/−1 | `c6d1582605ea72ff3cc6f8b387b02f065c3e1c43abb56057ea444d43ca628dc3` | Site-root manual adapter; this round rotates the core pin to `2.5.26`. Real adapter suite and Chromium Load/Skip. D-116 cap exemption. |
+| `deployed/admin_questions.php` | 1,057 / 62,985 → 1,057 / 62,985; +2/−2, +2/−2 | `247dc10dd7424985d0af4ed631b72ee05c9d5d0cf72a452fc039fca8abdfffa0` | Site-root entry point; tokens `src/parser/core.js?v=2.5.26` and `ocr_helper.js?v=2.4.28`. Live-origin `+99/−88` = **+11** net (cap +20). |
+| `src/bookmarklet.js` (excluded artifact) | 1 line; 186,445 → 199,635 bytes; +1/−1 | `31453fca269e4aaa2a964930c541aa459f7aba3ae8566f965124de353193a687` | Regenerated install artifact outside the 20-row server manifest; exercised by the browser walks. |
+
+**Browser evidence.** Disposable loopback SQLite staging (`tools/start-phone-staging.sh`,
+port 18481) with Chrome for Testing 158.0.8127.88 headless: 4 walks (helper and
+regenerated bookmarklet at 1280px and 390px), 18 displayed items each (72
+total), native `FormData` per item, signed-in admin page. All five vectors
+matched bodies, stems, A–D and image flags in both products at both widths. The
+keyed V1 dry run reported `PAUSED — would pause at #3 for an image; 2 of 4
+checked.` at both widths. The page requested exactly
+`src/parser/core.js?v=2.5.26` then `ocr_helper.js?v=2.4.28` (both 200), no stale
+token, `pageErrors: []`, and **zero** question POSTs. Staging and Chromium were
+stopped by their recorded PIDs.
+
+**Baseline.** Node v24.22.1: 87 parser fixtures, 260 unit, 76 helper, 10
+underline, 7 preview, 26 math-tool, 69 render-markup, 10 single-source, seven
+bank hashes, `build.js --check` current, rebuilt one-line artifact body passes
+`node --check`, `git diff --check` clean. PHP 8.3.23: 33 renderer vectors, 8
+store checks, 14 ordering checks and 7/7 deployed-file lints. Manifest audit
+**20/20** (lines, bytes and SHA-256).
+
+**Continuation.** The owner authorized the commit and push of this fix to
+`scratch/lf02-passage-boundary`. Independently re-review that exact pushed ref
+against the frozen `BLOCK-15` / `BLOCK-16` matrix before any integration.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 2

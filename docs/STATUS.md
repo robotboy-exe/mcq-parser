@@ -13,7 +13,7 @@ Last updated: 2026-12-01.
   `not started`).
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-13` closed; family-level ownership fix including `BLOCK-14` verified locally, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
+  2. `LF02` (`in progress`, `BLOCK-1`–`BLOCK-14` closed; `BLOCK-15`/`BLOCK-16` fixed and pushed at `2.5.26`/`2.4.28`, independent re-review pending) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
   3. `LF03` (`not started`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
@@ -255,6 +255,20 @@ Last updated: 2026-12-01.
   cloze and nearby diagram/text scopes. The new scratch candidate (`2.5.25` /
   `2.4.27`) resolves ownership before field assignment. The 87-fixture,
   255-unit and 75-helper suites and both staged browser products pass.
+- `LF02` phase-2 `BLOCK-15`/`BLOCK-16` fix (2026-12-01, Gate 1 `go, approve
+  D1`, target `88268c0` = reviewed `558ef9e` + published
+  [re-review 7](plan/reviews/live-fixes-2026-12-phase-2-re-review-7.md)): both
+  faults are fixed at the ownership layer. An overlapping second ranged
+  directive now keeps its own printed span (no directive text in Constant
+  Text), and a governed diagram inside or beside a passage keeps its own
+  evidence, so the passage stays prose and Q3/Q4 keep `needsImage`. Core
+  `2.5.26` (2,928 L / 115,485 B, package `+511/−220`), helper pin `2.5.26`,
+  admin tokens `?v=2.5.26`/`?v=2.4.28`, rebuilt `src/bookmarklet.js` 199,635 B,
+  manifest 20/20. Additive tests only (260 unit, 76 helper, five new literal
+  vectors). Full Node/PHP baseline green, four disposable Chromium walks at
+  1280px and 390px with native `FormData`, keyed `V1` dry pause at `#3`, zero
+  question POSTs. Committed and pushed to `scratch/lf02-passage-boundary`; see
+  the [fix note](plan/live-fixes/lf-02-constant-text-and-helper.md#phase-2-block-15--block-16-fix-note-2026-12-01).
 - Prior cycle `parser-convergence-2026-11` was archived on 2026-11-28 after cycle
   close (`a17e767`) was pushed to `scratch/parser-convergence-cycle` and
   fast-forwarded onto `owner-tool-integration` (`main` stays held at `94a7593`
