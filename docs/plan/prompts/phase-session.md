@@ -82,14 +82,20 @@ offering `go`.
    deviation.
 8. Do not substitute a local claim for a required PHP, browser, staging, or
    production check.
-9. Update the coordinator status and active map only after acceptance passes.
-10. Append the package handoff with date, result, exact files, tests, hashes,
+9. Standing UI/UX owner browser gate: if the package adds or changes any UI or
+   UX behavior, do not mark the package `done` until the owner checks and
+   confirms it themselves in a real browser (agent or headless Chromium checks do
+   not satisfy this gate). Record the owner browser check as pending if not yet
+   confirmed.
+10. Update the coordinator status and active map only after acceptance (and any
+    required owner UI/UX browser check) passes.
+11. Append the package handoff with date, result, exact files, tests, hashes,
     open questions, review status, and `Commit: deferred`. For every production
     file report additions/deletions from the package base, final lines/bytes,
     responsibility, deployment inclusion, and production-path test evidence;
     list excluded artifacts separately.
-11. Do not commit unless the user explicitly requests a commit.
-12. When the owner separately authorizes the candidate commit/push, push only
+12. Do not commit unless the user explicitly requests a commit.
+13. When the owner separately authorizes the candidate commit/push, push only
     the package branch. Do not merge it into the scratch cycle line; an
     independent review of that exact pushed ref comes first.
 

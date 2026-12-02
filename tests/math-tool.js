@@ -596,13 +596,14 @@ test('counter refreshes after OCR load, OCR skip, and native form reset', () => 
 });
 
 test('every generated control is a labelled button and never a submit control', () => {
-  const environment = makeEnvironment();
+  const environment = makeEnvironment({ withOptions: true });
   const mounted = tool.init(environment.root);
   const controls = findAll(mounted.toolbar, (child) => child.tagName === 'BUTTON')
     .concat(findAll(mounted.panels, (child) => child.tagName === 'BUTTON'))
     .concat(findAll(mounted.drawer, (child) => child.tagName === 'BUTTON'));
   const restoredSymbols = tool.CATEGORIES.reduce((total, category) => total + category.characters.length, 0);
-  assert.strictEqual(controls.length, tool.OPERATORS.length + restoredSymbols + 1 + (tool.SHAPES.length * 2));
+  const targetButtons = 5;
+  assert.strictEqual(controls.length, tool.OPERATORS.length + restoredSymbols + 1 + (tool.SHAPES.length * 2) + targetButtons);
   for (const control of controls) {
     assert.strictEqual(control.type, 'button');
     assert.ok(control.getAttribute('aria-label'), 'missing aria-label');
@@ -624,8 +625,8 @@ test('module source keeps its stated boundaries', () => {
 
 test('admin page loads the palette after the preview and the stylesheet beside it', () => {
   const admin = fs.readFileSync(path.join(__dirname, '..', 'deployed', 'admin_questions.php'), 'utf8');
-  const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.2">');
-  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.4"></script>');
+  const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.3">');
+  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.5"></script>');
   const previewScript = admin.indexOf('<script src="src/question-preview.js?v=1.1.1"></script>');
   const previewCss = admin.indexOf('<link rel="stylesheet" href="src/question-preview.css?v=1.1.4">');
   const renderScript = admin.indexOf('<script src="src/owner-tool/render.js?v=2.3.4"></script>');
@@ -648,8 +649,10 @@ test('admin page loads the palette after the preview and the stylesheet beside i
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.1'), false, 'the restored-grids palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.2'), false, 'the option-targeting palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.3'), false, 'the reset/byte-limit palette script needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.4'), false, 'the LF04 target-fix palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.0'), false, 'the changed palette stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.1'), false, 'the target-indicator palette stylesheet needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.2'), false, 'the target-pill stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.0'), false, 'the changed preview stylesheet needs its MS01 token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.1'), false, 'the changed preview stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.2'), false, 'the full-width fraction rule needs a fresh token');
@@ -699,10 +702,13 @@ test('exam and detail pages ship the same horizontal-bar rules', () => {
 test('targets question_text and option_a through option_d only, excludes constant_text, and updates active indicator', () => {
   const environment = makeEnvironment({ value: 'Q:', start: 2, constant: true, constantValue: 'Passage', withOptions: true });
   const mounted = tool.init(environment.root);
-  const targetBadge = environment.document.getElementById('math_tool_target');
-  assert.ok(targetBadge, 'active-target indicator element must mount inside toolbar');
-  assert.strictEqual(targetBadge.parentNode, mounted.toolbar);
-  assert.strictEqual(targetBadge.textContent, 'Target: Question');
+  const targetGroup = environment.document.getElementById('math_tool_target');
+  const targetStatus = environment.document.getElementById('math_tool_target_status');
+  assert.ok(targetGroup, 'target group element must mount inside toolbar');
+  assert.ok(targetStatus, 'active-target live status element must mount inside target group');
+  assert.strictEqual(targetGroup.parentNode, mounted.toolbar);
+  assert.strictEqual(targetStatus.textContent, 'Target: Question');
+  assert.strictEqual(byLabel(targetGroup, 'Target Question')[0].getAttribute('aria-pressed'), 'true');
   assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'question_text');
 
   const optA = environment.optionInputs.a;
@@ -716,7 +722,9 @@ test('targets question_text and option_a through option_d only, excludes constan
   optA.value = 'ab';
   optA.setSelectionRange(1, 1);
   optA.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option A');
+  assert.strictEqual(byLabel(targetGroup, 'Target Option A')[0].getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(byLabel(targetGroup, 'Target Question')[0].getAttribute('aria-pressed'), 'false');
   assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'option_a');
   byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
   assert.strictEqual(optA.value, 'a×b');
@@ -727,7 +735,7 @@ test('targets question_text and option_a through option_d only, excludes constan
   optB.value = '';
   optB.setSelectionRange(0, 0);
   optB.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option B');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option B');
   byLabel(mounted.toolbar, 'Insert Fraction')[0].dispatch('click');
   const fracPanel = panelFor(mounted, 'fraction');
   byLabel(fracPanel, 'Fraction numerator')[0].value = '3';
@@ -738,7 +746,7 @@ test('targets question_text and option_a through option_d only, excludes constan
   optC.value = 'x';
   optC.setSelectionRange(1, 1);
   optC.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option C');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option C');
   mounted.toggle.dispatch('click');
   byLabel(mounted.drawer, 'theta')[0].dispatch('click');
   assert.strictEqual(optC.value, 'xθ');
@@ -746,7 +754,7 @@ test('targets question_text and option_a through option_d only, excludes constan
   optD.value = '';
   optD.setSelectionRange(0, 0);
   optD.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option D');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option D');
   byLabel(mounted.toolbar, 'Insert Root')[0].dispatch('click');
   const rootPanel = panelFor(mounted, 'root');
   byLabel(rootPanel, 'Root radicand')[0].value = '2x+1';
@@ -754,7 +762,7 @@ test('targets question_text and option_a through option_d only, excludes constan
   assert.strictEqual(optD.value, '<sqrt>2x+1</sqrt>');
 
   constant.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option D');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option D');
   byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
   assert.strictEqual(constant.value, 'Passage');
   assert.strictEqual(optD.value, '<sqrt>2x+1</sqrt>±');
@@ -795,12 +803,12 @@ test('LF03 BLOCK-1: native form reset refreshes remembered option caret without 
   const mounted = tool.init(environment.root);
   const optA = environment.optionInputs.a;
   const constant = environment.document.getElementById('constant_text');
-  const targetBadge = environment.document.getElementById('math_tool_target');
+  const targetStatus = environment.document.getElementById('math_tool_target_status');
 
   optA.value = 'changed A\u00b1';
   optA.setSelectionRange(1, 1);
   optA.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option A');
 
   // Focus leaves Option A (e.g., user clicks bookmarklet Save) and native form.reset() runs.
   environment.save.focus();
@@ -812,7 +820,7 @@ test('LF03 BLOCK-1: native form reset refreshes remembered option caret without 
   optA.setSelectionRange(11, 11);
   while (timers.length) timers.shift()();
 
-  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option A');
   byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
   assert.strictEqual(optA.value, '<u>keep</u>\u00d7');
   assert.strictEqual(optA.selectionStart, 12);
@@ -845,7 +853,7 @@ test('LF03 BLOCK-1: native form reset refreshes remembered option caret without 
 
   constant.value = 'Passage';
   constant.dispatch('focus');
-  assert.strictEqual(targetBadge.textContent, 'Target: Option A');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option A');
   byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
   assert.strictEqual(constant.value, 'Passage');
   assert.strictEqual(optA.value, 'left\u00d7\u00b1right');
@@ -890,6 +898,133 @@ test('LF03 FIX-1: option insertion enforces the 500 UTF-8 byte server ceiling at
   assert.strictEqual(optA.value, 'x'.repeat(484) + '<frac>1/2</frac>');
   assert.strictEqual(optA.value.length, 500);
   assert.strictEqual(tool.utf8ByteLength(optA.value), 500);
+});
+
+test('LF04: touchstart and mousedown on question_text or other options never steal active target', () => {
+  const environment = makeEnvironment({ value: 'Q:', start: 2, withOptions: true });
+  const mounted = tool.init(environment.root);
+  const optA = environment.optionInputs.a;
+  const optB = environment.optionInputs.b;
+  const targetStatus = environment.document.getElementById('math_tool_target_status');
+
+  optA.value = 'a';
+  optA.setSelectionRange(1, 1);
+  optA.focus();
+  optA.dispatch('focus');
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'option_a');
+
+  // Insert once so lastKnownDocActive matches optA, then simulate touch-scrolling across question and option B.
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'a\u00d7');
+
+  environment.textarea.dispatch('touchstart');
+  environment.textarea.dispatch('mousedown');
+  optB.dispatch('touchstart');
+  optB.dispatch('mousedown');
+
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'option_a');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option A');
+
+  byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
+  byLabel(mounted.toolbar, 'division')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'a\u00d7\u00b1\u00f7');
+  assert.strictEqual(environment.textarea.value, 'Q:');
+  assert.strictEqual(optB.value, '');
+});
+
+test('LF04: visual editors keep targeting selected option across panel typing and stray touchstart', () => {
+  const environment = makeEnvironment({ value: 'Q:', start: 2, withOptions: true });
+  const mounted = tool.init(environment.root);
+  const optC = environment.optionInputs.c;
+  const targetGroup = environment.document.getElementById('math_tool_target');
+
+  optC.value = 'val=';
+  optC.setSelectionRange(4, 4);
+  optC.focus();
+  optC.dispatch('focus');
+
+  // Stray touchstart during scroll up from Option C to the toolbar must not revert to Question.
+  environment.textarea.dispatch('touchstart');
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'option_c');
+
+  byLabel(mounted.toolbar, 'Insert Fraction')[0].dispatch('click');
+  const fracPanel = panelFor(mounted, 'fraction');
+  const numInput = byLabel(fracPanel, 'Fraction numerator')[0];
+  const denInput = byLabel(fracPanel, 'Fraction denominator')[0];
+  numInput.focus();
+  numInput.value = '3';
+  numInput.dispatch('input');
+  denInput.focus();
+  denInput.value = '5';
+  denInput.dispatch('input');
+  environment.textarea.dispatch('touchstart');
+
+  byLabel(fracPanel, 'Insert Fraction')[0].dispatch('click');
+  assert.strictEqual(optC.value, 'val=<frac>3/5</frac>');
+  assert.strictEqual(environment.textarea.value, 'Q:');
+  assert.strictEqual(byLabel(targetGroup, 'Target Option C')[0].getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(numInput.value, '3', 'panel values remain intact after Insert');
+  assert.strictEqual(fracPanel.hidden, false, 'panel stays open after Insert');
+});
+
+test('LF04: interactive target pills switch target with preventScroll focus, preserve caret, and exclude constant_text', () => {
+  const environment = makeEnvironment({ value: 'Q:', start: 2, constant: true, constantValue: 'Passage', withOptions: true });
+  const focusCalls = [];
+  for (const field of [environment.textarea, ...Object.values(environment.optionInputs)]) {
+    const baseFocus = field.focus.bind(field);
+    field.focus = function (opts) {
+      focusCalls.push({ id: field.id, opts });
+      baseFocus(opts);
+    };
+  }
+  const mounted = tool.init(environment.root);
+  const optA = environment.optionInputs.a;
+  const optB = environment.optionInputs.b;
+  const targetGroup = environment.document.getElementById('math_tool_target');
+  const targetStatus = environment.document.getElementById('math_tool_target_status');
+
+  optA.value = 'leftRIGHT';
+  optA.setSelectionRange(4, 4);
+  optA.dispatch('focus');
+  optB.value = '12345';
+  optB.setSelectionRange(2, 2);
+  optB.dispatch('focus');
+
+  // Switch via pill back to Option A without touching field directly; remembered caret (4) must remain.
+  const pillA = byLabel(targetGroup, 'Target Option A')[0];
+  const pillB = byLabel(targetGroup, 'Target Option B')[0];
+  const pillQ = byLabel(targetGroup, 'Target Question')[0];
+  assert.strictEqual(byLabel(targetGroup, 'Target Constant Text').length, 0);
+
+  // Simulate Chromium resetting selectionStart to 0 during programmatic focus() to verify caret restore.
+  const origFocusA = optA.focus;
+  optA.focus = function (opts) {
+    origFocusA(opts);
+    optA.selectionStart = 0;
+    optA.selectionEnd = 0;
+    optA.dispatch('focus');
+  };
+  pillA.dispatch('click');
+
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'option_a');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option A');
+  assert.strictEqual(pillA.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(pillB.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(optA.selectionStart, 4);
+
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'left\u00d7RIGHT');
+  assert.strictEqual(optA.selectionStart, 5);
+
+  pillQ.dispatch('click');
+  assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), 'question_text');
+  byLabel(mounted.toolbar, 'pi')[0].dispatch('click');
+  assert.strictEqual(environment.textarea.value, 'Q:\u03c0');
+
+  assert.ok(focusCalls.length >= 2, 'pill and insert focus calls must pass preventScroll: true');
+  for (const call of focusCalls) {
+    assert.deepStrictEqual(call.opts, { preventScroll: true });
+  }
 });
 
 console.log('PASS: ' + passed + ' math-tool vectors');

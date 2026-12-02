@@ -22,11 +22,11 @@
   var AMBER_THRESHOLD = 57000;
   var MOUNT_ATTRIBUTE = 'data-math-tool-mounted';
   var TARGETS = [
-    { id: 'question_text', label: 'Question' },
-    { id: 'option_a', label: 'Option A' },
-    { id: 'option_b', label: 'Option B' },
-    { id: 'option_c', label: 'Option C' },
-    { id: 'option_d', label: 'Option D' }
+    { id: 'question_text', label: 'Question', pill: 'Question' },
+    { id: 'option_a', label: 'Option A', pill: 'A' },
+    { id: 'option_b', label: 'Option B', pill: 'B' },
+    { id: 'option_c', label: 'Option C', pill: 'C' },
+    { id: 'option_d', label: 'Option D', pill: 'D' }
   ];
 
   var OPERATORS = [
@@ -331,6 +331,17 @@
       event.preventDefault();
     }
 
+    function focusWithoutScroll(field) {
+      if (!field || typeof field.focus !== 'function') {
+        return;
+      }
+      try {
+        field.focus({ preventScroll: true });
+      } catch (error) {
+        field.focus();
+      }
+    }
+
     function selectionFor(field) {
       var id = field && field.id ? field.id : 'question_text';
       if (!Object.prototype.hasOwnProperty.call(selections, id)) {
@@ -432,7 +443,7 @@
       var inserted = false;
 
       if (typeof target.focus === 'function') {
-        target.focus();
+        focusWithoutScroll(target);
         lastKnownDocActive = document.activeElement || lastKnownDocActive;
       }
       if (typeof target.setSelectionRange === 'function') {
@@ -494,10 +505,16 @@
     var shapeRow = element('div', 'math-tool-shapes');
     toolbar.appendChild(shapeRow);
 
-    var targetIndicator = element('span', 'math-tool-target', 'Target: Question');
-    targetIndicator.id = 'math_tool_target';
-    targetIndicator.setAttribute('aria-live', 'polite');
-    toolbar.appendChild(targetIndicator);
+    var targetGroup = element('div', 'math-tool-targets');
+    targetGroup.id = 'math_tool_target';
+    targetGroup.setAttribute('role', 'group');
+    targetGroup.setAttribute('aria-label', 'Insert target');
+    targetGroup.appendChild(element('span', 'math-tool-target-prefix', 'Target:'));
+    var targetStatus = element('span', 'math-tool-sr-only', 'Target: Question');
+    targetStatus.id = 'math_tool_target_status';
+    targetStatus.setAttribute('aria-live', 'polite');
+    targetGroup.appendChild(targetStatus);
+    toolbar.appendChild(targetGroup);
 
     var toggle = element('button', 'math-tool-toggle', 'More symbols');
     toggle.type = 'button';
@@ -595,7 +612,7 @@
           for (var index = 0; index < shape.fields.length; index += 1) {
             var candidate = inputs[shape.fields[index].key];
             if (!candidate.value.trim() && typeof candidate.focus === 'function') {
-              candidate.focus();
+              focusWithoutScroll(candidate);
               return;
             }
           }
@@ -689,7 +706,17 @@
     function setActiveTarget(field, label) {
       activeTarget = field;
       toolbar.setAttribute('data-math-target', field.id);
-      targetIndicator.textContent = 'Target: ' + label;
+      targetStatus.textContent = 'Target: ' + label;
+      for (var index = 0; index < targetEntries.length; index += 1) {
+        var entry = targetEntries[index];
+        var isActive = entry.field === field;
+        if (entry.button) {
+          entry.button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          entry.button.className = isActive
+            ? 'math-tool-target-btn math-tool-target-btn-active'
+            : 'math-tool-target-btn';
+        }
+      }
     }
 
     function syncActiveFromDocument() {
@@ -717,16 +744,47 @@
         if (!field || typeof field.addEventListener !== 'function') {
           return;
         }
-        targetEntries.push({ field: field, label: entry.label });
+        var isDefault = field === textarea;
+        var targetButton = element(
+          'button',
+          isDefault ? 'math-tool-target-btn math-tool-target-btn-active' : 'math-tool-target-btn',
+          entry.pill
+        );
+        targetButton.type = 'button';
+        targetButton.setAttribute('aria-label', 'Target ' + entry.label);
+        targetButton.setAttribute('aria-pressed', isDefault ? 'true' : 'false');
+        targetButton.setAttribute('data-math-target-option', entry.id);
+        targetButton.addEventListener('mousedown', function (event) {
+          event.preventDefault();
+        });
+        targetButton.addEventListener('click', function () {
+          flushPendingReset();
+          var range = selectionFor(field);
+          var savedStart = range.start;
+          var savedEnd = range.end;
+          setActiveTarget(field, entry.label);
+          if (typeof field.focus === 'function') {
+            focusWithoutScroll(field);
+            if (typeof field.setSelectionRange === 'function') {
+              field.setSelectionRange(savedStart, savedEnd);
+            }
+            range.start = savedStart;
+            range.end = savedEnd;
+          }
+          lastKnownDocActive = document.activeElement || lastKnownDocActive;
+        });
+        targetGroup.appendChild(targetButton);
+        targetEntries.push({ field: field, label: entry.label, button: targetButton });
         selectionFor(field);
         field.addEventListener('focus', function () {
+          lastKnownDocActive = document.activeElement || lastKnownDocActive;
           setActiveTarget(field, entry.label);
           rememberSelection(field);
         });
-        ['mousedown', 'touchstart', 'click'].forEach(function (eventName) {
-          field.addEventListener(eventName, function () {
-            setActiveTarget(field, entry.label);
-          });
+        field.addEventListener('click', function () {
+          lastKnownDocActive = document.activeElement || lastKnownDocActive;
+          setActiveTarget(field, entry.label);
+          rememberSelection(field);
         });
         ['select', 'keyup', 'mouseup', 'touchend', 'input'].forEach(function (eventName) {
           field.addEventListener(eventName, function () {

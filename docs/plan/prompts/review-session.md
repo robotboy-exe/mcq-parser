@@ -31,6 +31,14 @@ with nothing after it.
   verified pushed commit, or the target record already exists without an
   explicit re-review request. Name the exact missing prerequisite in the
   terminal routing.
+- **Standing UI/UX owner browser gate:** whenever a phase or cycle adds or
+  changes any UI or UX behavior, do not issue a final passing verdict (`PASS`
+  or `PASS WITH ACCEPTED FINDINGS`) or mark the phase/cycle ready for `done` /
+  `cycle-close.md` until the owner has checked and confirmed the UI/UX changes
+  themselves in a real browser (agent or headless Chromium runs do not satisfy
+  this gate). If unconfirmed, keep the gate open (or fail/hold as a missing
+  owner UI/UX browser check) and require the owner's browser verification before
+  the phase passes.
 
 ## Cycle-wide review
 

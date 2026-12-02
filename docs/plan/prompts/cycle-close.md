@@ -16,7 +16,10 @@ terminal `NEXT COMMAND:` line, with nothing after it.
    and every required finding closed or carrying an explicit recorded lifecycle
    disposition.
 3. Verify the handoff, baseline, deployment manifest, migration/rollback
-   evidence, local PHP results, and required browser/staging checks.
+   evidence, local PHP results, required browser/staging checks, and — for any
+   UI/UX change in the cycle — explicit owner confirmation from checking it
+   themselves in a real browser (agent or headless Chromium checks do not
+   satisfy or waive this gate).
 4. Verify that every package and fix has settled externalize-first measurements,
    approvals, deployment inclusion, and direct production-path evidence.
 5. Verify every `BLOCK` and required `FIX` cycle-wide. A fixed finding must pass

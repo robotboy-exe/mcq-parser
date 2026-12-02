@@ -1,8 +1,9 @@
 # Deployment Manifest — Constant Text, Math Editor, and English Lexis
 
-Recorded: 2026-11-14; amended through 2026-12-01 for D-91–D-116, the LF02
+Recorded: 2026-11-14; amended through 2026-12-02 for D-91–D-117, the LF02
 shared-text ownership and release tokens, the admin Subject filter width fix,
-and LF03 option Math Tool targeting, empty-hidden previews, and `cbt.php` option CSS. Target: PHP
+LF03 option Math Tool targeting, empty-hidden previews, and `cbt.php` option CSS,
+and LF04 focus-only Math Tool targeting, non-scrolling insert focus, and interactive target pills. Target: PHP
 8.3, MySQL 8.0.41, InnoDB, `utf8mb4_unicode_ci`. This
 manifest covers ST01 (root `ocr_helper.js`, optional `questions.constant_text`,
 the underline toolbar, and the read-only multiline preview) plus ME01/ME02/MS01 (the
@@ -61,7 +62,7 @@ paths. Deploy the SQL ops files to the ops directory, not the public web root.
 
 | File | Lines / LF bytes | SHA-256 (LF) | Deploy to | Notes |
 |---|---:|---|---|---|
-| `deployed/admin_questions.php` | 1057 / 62993 | `8d15285e173594da2c8baab76adae11609ffd7a3b5486276b264c38de3726bf9` | site root | native form, Constant Text, session prefill, authenticated exact PDO save diagnostics, and the D-108 subject display alias; both Subject filters stay within their form width; loads `src/parser/core.js?v=2.5.27` before the thin `ocr_helper.js?v=2.4.30` adapter, underline, the renderer as `?v=2.3.4`, the read-only preview as `question-preview.js?v=1.1.1` + `question-preview.css?v=1.1.4`, `math-tool.js?v=1.1.4`, and `math-tool.css?v=1.1.2`; context code removed |
+| `deployed/admin_questions.php` | 1057 / 62993 | `678cbc672eb8706f4d84152c80f9fadcebce1c04aae048460a2ccfd20950defb` | site root | native form, Constant Text, session prefill, authenticated exact PDO save diagnostics, and the D-108 subject display alias; both Subject filters stay within their form width; loads `src/parser/core.js?v=2.5.27` before the thin `ocr_helper.js?v=2.4.30` adapter, underline, the renderer as `?v=2.3.4`, the read-only preview as `question-preview.js?v=1.1.1` + `question-preview.css?v=1.1.4`, `math-tool.js?v=1.1.5`, and `math-tool.css?v=1.1.3`; context code removed |
 | `deployed/admin_question_store.php` | 113 / 4918 | `ff93f0c924159662f843ec83ed9e78c3815dc1549805a8c79a631f702577dc1b` | site root | extracted save/delete transaction; explicit columns; `constant_text` |
 | `deployed/cbt.php` | 1085 / 47095 | `db6e3309120fc7768236148071361785847fbfa489ee6f0a5ab5529f070b78ff` | site root | standalone delivery; existing limited selection plus EL01 post-fetch ordering; aliased subject displays; Constant Text weight 800 and question weight 700; marker options; `.option > span` scoped line-height so inline full-width fraction/connected-root/matrix rules render cleanly inside options; loads `src/owner-tool/render.js?v=2.3.4` |
 | `deployed/cbt_question_order.php` | 56 / 1444 | `5c0a9b8c125b4a1d72737b3e9a532d6e386c50b7455ba8e1f1df39c122547fb7` | site root beside `cbt.php` | exact trusted-subject grouped display ordering only; members restored to ascending original `id`, shuffled groups, blank singletons |
@@ -73,8 +74,8 @@ paths. Deploy the SQL ops files to the ops directory, not the public web root.
 | `src/underline-toolbar.js` | 136 / 4288 | `55f3d7f4953e44aac7d911e902b6deb413897e56b35d8669d607e6bab4a47315` | site root `src/` | runtime Underline button for Constant Text, question, and options; sits at the far right of the Question label row |
 | `src/question-preview.js` | 154 / 5964 | `b8e26e14e6f499bbd4461ee187a77ff44ba92ea87d5e0299280bef71f7eddd9e` | site root `src/` | read-only Constant Text, Question, and inline Option A–D previews using `window.CBTText`; hides every empty preview and `#owner_tool_preview_panel` when empty; loaded as `?v=1.1.1` |
 | `src/question-preview.css` | 131 / 2325 | `4bee474975ac17f33422de305cc1891ec0e779490dea782edd66602657da7fc2` | site root `src/` | preview layout, inline option previews, hidden empty-state rules, fixed-height scrollable Constant Text box, `white-space: pre-wrap`, full-width fraction bar, joined radical, and 2×2 matrix grid; loaded as `?v=1.1.4` |
-| `src/math-tool.js` | 809 / 26366 | `146af710b9e8998a43ca2ebccfda15d3002ae06d50a25b518bb62810d1540b6b` | site root `src/` | seven basic operators, five freeform shape editors emitting exact markers, a `More symbols` drawer with only the Greek, set theory and logic, and geometry and vectors grids, `lastFocused` targeting across `#question_text` and `#option_a`–`#option_d` only (with active-target badge, `reset`/load selection sync, and 500 UTF-8 byte guard on options), and advisory byte counter for `#question_text`; the visual Root editor is the only square-root control; no storage, network, submit, or underline-marker behavior; loaded as `?v=1.1.4` |
-| `src/math-tool.css` | 266 / 4308 | `2e50b9879db713198469f7a325efc991ef1dfbeb45a4e7e188892e8d675c4435` | site root `src/` | operator row, active-target indicator pill, symbol drawer, shape panels, 2×2 matrix input grid, preview, hint, counter, focus, and mobile-target styles; the toggle rule follows the shared button rule so its size and colour win; loaded as `?v=1.1.2` |
+| `src/math-tool.js` | 867 / 28890 | `4f1495b949fd15403a408d1f5ec51b36ca0e8fa99a9ec2be7eacaca95086d0d2` | site root `src/` | seven basic operators, five freeform shape editors emitting exact markers, a `More symbols` drawer with only the Greek, set theory and logic, and geometry and vectors grids, focus-only targeting across `#question_text` and `#option_a`–`#option_d` only (interactive `Question \| A \| B \| C \| D` target pills, `preventScroll: true` insertion/pill focus, `reset`/load selection sync, and 500 UTF-8 byte guard on options), and advisory byte counter for `#question_text`; the visual Root editor is the only square-root control; no storage, network, submit, or underline-marker behavior; loaded as `?v=1.1.5` |
+| `src/math-tool.css` | 316 / 5148 | `3d4744fb4072d152bb819332b19a308e2227df13ed9ba1693b544b7b9ba207ab` | site root `src/` | operator row, interactive target-pill selector bar, symbol drawer, shape panels, 2×2 matrix input grid, preview, hint, counter, focus, and mobile-target styles; the toggle rule follows the shared button rule so its size and colour win; loaded as `?v=1.1.3` |
 | `src/owner-tool/render.js` | 449 / 15377 | `d930aab35a4f6b3e14e4329af280a1f46ef487f44d40bd2f475f65ecc386fb51` | site root `src/owner-tool/` | browser renderer for the six exact marker pairs, including fraction/root/matrix nodes and the crossed-marker literal guard; unchanged path, loaded as `?v=2.3.4` |
 | `deployed/sql/01-constant-text.sql` (ops) | 49 / 1719 | `7c3666af857f976f444013055e94b2599b85fabf1e050ae08ebda153c5d0cba4` | ops directory | guarded, rerunnable `constant_text` migration |
 | `deployed/sql/02-constant-text-rollback.sql` (ops) | 38 / 1169 | `09b4293d88f8a4436839ccef740d70e00bbc085c8f49ec60fcc184bfca861d45` | ops directory | rollback; refuses non-empty data |
@@ -104,12 +105,12 @@ the selected files. The last-deployed snapshot is for local reproduction.
 5. Cache handling: `admin_questions.php` loads `src/parser/core.js?v=2.5.27`
    and `ocr_helper.js?v=2.4.30`, loads `src/underline-toolbar.js` without a
    query token, and loads
-    `src/question-preview.css?v=1.1.4`, `src/math-tool.css?v=1.1.2`,
-    `src/owner-tool/render.js?v=2.3.4`, `src/question-preview.js?v=1.1.1`, and `src/math-tool.js?v=1.1.4` (D-94,
+    `src/question-preview.css?v=1.1.4`, `src/math-tool.css?v=1.1.3`,
+    `src/owner-tool/render.js?v=2.3.4`, `src/question-preview.js?v=1.1.1`, and `src/math-tool.js?v=1.1.5` (D-94,
     D-102, D-103, D-104, D-105). A standalone deployment must purge server/CDN caches, clear the
    site's browser cache, and verify the live helper and palette hashes.
    `cbt.php` loads `src/owner-tool/render.js?v=2.3.4`; no page may keep
-   `?v=2.3.2c`, `?v=2.3.3`, `?v=2.4.0`, `?v=1.1.1`/`?v=1.1.2`/`?v=1.1.3` for preview CSS, or `?v=1.1.2`/`?v=1.1.3` for `math-tool.js`.
+   `?v=2.3.2c`, `?v=2.3.3`, `?v=2.4.0`, `?v=1.1.1`/`?v=1.1.2`/`?v=1.1.3` for preview CSS, `?v=1.1.2` for `math-tool.css`, or `?v=1.1.2`/`?v=1.1.3`/`?v=1.1.4` for `math-tool.js`.
 6. Run the Constant Text migration:
    - `php -l` every changed PHP file;
    - `mysql --default-character-set=utf8mb4 <database> < deployed/sql/01-constant-text.sql`;
