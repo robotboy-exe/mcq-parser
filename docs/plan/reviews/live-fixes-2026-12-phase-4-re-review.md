@@ -1,0 +1,110 @@
+# LF04 — Phase 4 independent re-review
+
+**2026-12-02 · OpenCode / Termux · HOLD: owner Brave/Android confirmation pending.** `BLOCK-1`, `BLOCK-3`, and `BLOCK-4` close on their frozen contracts. `BLOCK-2` meets the geometry and asset criteria; its required owner check of the corrected build is still open. No new `BLOCK` or `FIX`. Phase 4 is not ready to mark `done` or integrate.
+
+- **Scope:** First re-review of LF04 in [`live-fixes-2026-12`](../prompts/phase-map.md#L3-L14). Read the [intent](../../../INTENT.md#L66-L86), [coordinator](../README.md#L600-L702), [LF04 acceptance](../live-fixes/lf-04-math-tool-targeting.md#L13-L53), [original review and its frozen contracts](live-fixes-2026-12-phase-4.md#L10-L55), and the [approved fix handoff](../live-fixes/lf-04-math-tool-targeting.md#L76-L96). The requested IDs are `BLOCK-1`–`BLOCK-4`; none was reported `NOT REPRODUCED`. The recorded `go, approve d1` covers the changed token assertions; it does not waive the owner gate or the 38px requirement.
+- **Candidate:** `bcf44172e410792f3e3720800c011fddeef54f67`. `git rev-parse HEAD`, the upstream, and `git ls-remote --exit-code origin refs/heads/scratch/lf04-math-tool-targeting` agreed in the existing dedicated Termux worktree. `git status --porcelain=v1 --untracked-files=all` was empty on entry. The direct parent `1e77a76` adds only the published phase-4 review to `607e903`. The fix handoff's deferred-commit text predates the verified push.
+- **Base:** `902f3c326c3dfac0b16fdc5bf7f75b694bfd5fbd` is the sole parent of `607e903` and `git merge-base HEAD scratch/live-fixes-cycle`. The remote cycle branch remains at `100953304f911ece9d3a47bceb6c0b5ddf13b51e`; the product/test diff from that commit to `902f3c3` is empty. `git merge-base --is-ancestor` confirmed both the integrated LF03 review (`8b94c76`) and the previous cycle re-review (`1009533`) are in the candidate's history.
+- **Browser:** Chromium 157.0.8103.38, launched with `chromium-cdp start opencode1`, via direct CDP and Playwright/CDP. `OCR_PHONE_STAGING_HOST=127.0.0.1 OCR_PHONE_STAGING_TMP="$HOME/tmp/lf04-review-bcf4417-stage" OCR_PHONE_STAGING_PORT=8198 bash tools/start-phone-staging.sh` served the real deployed PHP, SQLite staging data, Git-backed assets and pinned stylesheet. Used the normal staged login POST followed by authenticated Add and Edit GETs. Authoring probes sent zero question POSTs and raised no page errors. Review Chromium was stopped; loopback staging is available for the owner's Brave check on the Termux device.
+
+## Finding dispositions
+
+### BLOCK-1 — Closed: backward selection survives the pill round trip
+
+Replayed both [exact vectors](live-fixes-2026-12-phase-4.md#L16-L27) with native Home/Right and Shift+Left key events, and hit-tested mouse clicks or trusted CDP touch taps. Both fields produced the same restored range and replacement:
+
+| Staged form / field | Before B pill | After return pill | After Shift+Right | After `×` (native value and `FormData`) |
+|---|---|---|---|---|
+| 1280×800 Edit `?edit=101`, Option A | `(4,8,backward)` | `(4,8,backward)` | `(5,8,backward)` | `leftD×right`, caret `(6,6)` |
+| 390×844 Add, Question | `(4,8,backward)` | `(4,8,backward)` | `(5,8,backward)` | `leftD×right`, caret `(6,6)` |
+
+The sole pressed pill, `data-math-target`, and native focus matched each target, and all other native text values were unchanged (B was `an older female` on Edit and empty on Add). In the settled probes each action left both `scrollY` and `visualViewport.pageTop` unchanged: desktop `450/441/413` before and after the respective actions; mobile `967/955/863`. The toolbar remained visible. An earlier desktop recenter-and-click measurement moved 5px; the exact replay after waiting for layout showed no delta. Forward selection still extended to `(4,9,forward)` and gave `left×ight` at `(5,5)`. Immediate backward replacement gave `left×right` at `(5,5)`; the collapsed `A::x` control round-tripped at `(3,3)` and gave `A::×x` at `(4,4)`.
+
+[Math Tool's selection record](../../../src/math-tool.js#L348-L382) now reads native direction whenever it updates the cached endpoints. The [pill handler](../../../src/math-tool.js#L779-L794) snapshots all three fields before refocusing and passes the direction into the native range write. [The persistent regression](../../../tests/math-tool.js#L1040-L1110) mounts the real module. Against `607e903:src/math-tool.js` it fails independently on `'none' !== 'backward'`; it passes on the pushed fix.
+
+**Adversarial probe:** On 390px Add, selected `(4,8,backward)` in C, opened Root, and attempted Insert with its input empty. The hint appeared and no native values changed. Typed `3x`, tapped B then C with Root still open, then Shift+Right and Insert. The range came back `(4,8,backward)`, adjusted to `(5,8,backward)`, and submitted-value inspection showed `leftD<sqrt>3x</sqrt>right` in C only. The Insert tap held at `902→902`. The same-task native-reset and cancellation probes below check the competing source of remembered ranges.
+
+### BLOCK-2 — Geometry and asset criteria passed; owner criterion pending
+
+[The mobile rule](../../../src/math-tool.css#L289-L302) gives the buttons 38px height at the inclusive breakpoint. On the real Add page with `src/math-tool.css?v=1.1.4`, `getBoundingClientRect()` returned these five hit-testable widths × heights (CSS px):
+
+| Viewport | Question | A | B | C | D | Group width |
+|---|---:|---:|---:|---:|---:|---:|
+| 390×844 | 82.67 × 38 | 38 × 38 | 38 × 38 | 38 × 38 | 38 × 38 | 300.61 |
+| 650×844 | 82.67 × 38 | 38 × 38 | 38 × 38 | 38 × 38 | 38 × 38 | 300.61 |
+| 651×844 | 78.67 × 28 | 30 × 28 | 30 × 28 | 30 × 28 | 30 × 28 | 264.61 |
+| 1280×800 | 78.67 × 28 | 30 × 28 | 30 × 28 | 30 × 28 | 30 × 28 | 264.61 |
+
+At 390px, all five shared one row within the 319px limit; toolbar and document scroll widths equalled their respective client widths. The single pressed button used `rgb(23, 105, 170)`; Tab from the last shape to Question produced a `2px solid rgb(23, 105, 170)` `:focus-visible` outline at each width. The target group had the five specified accessible names, `type=button`, and a polite status. Asset reconciliation is verified under `BLOCK-3`.
+
+The [frozen closure](live-fixes-2026-12-phase-4.md#L29-L35) and [LF04 acceptance](../live-fixes/lf-04-math-tool-targeting.md#L45-L52) also require the owner to check the changed UI in Brave on Android. The [handoff](../live-fixes/lf-04-math-tool-targeting.md#L69-L74) records the earlier check for `607e903` only and explicitly requires a recheck for JS `1.1.6` / CSS `1.1.4`. No owner confirmation of `bcf4417` was available. This is a device-evidence hold, with no further implementation fix indicated by the geometry results.
+
+### BLOCK-3 — Closed: the served pair and active deployment instructions agree
+
+The [file table](../../DEPLOYMENT.md#L63-L84), [cache step](../../DEPLOYMENT.md#L105-L113), [Tokens smoke row](../../DEPLOYMENT.md#L195), and [stop conditions](../../DEPLOYMENT.md#L248-L251) agree with the actual [stylesheet tag](../../../deployed/admin_questions.php#L695-L696) and [script tags](../../../deployed/admin_questions.php#L1049-L1054). The smoke row retires Math Tool JS `1.1.0`–`1.1.5` and CSS `1.1.0`–`1.1.3`; the immediately superseded JS `1.1.5` and CSS `1.1.3` are called out in cache handling too. The 20 manifest triplets matched `git show HEAD:<path>` on LF line count, bytes, and SHA-256.
+
+Authenticated Add HTML kept this order (each application asset requested with HTTP 200 and matched byte-for-byte to its Git blob): `src/question-preview.css?v=1.1.4`, `src/math-tool.css?v=1.1.4`, `src/owner-tool/render.js?v=2.3.4`, `src/parser/core.js?v=2.5.27`, `ocr_helper.js?v=2.4.30`, untokened `src/underline-toolbar.js`, `src/question-preview.js?v=1.1.1`, `src/math-tool.js?v=1.1.6`. The HTML and browser resource list contained one of each Math Tool URL and no superseded Math Tool URL. The served root `style.css` matched the pinned staging baseline; it precedes those includes. A disposable CBT Start POST rendered the actual exam, with one `src/owner-tool/render.js?v=2.3.4` and no admin palette includes. The preceding setup GET does not load the exam renderer.
+
+### BLOCK-4 — Closed: persistent tests exercise the missing interactions
+
+| Frozen test requirement | Direct coverage on the candidate |
+|---|---|
+| Five visual editors on options, panel input and stray touch, two inserts, values retained | [Vector 4a](../../../tests/math-tool.js#L1112-L1202) calls the real mounts for Fraction/D, Exponent/B, Subscript/C, Root/A, Matrix/D. Each verifies unchanged Question/other option, exact marker doubled in the target, active pill, open panel and preserved terms. Browser results below use the same five shapes through the PHP form. |
+| All five real pill callbacks at distinct saved carets | [Vector 4b](../../../tests/math-tool.js#L1204-L1239) activates D/B/A/C/Question using its real click handlers and checks all pressed states, `data-math-target`, per-field value and post-insert caret. Suppressing just one real callback in memory made 4b fail separately for Question, A, B, C, and D. |
+| Fresh option caret after Load and Skip; keep reset/limit checks | [Vector 4c](../../../tests/math-tool.js#L1241-L1280) changes D's old range, supplies new native values/endpoints and emits `input` and simulated Load/Skip clicks. Subsequent insertions check `LoadedShort×` and `SkippedAlphaBeta±` at the new endpoints. The [settled LF03 reset and 500-byte vectors](../../../tests/math-tool.js#L810-L910) remain. Real helper and bookmarklet Load/Skip were exercised separately. |
+
+Replayed all seven `^LF04` registrations from the candidate suite with only the test runner's reporting and `require('../src/math-tool.js')` overridden in memory (`git show`, `Module._compile`). On base `902f3c3`: 0/7 passed (e.g. after touch drift the target was B rather than A, the shape setup drifted to Question rather than C, and the target pills did not exist). On `607e903`: 6/7 passed; `BLOCK-1` failed as above. On `bcf4417`: 7/7 passed, and the complete `node tests/math-tool.js` group passed 37/37. The DOM mock drives registered production callbacks; native geometry, key selection and OCR replacement evidence come from the actual browser paths.
+
+## Acceptance and regression-family coverage
+
+| LF04 acceptance row | Independent evidence |
+|---|---|
+| Scroll and touch stability | At 390×844, trusted start/move/end gestures on Question and A/B/C/D each scrolled 139px with no field click or retarget from D. Three `×` taps at viewport Y=120/420/740 and drawer `θ`, `∈`, `∠` each left both scroll positions unchanged. Option D accumulated only those symbols. A subsequent genuine tap on B retargeted to B. |
+| All visual editors and no jump on insert | 390×844 Add; focused editor inputs, typed values with CDP, dragged 139px from an unrelated option, and tapped Insert twice per shape. Fraction/D `<frac>3/7</frac>`, Exponent/B `x<sup>2</sup>`, Subscript/C `y<sub>i</sub>`, Root/A `<sqrt>2x+1</sqrt>`, Matrix/D `<matrix>1\|2\|3\|4</matrix>` first replaced `DROP` and then appended at the new caret before `right`. Captured the exact native values, `FormData`, and two expected preview nodes per shape; every panel and its terms stayed. First and second insert scroll Y were respectively `828/828`, `827/827`, `827/827`, `783/783`, `869/869`, with no action delta. |
+| Target pills and caret memory | All five actual buttons selected and inserted at different ranges, with exactly one pressed button. Constant Text stayed excluded and unchanged. Backward, forward and collapsed controls plus open-Root retargeting above passed. |
+| Staging and owner browser | Actual 1280×800 Edit and 390×844 Add, with 650/651 breakpoint control on served CSS. Owner Brave/Android recheck of this revision remains required. |
+| Baseline and live-origin cap | Node / PHP passes below, manifest reconciled, and admin live-origin `+11 ≤ +20`. |
+| Safety | Exact pushed scratch commit; all application traffic scoped to localhost with isolated database. No authoring probe saved or changed a question. The CBT harness and asset smoke used disposable exam attempts. |
+
+**Additional same-family probes.** On 1280px Edit, dirty D with a backward range then focus on Constant Text. In the same browser task as native `form.reset()`, before the scheduled refresh, clicked D's pill and `×`. Reset restored `a lone bull` at `(11,11)`; the insertion became `a lone bull×` at `(12,12)`, also in `FormData`. A cancelled reset preserved the earlier `(4,8,backward)` through B→D and gave `left×right`. On 390px, `499×'x'` refused the 2-byte `×` with data and caret unchanged, while `498×'x'` accepted it (500 bytes, caret 499). On real 390px Add, before each Load and Skip, set a stale backward range in D. A plain two-item Mathematics paste with combined key A/B gave fresh D=`DeltaOne`/`DeltaTwo` from the deployed helper and D=`BookmarkletAlpha`/`BookmarkletBeta` from the served generated bookmarklet. In each case `×` appended, with preview, `FormData`, radio and queue index agreeing. Two bookmarklet activations on the populated manual-helper list kept its queue/index and one Math Tool toolbar. The paste contains no shared-context example ([D-117](../../DECISIONS.md#L2076-L2101)).
+
+**State trace:** [Native focus/click and selection events](../../../src/math-tool.js#L741-L812) own the active field and per-field cache. Other focus (including shape inputs) is recorded for reconciliation and leaves the insert target intact. Pill focus restores the requested field's cached range; [insertion](../../../src/math-tool.js#L456-L496) gates bytes first, focuses without scrolling, performs the native write, and collapses the resulting range. [Manual fill](../../../ocr_helper.js#L122-L153) and [bookmarklet fill](../../../src/ui/ui.js#L110-L165) replace values and dispatch `input`; the [native reset hook](../../../src/math-tool.js#L818-L850) flushes after restoration or before the next toolbar operation. The [preview](../../../src/question-preview.js#L95-L126) reads updated values. LF03's stale-range failure after reset and LF04's lost active selection end were distinct defects in this shared state flow.
+
+| Scenario | Idle / repeated | While editing / overlapping | After refusal / reset | Inherited state |
+|---|---|---|---|---|
+| Target, focus and viewport | Executed: all five fields/pills, trusted drags, real tap, drawer/row at multiple positions | Executed: continued backward/forward range, typing in panel, B→C with Root open | Executed: same-task accepted/cancelled reset and empty Root recovery | Executed: Add and prefilled Edit, Constant Text focus with prior Option D target |
+| Insertion and field replacement | Executed: each real editor twice and operator/drawer actions | Executed: retain/edit draft terms while targeting options | Executed: 499/498-byte boundary, actual helper and bookmarklet Load/Skip, fresh reset ranges | Executed: existing manual queue adopted on repeat bookmarklet activation |
+| Network / browser policy | Executed: staged Add/Edit assets and exam Start; zero browser authoring POSTs | Inspected: published earlier held-save/reset evidence; no new held-save test required for the selection fix | Executed: native DOM reset, not a new Save settlement run | Unverified: owner Brave/Android and physical on-screen keyboard on the corrected build; emulation does not clear this gate |
+
+## Commands, provenance, and production scope
+
+| Check | Independent result |
+|---|---|
+| `node tests/runner.js`; `node tests/unit.js`; `node tests/ocr-helper.js` | Node v26.13.0: 87/87 fixtures (0 fail, pending or orphan); 262 unit, 77 helper. |
+| `node tests/underline-toolbar.js`; `node tests/question-preview.js`; `node tests/math-tool.js`; `node tests/render-markup.js`; `node tests/single-source.js` | 10 / 9 / 37 / 70 / 10 passed. |
+| `node tools/extract-bank.js --check`; `node src/build/build.js --check`; `wc -l src/bookmarklet.js`; `node -p "require('fs').readFileSync('src/bookmarklet.js','utf8').replace(/^javascript:/,'')" \| node --check` | Source/anchors/counts and all seven bank hashes; generated artifact current, one line, valid syntax. |
+| `php tests/php-render.php`; `php tests/admin-question-store.php`; `php tests/cbt-question-order.php`; `php -l` on every `deployed/*.php` | 33 / 8 / 14 and 7/7 lint on PHP 8.5.12 and target-series 8.3.32 (`$HOME/tmp/php83-review/php`). Linted `admin_question_store.php`, `admin_questions.php`, `answer_details.php`, `cbt.php`, `cbt_question_order.php`, `render.php`, `subject_display.php`. |
+| `EL01_STAGING_DB="$HOME/tmp/lf04-review-bcf4417-stage/ocr-phone-staging.sqlite" EL01_STAGING_URL=http://127.0.0.1:8198 php tests/cbt-staging.php` after GET `/cbt.php` | 7/7 real HTTP checks on the disposable database. |
+| `git diff --check 902f3c3 HEAD`; `git diff --numstat` from `902f3c3` and `1e77a76`; `git diff --no-index --numstat` vs each live snapshot; `git show HEAD:<path>` LF measurements and Python SHA-256 and authenticated HTTP byte comparison | No whitespace errors. Line budgets and artifact measurements below. Browser observations used CDP `Input.dispatchKeyEvent`, `Input.dispatchMouseEvent`, and `Input.dispatchTouchEvent` plus native DOM and network state. |
+
+`git diff --exit-code 902f3c3 HEAD -- fixtures tests/fixtures` was empty. `git ls-files 'fixtures/expected/*.json'` and the specs enumerate 87 `CONFIRMED` expectations (44 synthetic, 15 doc, 12 bank, 10 user samples, 6 anomaly). LF04's inputs, directions, exact marker strings and outputs are hand-authored. The renderer suites use the same unchanged 33-vector JSON. The helper VM and generated-artifact unit cases execute those actual modules, and the UI probes exercise the production PHP form, actual assets, and served artifact.
+
+### Production measurements and approvals
+
+| Production file | Base L/B → candidate L/B | +/− from base; fix round | Candidate LF SHA-256 | Responsibility, deployment and direct evidence |
+|---|---:|---:|---|---|
+| `src/math-tool.js` | 809/26366 → 886/29606 | +102/−25; +30/−11 | `5c89b6c1cbbc4c72738ff65d78e54cbfadec4fde3c97a73d52d0f23a03fb25c4` | Math authoring and target/range/byte-counter state; site `src/math-tool.js?v=1.1.6`; direct module regressions, real Add/Edit. |
+| `src/math-tool.css` | 266/4308 → 316/5148 | +55/−5; +2/−2 | `0f227208778ae1b1bd0afee244286f98da04520de6a9ff9927f559e631f9a146` | Math Tool layout and control styling; site `src/math-tool.css?v=1.1.4`; actual browser breakpoint geometry, fill and keyboard outline. |
+| `deployed/admin_questions.php` | 1057/62993 → 1057/62993 | +2/−2; +2/−2 | `94254664cd1c92857297022d5f004a32b345923afdaeab34b3dcb9bab325d5f5` | Site-root `admin_questions.php`; two include-token substitutions only; source assertions, authenticated PHP requests, PHP lint. |
+
+Live-origin comparisons: `admin_questions-2026-10-31.php` → deployed admin `+99/−88` = **+11 ≤ +20**; `cbt-2026-10-31.php` → deployed CBT `+79/−38` = **+41 ≤ +60**; `answer_details-2026-11-02.php` → deployed details `+21/−3` = **+18 ≤ +30**; `ocr_helper-2026-11-01.js` → helper `+217/−46` (D-116 exempt). No new production module or cap exception. D1 is recorded in the [implementation handoff](../live-fixes/lf-04-math-tool-targeting.md#L57-L68) and [fix handoff](../live-fixes/lf-04-math-tool-targeting.md#L76-L89); the fix round changes the approved token expectations, models directions in the mock, and adds assertions without weakening the LF03 reset or byte tests. The production diff preserves the previous storage and CSRF/PRG/form/save contracts.
+
+**Manifest enumeration:** The three mapped files above plus `deployed/admin_question_store.php`, `deployed/cbt.php`, `deployed/cbt_question_order.php`, `deployed/subject_display.php`, `deployed/answer_details.php`, and `deployed/render.php` (each to the site root with the same basename); `ocr_helper.js`, `src/parser/core.js`, `src/underline-toolbar.js`, `src/question-preview.js`, `src/question-preview.css`, and `src/owner-tool/render.js` (each to its same site path); and `deployed/sql/{01-constant-text.sql,02-constant-text-rollback.sql,03-english-lexis-structure.sql,04-english-lexis-structure-rollback.sql,README.md}` (each to the ops directory). These are the 20 audited rows. The phase changes no SQL.
+
+**Excluded artifacts and remaining diff:** Generated `src/bookmarklet.js` is byte-identical to the base (1 line, 200721 bytes including LF, SHA-256 `2bb7075f922c8ebd9ea7f350d045a1b70d4bc09d92c7ce453de7d2931bb20bc3`); the untracked minified variant was not used. Supplied root `admin_questions.php`, `cbt.php`, `cbt_practice.php`, and `answer_details.php` matched their frozen `archive/live-sources/` snapshots (2026-10-31 except details 2026-11-02). Those snapshots, the archived helper, and the rest of `archive/` are evidence only. `release-workspace/last-deployed/style.css` was used only for staging. `tests/math-tool.js` measures 1282 L / 57747 B (`+405/−18` base; `+255/−3` round). Other changed paths are `AGENTS.md`, `docs/DEPLOYMENT.md`, `docs/STATUS.md`, `docs/plan/README.md`, the LF04 handoff, the original phase-4 review, and the four prompts `cycle-close.md`, `phase-map.md`, `phase-session.md`, and `review-session.md`. LF03's [developer-guide NOTE-1](live-fixes-2026-12-phase-3-re-review.md#L34-L36) remains carried from the previous package.
+
+## Handoff
+
+**Technical checks complete; HOLD for owner browser evidence; not integration-ready.** In Brave on Android, personally verify the corrected build (`bcf4417`, Math Tool JS `1.1.6` / CSS `1.1.4`): switch pills with an existing selection, drag across fields without retargeting, and insert into an option while the toolbar/editor stays in place. Report the result before Phase 4 can pass. The next repository action is publication of this record alone on the exact package branch, with separate owner authorization. The record is uncommitted and the phase status is unchanged.
+
+NEXT COMMAND: Commit and push only docs/plan/reviews/live-fixes-2026-12-phase-4-re-review.md to scratch/lf04-math-tool-targeting at bcf4417
