@@ -4,7 +4,7 @@ This is the operational source of truth for the active owner-tool cycle. Read
 this file, [`../../INTENT.md`](../../INTENT.md), the active
 [`phase-map.md`](prompts/phase-map.md), and the one package being executed.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## Current state
 
@@ -14,32 +14,29 @@ Last updated: 2026-12-01.
 - Cycle base: `5e39d69`. Cycle scratch integration line:
   `scratch/live-fixes-cycle` (`LF01` fast-forward integrated at `f4613b0`;
   `LF02` fast-forward integrated at `fe23734`; `LF03` fast-forward integrated
-  at `8b94c76`; all three mapped phases are integrated on the scratch cycle
-  line).
-- [Cycle-wide review](reviews/live-fixes-2026-12-cycle-review.md) completed at
-  `000a638` (`144e296` published the record and D-117 scope). Under the owner's
-  [D-117 scope decision](../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases),
-  `BLOCK-17` is rejected with **zero fix rounds**; the owner authorized **one
-  `BLOCK-18` fix attempt** on the four separate-opener examples, then indefinite
-  deferral if unresolved. That `BLOCK-18` fix is implemented on
-  `scratch/live-fixes-block-18` (from `144e296`, `Commit: deferred`; `D1` & `D2`
-  approved): `src/parser/core.js` (`2.5.27`, `2,939` L / `116,200` B, round
-  `+19/−8`, LF02 `+522/−220`, cycle `+611/−123`) requires verified answer/question
-  or closed deictic rubric evidence in `PASSAGE_INTRO_CUE` / `passageIntroEnd`
-  and stops consuming `passageIntroEnd` lines once an answer/ranged rubric is
-  consumed in `readPassageBody`; `ocr_helper.js` (`294` L / `10,733` B, pin
-  `2.5.27`, D-116 exempt) and `deployed/admin_questions.php` (`1,057` L /
-  `62,993` B, `?v=2.5.27`/`?v=2.4.30`, live-origin `+99/−88` = `+11` net ≤ `+20`
-  cap) rotate pins/tokens; rebuilt `src/bookmarklet.js` (`1` L / `200,721` B
-  with LF) and `docs/DEPLOYMENT.md` (`20/20`) match. Failing-first reproduced
-  on `144e296` (`tests/unit.js` 260/2, `tests/ocr-helper.js` exit 1); full Node
-  (87/262/77/10/9/30/70/10/bank/build), PHP `8.5.12` & `8.3.32` (33/8/14/7/7
-  lint, `cbt-staging` 7/7), and `1280×800`/`390×844` Chromium staging (36 walks
-  across both products, `FormData`, previews, dry pause at `#3`, zero question
-  POSTs) pass. See the [LF02 disposition & fix note](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-block-18-fix-note).
-  Commit/push of `scratch/live-fixes-block-18` and independent cycle re-review
-  are required before integrating onto `scratch/live-fixes-cycle`. Neither
-  `BLOCK-17` nor `BLOCK-18` gates cycle close.
+  at `8b94c76`; the settled `BLOCK-18` fix and its cycle re-review were
+  fast-forward integrated at `1009533`; all three mapped phases and the cycle
+  review follow-up are integrated).
+- The owner's
+  [D-117 scope decision](../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
+  rejects the synthetic stacked layouts (`BLOCK-17` and the combined case) with
+  **zero fix rounds** and authorized **one `BLOCK-18` fix attempt** on the four
+  separate-opener examples. That fix (`f7e605f`; `src/parser/core.js` `2.5.27`,
+  `2,939` L / `116,200` B, cycle `+611/−123`; `ocr_helper.js` pin `2.5.27`;
+  `deployed/admin_questions.php` `?v=2.5.27`/`?v=2.4.30`, live-origin `+99/−88`
+  = `+11` net ≤ `+20` cap; rebuilt `src/bookmarklet.js`; manifest `20/20`) was
+  published with its [independent cycle re-review](reviews/live-fixes-2026-12-cycle-re-review.md)
+  at `1009533`. The re-review returned `PASS WITH ACCEPTED FINDINGS`, closed
+  `BLOCK-18` on the four authorized examples, and opened no new `BLOCK` or
+  `FIX`. Non-blocking cycle `NOTE-6` and LF03 `NOTE-1` are carried. The fix and
+  record are fast-forward integrated on `scratch/live-fixes-cycle` at
+  `1009533`; see the
+  [LF02 disposition & fix note](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-block-18-fix-note).
+- Cycle close (2026-12-02): Gate 1 passed on `1009533`, and this close commit
+  updates only the final status, review checkpoint, handoff, and history fields
+  on `scratch/live-fixes-cycle`. The cycle remains active. Publishing this
+  scratch close commit, real-branch integration, `release-workspace` packaging,
+  deployment, and live actions are separate owner decisions.
 - `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
   `experiments-alt` remain read-only during phases; any `release-workspace`
   packaging or `main` merge waits for a separate explicit owner authorization
@@ -822,8 +819,8 @@ verifies the detail path with the rest of Release A.
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
 | phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` |
-| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | original review complete at `000a638` (published `144e296`); D-117 rejects `BLOCK-17`/stacked combined case and excludes `BLOCK-18` from acceptance gates. `BLOCK-18` fix attempt implemented on `scratch/live-fixes-block-18` (`Commit: deferred`), awaiting push and independent re-review. |
-| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | not started |
+| cycle | LF01–LF03 on `scratch/live-fixes-cycle` | rigorous cycle-wide | done — 2026-12-01 independent re-review of `f7e605f` (published `1009533`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-18` closed; `BLOCK-17` rejected under D-117; no new `BLOCK`/`FIX`); fix and record integrated at `1009533` |
+| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | done — 2026-12-02 Gate 1 passed and the final status/handoff/history commit is on `scratch/live-fixes-cycle`; cycle remains active (not pushed or archived) |
 
 ## Current path to cycle close
 
@@ -845,24 +842,46 @@ verifies the detail path with the rest of Release A.
    governed diagram unable to keep both scopes) are closed at the ownership
    layer (`2.5.26` / `2.4.28`).
 3. **LF03** — `done` (2026-12-01 re-review `PASS WITH ACCEPTED FINDINGS` on `79cb48a`, published `8b94c76`; integrated onto `scratch/live-fixes-cycle` at `8b94c76`; `BLOCK-1`, `BLOCK-2`, `FIX-1` all closed; non-blocking `NOTE-1` carried): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
-4. **Cycle-wide rigorous review** — [recorded at `000a638`](reviews/live-fixes-2026-12-cycle-review.md)
-   (published with D-117 at `144e296`). The original verdict is historical;
-   the [owner scope decision](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-scope-decision-d-117)
-   controls routing. The single planned `BLOCK-18` fix attempt for the four
-   separate-opener examples is implemented on `scratch/live-fixes-block-18`
-   ([fix note](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-block-18-fix-note),
-   `Commit: deferred`). There is no fix or re-review for `BLOCK-17` or the
-   stacked combined case. Commit/push `scratch/live-fixes-block-18` on explicit
-   owner request and run `@docs/plan/prompts/review-session.md re-review cycle`
-   against that pushed ref; after this single round, do not carry any remaining
-   synthetic repro into another review gate or backlog.
-5. **Cycle close** — use `@docs/plan/prompts/cycle-close.md` when the owner is
-   ready and any optional product patch has been independently reviewed and
-   integrated. Success on the excluded examples is not a prerequisite. `main`
-   integration, `release-workspace` packaging, deployment, and live actions are
-   separate.
+4. **Cycle-wide rigorous review** — `done`. [Original review
+   `000a638`](reviews/live-fixes-2026-12-cycle-review.md) (published with D-117
+   at `144e296`) returned `BLOCK`; the owner's scope decision rejected
+   `BLOCK-17` and authorized one `BLOCK-18` fix attempt. The
+   [independent re-review](reviews/live-fixes-2026-12-cycle-re-review.md) of
+   `f7e605f` (published `1009533`) returned `PASS WITH ACCEPTED FINDINGS`,
+   closed `BLOCK-18`, and opened no new `BLOCK` or `FIX`; the fix and record are
+   integrated at `1009533`. No remaining synthetic repro carries into another
+   review gate or backlog.
+5. **Cycle close** — `done` (2026-12-02). Gate 1 passed on `1009533` and this
+   commit records the final status, checkpoint, handoff, and history. The cycle
+   remains active; archiving, `main` integration, `release-workspace` packaging,
+   deployment, and live actions are separate owner decisions.
 
 ## Cycle-close handoff
+
+**2026-12-02 · `live-fixes-2026-12` · close commit on `scratch/live-fixes-cycle`
+(not pushed; cycle remains active).** The cycle started from
+`owner-tool-integration` `5e39d69`; LF01–LF03 are `done` and integrated at
+`f4613b0`, `fe23734`, and `8b94c76`. The original cycle-wide review at
+`000a638` returned `BLOCK`; D-117 rejected `BLOCK-17` and authorized one
+`BLOCK-18` attempt. That fix `f7e605f` plus its [independent cycle
+re-review](reviews/live-fixes-2026-12-cycle-re-review.md) were published at
+`1009533`; the re-review returned `PASS WITH ACCEPTED FINDINGS`, closed
+`BLOCK-18` on all four authorized examples, and opened no new `BLOCK`/`FIX`.
+Non-blocking cycle `NOTE-6` (LF02 draft refill) and LF03 `NOTE-1`
+(developer-guide lag) are carried; neither gates close.
+
+Gate 1 on `1009533` passed: 87 Node fixtures, 262 unit, 77 helper, the other
+Node suites and build/bank checks; PHP `8.5.12`/`8.3.32` 33 renderer, 8 store,
+14 ordering, 7/7 lint, and `cbt-staging` 7/7; deployment manifest `20/20`; the
+review's 36 disposable Chromium walks across both products at `1280×800` and
+`390×844` with zero question POSTs; migration/rollback SQL unchanged from the
+cycle base. The close commit updates `docs/STATUS.md`, this coordinator, the
+LF02 handoff, and `docs/plan/history.md` only. No push, real-branch merge,
+package, deploy, or live action was performed.
+
+The next owner decisions are publishing this close commit, real-branch
+integration, `release-workspace` packaging, and archiving after a separate
+explicit request.
 
 **2026-11-28 · `parser-convergence-2026-11` · committed `a17e767` (archived).**
 The reviewed `scratch/parser-convergence-cycle` tip `161e774` and close commit

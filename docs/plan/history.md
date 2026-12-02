@@ -44,6 +44,25 @@ Archived 2026-11-28: the phase map is preserved unchanged at
 No cycle is active; new product scope starts a new cycle under
 `prompts/cycles/README.md` after the owner confirms it.
 
+## Live Fixes Cycle — close handoff 2026-12-02
+
+The `live-fixes-2026-12` cycle (base `5e39d69`) completed its cycle close on
+`scratch/live-fixes-cycle` at `1009533`. LF01, LF02, and LF03 are `done` and
+integrated at `f4613b0`, `fe23734`, and `8b94c76`. The original cycle-wide
+review (`000a638`) returned `BLOCK`; under D-117 the owner rejected `BLOCK-17`
+and authorized one fix attempt for `BLOCK-18`. The fix `f7e605f` and its
+independent cycle re-review were published at `1009533`; the re-review returned
+`PASS WITH ACCEPTED FINDINGS` and closed `BLOCK-18` with no new `BLOCK` or
+`FIX`. Non-blocking cycle `NOTE-6` and LF03 `NOTE-1` remain carried.
+
+The Gate 1 close evidence covered the full Node and PHP baselines, the `20/20`
+deployment manifest, the recorded 36-walk Chromium staging matrix, and
+unchanged migration/rollback SQL from the cycle base. The close documentation
+commit is local on `scratch/live-fixes-cycle`; the cycle remains active.
+Publishing the scratch close commit, real-branch integration,
+`release-workspace` packaging, deployment, live actions, and archiving are
+separate owner decisions.
+
 ## Parser Evidence Cycle — P01-P09
 
 Completed on 2026-10-24 and documented through 2026-10-30.

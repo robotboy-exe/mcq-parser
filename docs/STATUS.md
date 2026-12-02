@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## Active cycle
 
@@ -18,17 +18,24 @@ Last updated: 2026-12-01.
   complete at `000a638` (`144e296` published the record and D-117 scope).
   [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
   rejects the synthetic stacked layouts (`BLOCK-17` and the combined case)
-  with zero fix rounds, and authorizes one fix attempt on the four
-  separate-opener `BLOCK-18` examples. That `BLOCK-18` fix is implemented
-  (uncommitted, `Commit: deferred`) on `scratch/live-fixes-block-18` from
-  `144e296` (`src/parser/core.js` `2.5.27`, `ocr_helper.js` pin `2.5.27`,
-  `deployed/admin_questions.php` `?v=2.5.27`/`?v=2.4.30`, rebuilt
-  `src/bookmarklet.js`, and [the fix handoff](plan/live-fixes/lf-02-constant-text-and-helper.md#cycle-review-block-18-fix-note))
-  and awaits commit/push and independent cycle re-review. Neither `BLOCK-17` nor
-  `BLOCK-18` is a production acceptance gate.
+  with zero fix rounds. The single owner-authorized `BLOCK-18` fix attempt
+  (`f7e605f`; `src/parser/core.js` `2.5.27`, `ocr_helper.js` pin `2.5.27`,
+  `deployed/admin_questions.php` `?v=2.5.27`/`?v=2.4.30`) was published with
+  its [independent cycle re-review](plan/reviews/live-fixes-2026-12-cycle-re-review.md)
+  at `1009533`, which returned `PASS WITH ACCEPTED FINDINGS` and closed
+  `BLOCK-18` with no new `BLOCK` or `FIX`. The fix and record are integrated
+  on `scratch/live-fixes-cycle` at `1009533`. Non-blocking cycle `NOTE-6` and
+  LF03 `NOTE-1` remain carried; neither gates close.
+- Cycle close (2026-12-02): Gate 1 passed against `1009533` (87 Node fixtures,
+  262 unit, 77 helper, the other Node suites, PHP `8.5.12`/`8.3.32` 33/8/14 and
+  7/7 lint, the 20/20 deployment manifest, the recorded staging checks, and
+  unchanged migration/rollback SQL from the cycle base). This close commit
+  updates only final status, the coordinator checkpoint, the LF02 handoff, and
+  history; the cycle remains active. No push, merge, deploy, or live action was
+  performed.
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
-  2. `LF02` (`done`, `BLOCK-1`–`BLOCK-16` closed; `2.5.26`/`2.4.28`, integrated at `fe23734`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
+  2. `LF02` (`done`, `BLOCK-1`–`BLOCK-18` closed; phase settlement `2.5.26`/`2.4.28` at `fe23734`, cycle `BLOCK-18` fix `2.5.27`/`2.4.30` at `1009533`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
   3. `LF03` (`done`, `BLOCK-1`/`BLOCK-2`/`FIX-1` closed; non-blocking `NOTE-1` carried; `math-tool.js?v=1.1.4`, integrated at `8b94c76`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle

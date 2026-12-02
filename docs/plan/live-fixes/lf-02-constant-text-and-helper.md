@@ -1,6 +1,6 @@
 # LF02 — Passage/Cloze `constant_text` & Deployed Helper Answer Key
 
-- **Status:** `done` — integrated into `scratch/live-fixes-cycle` at `fe23734` (2026-12-01 [re-review 8](../reviews/live-fixes-2026-12-phase-2-re-review-8.md) of `67d212b` returned `PASS`, closing `BLOCK-15`/`BLOCK-16`; `BLOCK-1`–`BLOCK-14` previously closed; no open `BLOCK`/`FIX`)
+- **Status:** `done` — integrated into `scratch/live-fixes-cycle` at `fe23734` (2026-12-01 [re-review 8](../reviews/live-fixes-2026-12-phase-2-re-review-8.md) of `67d212b` returned `PASS`, closing `BLOCK-15`/`BLOCK-16`; `BLOCK-1`–`BLOCK-14` previously closed). The cycle-wide `BLOCK-18` follow-up was closed by the [cycle re-review](../reviews/live-fixes-2026-12-cycle-re-review.md) at `1009533` (`PASS WITH ACCEPTED FINDINGS`); its fix and record are integrated at `1009533`. No open `BLOCK`/`FIX`.
 - **Cycle:** `live-fixes-2026-12` (Phase 2)
 - **Package base:** `scratch/live-fixes-cycle` tip after `LF01` integration and cycle condensation
 - **Implementation branch:** `scratch/lf02-constant-text-and-helper`; the owner-authorized ownership redesign is on `scratch/lf02-passage-boundary` from `005c898`.
@@ -983,7 +983,5 @@ token checks).**
   - Node `v26.13.0`: `tests/runner.js` 87/87 PASS, `tests/unit.js` 262/262 PASS, `tests/ocr-helper.js` 77/77 PASS, `tests/underline-toolbar.js` 10/10 PASS, `tests/question-preview.js` 9/9 PASS, `tests/math-tool.js` 30/30 PASS, `tests/render-markup.js` 70/70 PASS, `tests/single-source.js` 10/10 PASS, `tools/extract-bank.js --check` OK, `src/build/build.js --check` current, `node --check` on bookmarklet body OK.
   - PHP `8.5.12` and `8.3.32`: `tests/php-render.php` 33/33 PASS, `tests/admin-question-store.php` 8/8 PASS, `tests/cbt-question-order.php` 14/14 PASS, `php -l deployed/*.php` 7/7 clean on both runtimes; `php tests/cbt-staging.php` 7/7 PASS against disposable staging (`127.0.0.1:8197`).
   - Disposable SQLite/Chromium (`HeadlessChrome/157.0.0.0`, `1280×800` & `390×844`): verified `src/parser/core.js?v=2.5.27` then `ocr_helper.js?v=2.4.30` loaded 200 OK; walked 36 runs (9 cases × 2 products × 2 viewports: all 4 `BLOCK-18` variants plus `supported-order`, `Use public transport...`, wrapped rubric, `lf02-passage-boundary` wrapped prose, unmodified `sample-cloze-mixed.txt`) verifying exact textarea/`FormData`, key ticks, and inline/panel previews, plus bookmarklet dry-run pause (`PAUSED — would pause at #3 for an image; 2 of 4 checked.`) at both widths, with **0** question POSTs and **0** `pageErrors`.
-- **Continuation:** Commit and push `scratch/live-fixes-block-18` on explicit owner authorization, then run independent cycle re-review against that pushed commit using `@docs/plan/prompts/review-session.md re-review cycle` (naming `scratch/live-fixes-block-18`).
-- **Commit:** deferred.
-
-NEXT COMMAND: Commit and push the BLOCK-18 fix candidate on scratch/live-fixes-block-18
+- **Settlement (2026-12-01):** the fix was committed and pushed as `f7e605f`. The [independent cycle re-review](../reviews/live-fixes-2026-12-cycle-re-review.md) of that exact ref, published at `1009533`, returned `PASS WITH ACCEPTED FINDINGS` and closed `BLOCK-18` on the four authorized separate-opener examples. The fix and record were fast-forward integrated into `scratch/live-fixes-cycle` at `1009533`; `BLOCK-17` remains rejected under D-117. No open `BLOCK` or `FIX`.
+- **Commit:** `f7e605f` (fix) and `1009533` (published review).
