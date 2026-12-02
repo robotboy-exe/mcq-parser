@@ -17,8 +17,11 @@ Last updated: 2026-12-02.
   `scratch/live-fixes-cycle` (`LF01` fast-forward integrated at `f4613b0`;
   `LF02` fast-forward integrated at `fe23734`; `LF03` fast-forward integrated
   at `8b94c76`; the settled `BLOCK-18` fix and its cycle re-review were
-  fast-forward integrated at `1009533`; local close commit `902f3c3` was not
-  pushed/archived before `LF04` was added for Math Tool targeting/ergonomics).
+  fast-forward integrated at `1009533`; prior unpushed close commit `902f3c3`
+  was superseded by adding `LF04`; `LF04` fast-forward integrated at `b3f5458`
+  after owner Brave/Android confirmation of `bcf4417`). All four mapped phases
+  (`LF01`–`LF04`) are now `done` and integrated on `scratch/live-fixes-cycle`,
+  ready for the cycle-wide rigorous review.
 - The owner's
   [D-117 scope decision](../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
   rejects the synthetic stacked layouts (`BLOCK-17` and the combined case) with
@@ -383,6 +386,16 @@ Last updated: 2026-12-02.
   `done` and fast-forward integrated into `scratch/live-fixes-cycle` at
   `8b94c76` (`79cb48a` committed and `8b94c76` pushed on
   `scratch/lf03-option-math-previews`).
+- LF04 phase-4 re-review and owner browser confirmation (2026-12-02, candidate
+  `bcf4417`, re-review published at `b3f5458`):
+  [`live-fixes-2026-12-phase-4-re-review.md`](reviews/live-fixes-2026-12-phase-4-re-review.md)
+  closed `BLOCK-1`, `BLOCK-3`, and `BLOCK-4` on their frozen contracts,
+  confirmed `BLOCK-2` geometry (`38px` mobile pills) and asset wiring
+  (`math-tool.js?v=1.1.6` / `math-tool.css?v=1.1.4`) with no new `BLOCK` or
+  `FIX`, and held solely on the owner Brave/Android recheck. On 2026-12-02 the
+  owner confirmed the phone check was fine on the corrected build (`bcf4417`),
+  clearing the `BLOCK-2` / standing UI/UX browser gate. `LF04` is `done` and
+  fast-forward integrated into `scratch/live-fixes-cycle` at `b3f5458`.
 - Archived `parser-convergence-2026-11` summary: `PC01`, `PC02`, `PC03`, `PC07`,
   and `PC08` are `done` (`PC04`–`PC06` superseded by `PC07`; `BLOCK-10`–`BLOCK-45`
   and `FIX-1`–`FIX-7` closed through `ee3aafa` and `161e767`). Its two deferred
@@ -744,7 +757,7 @@ Status values are `not started`, `in progress`, `blocked`, and `done`.
 | 1 | LF01 | [Parser Robustness (`regressedBug.txt` & Parenthetical Option References)](live-fixes/lf-01-parser-robustness.md) | docs-only cycle setup over `5e39d69` | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` | none; parser and real-surface evidence |
 | 2 | LF02 | [Passage/Cloze `constant_text` & Deployed Helper Answer Key](live-fixes/lf-02-constant-text-and-helper.md) | LF01 rigorous review settled | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` | disposable SQLite/Chromium staging check (bookmarklet + helper) — passed |
 | 3 | LF03 | [Option Math Tool Input, Empty-Hidden Previews & `cbt.php` Option CSS](live-fixes/lf-03-option-math-previews.md) | LF02 rigorous review settled | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` (mobile targeting/scroll follow-up moved to `LF04` after owner browser check) | disposable SQLite/Chromium staging check (desktop + 390px) — passed; owner browser check uncovered `LF04` fixes |
-| 4 | LF04 | [Math Tool Target Stability, Non-Scrolling Insert & Interactive Target Pills](live-fixes/lf-04-math-tool-targeting.md) | LF03 integrated at `8b94c76` & cycle re-review at `1009533` | in progress — `BLOCK-1`–`BLOCK-4` (`D1`) fixed locally on `scratch/lf04-math-tool-targeting` over `1e77a76`; Node/PHP baseline & Chromium staging pass; awaiting commit/push, owner Brave/Android recheck (`?v=1.1.6`/`?v=1.1.4`), & re-review | disposable SQLite/Chromium staging check passed (2026-12-02); owner Brave/Android recheck required for corrected UI build |
+| 4 | LF04 | [Math Tool Target Stability, Non-Scrolling Insert & Interactive Target Pills](live-fixes/lf-04-math-tool-targeting.md) | LF03 integrated at `8b94c76` & cycle re-review at `1009533` | done — 2026-12-02 re-review of `bcf4417` (published `b3f5458`) closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4` and passed `BLOCK-2` geometry/assets with no new `BLOCK`/`FIX`, and the owner confirmed the Brave/Android phone check (`?v=1.1.6`/`?v=1.1.4`); integrated at `b3f5458` | disposable SQLite/Chromium staging check (1280/651/650/390) & owner Brave/Android check (`bcf4417`, `?v=1.1.6`/`?v=1.1.4`) — passed (2026-12-02) |
 
 Status lives only in this table; the active map maps phase numbers to these
 packages. Update the table and the map in the same package handoff.
@@ -822,9 +835,9 @@ verifies the detail path with the rest of Release A.
 | phase 1 | LF01 parser robustness (`regressedBug.txt` & `(see C.)` parenthetical references) | rigorous | done — 2026-11-30 re-review 4 of `0a91cfb` returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-12` closed; `NOTE-5` reconciled); integrated at `f4613b0` |
 | phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` |
-| phase 4 | LF04 Math Tool target stability, non-scrolling insert & interactive target pills | rigorous + owner browser gate | in progress — phase-4 review (`1e77a76`) opened `BLOCK-1`–`BLOCK-4`; fixed locally on `scratch/lf04-math-tool-targeting` (`D1` approved, uncommitted); awaiting commit/push, owner Brave/Android recheck (`?v=1.1.6`/`?v=1.1.4`), and re-review before `done` |
-| cycle | LF01–LF04 on `scratch/live-fixes-cycle` | rigorous cycle-wide + owner browser gate | pending `LF04` review & integration (prior `LF01`–`LF03` cycle re-review of `f7e605f` integrated at `1009533`) |
-| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | reopened — prior unpushed close commit `902f3c3` superseded by addition of `LF04` on 2026-12-02 |
+| phase 4 | LF04 Math Tool target stability, non-scrolling insert & interactive target pills | rigorous + owner browser gate | done — 2026-12-02 re-review of `bcf4417` (`b3f5458`) closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4` and passed `BLOCK-2` geometry/assets; owner confirmed Brave/Android phone check (`?v=1.1.6`/`?v=1.1.4`); integrated at `b3f5458` |
+| cycle | LF01–LF04 on `scratch/live-fixes-cycle` | rigorous cycle-wide + owner browser gate | ready — `LF01`–`LF04` are `done` and integrated on `scratch/live-fixes-cycle` (prior `LF01`–`LF03` cycle re-review at `1009533`) |
+| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | reopened — prior unpushed close commit `902f3c3` superseded by `LF04`; pending updated cycle-wide rigorous review & Gate 1 |
 
 ## Current path to cycle close
 
@@ -846,9 +859,9 @@ verifies the detail path with the rest of Release A.
    governed diagram unable to keep both scopes) are closed at the ownership
    layer (`2.5.26` / `2.4.28`).
 3. **LF03** — `done` (2026-12-01 re-review `PASS WITH ACCEPTED FINDINGS` on `79cb48a`, published `8b94c76`; integrated onto `scratch/live-fixes-cycle` at `8b94c76`; `BLOCK-1`, `BLOCK-2`, `FIX-1` all closed; non-blocking `NOTE-1` carried): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
-4. **LF04** — `in progress` (`BLOCK-1`–`BLOCK-4` fixed locally 2026-12-02 on `scratch/lf04-math-tool-targeting` over `1e77a76`, uncommitted): focus-only target stability (removing `touchstart`/`mousedown`), `preventScroll: true` insertion/pill focus, preserved `selectionDirection` across pill switches, `≥38px` mobile pill targets (`@media (max-width: 650px)`), interactive `Question | A | B | C | D` target pills (`?v=1.1.6` / `?v=1.1.4`, `D1`), reconciled `docs/DEPLOYMENT.md`, and 37 `tests/math-tool.js` vectors; awaiting commit/push, owner Brave/Android recheck of `?v=1.1.6`/`?v=1.1.4`, and independent re-review.
-5. **Cycle-wide rigorous review** — prior `LF01`–`LF03` checkpoint `done` at `1009533` ([original review `000a638`](reviews/live-fixes-2026-12-cycle-review.md) + [re-review `1009533`](reviews/live-fixes-2026-12-cycle-re-review.md) closed `BLOCK-18` with `D-117`); pending `LF04` integration + owner Brave/Android browser gate.
-6. **Cycle close** — reopened (2026-12-02). Prior unpushed local close commit `902f3c3` on `scratch/live-fixes-cycle` is superseded by `LF04`; the cycle remains active pending `LF04`, owner in-browser verification, rigorous review, and updated cycle close.
+4. **LF04** — `done` (2026-12-02 re-review of `bcf4417`, published `b3f5458`, closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4` and passed `BLOCK-2` geometry/assets; owner confirmed Brave/Android phone check on `bcf4417`, `?v=1.1.6` / `?v=1.1.4`; integrated onto `scratch/live-fixes-cycle` at `b3f5458`): focus-only target stability (removing `touchstart`/`mousedown`), `preventScroll: true` insertion/pill focus, preserved `selectionDirection` across pill switches, `≥38px` mobile pill targets (`@media (max-width: 650px)`), interactive `Question | A | B | C | D` target pills (`?v=1.1.6` / `?v=1.1.4`, `D1`), reconciled `docs/DEPLOYMENT.md`, and 37 `tests/math-tool.js` vectors.
+5. **Cycle-wide rigorous review** — `ready` (`LF01`–`LF04` integrated on `scratch/live-fixes-cycle`; prior `LF01`–`LF03` checkpoint was `1009533`, [original review `000a638`](reviews/live-fixes-2026-12-cycle-review.md) + [re-review `1009533`](reviews/live-fixes-2026-12-cycle-re-review.md) closing `BLOCK-18` with `D-117`).
+6. **Cycle close** — reopened (2026-12-02). Prior unpushed local close commit `902f3c3` on `scratch/live-fixes-cycle` is superseded by `LF04`; pending updated cycle-wide rigorous review and Gate 1 (`go`).
 
 ## Cycle-close handoff
 

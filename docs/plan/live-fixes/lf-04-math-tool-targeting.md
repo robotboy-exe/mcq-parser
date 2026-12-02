@@ -1,13 +1,13 @@
 # LF04 — Math Tool Target Stability, Non-Scrolling Insert & Interactive Target Pills
 
-- **Status:** `in progress` — `BLOCK-1`–`BLOCK-4` (`D1` approved) fixed locally on `scratch/lf04-math-tool-targeting` over reviewed `1e77a76` (`607e903` + published phase-4 review); full Node/PHP baseline and Chromium staging pass; **awaiting explicit commit/push, owner Brave/Android recheck of the corrected UI build (`?v=1.1.6` / `?v=1.1.4`), and independent re-review** before marking `done` and integrating
+- **Status:** `done` — integrated into `scratch/live-fixes-cycle` at `b3f5458` (2026-12-02 [re-review](../reviews/live-fixes-2026-12-phase-4-re-review.md) of `bcf4417` closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4` and passed `BLOCK-2` geometry/assets with no new `BLOCK` or `FIX`, and the owner confirmed the Brave/Android phone check on `bcf4417`, `?v=1.1.6` / `?v=1.1.4`)
 - **Cycle:** `live-fixes-2026-12` (Phase 4)
 - **Package base:** `902f3c3` (`scratch/live-fixes-cycle` tip)
 - **Implementation branch:** short-lived `scratch/lf04-math-tool-targeting`
 - **Depends on:** `LF03` integrated at `8b94c76` and cycle-wide re-review integrated at `1009533`
 - **Blocks:** cycle-wide re-review / updated cycle close
 - **Review level:** rigorous
-- **External gate:** disposable SQLite/Chromium staging check (`1280×800`, `651×844`, `650×844`, `390×844`) passed for the corrected build (2026-12-02); **explicit owner in-browser recheck (Brave on Android) is required on this corrected build** (prior check on `607e903` does not clear `BLOCK-1`/`BLOCK-2` edits); independent phase-4 re-review pending commit/push
+- **External gate:** disposable SQLite/Chromium staging check (`1280×800`, `651×844`, `650×844`, `390×844`) passed for `bcf4417` (`?v=1.1.6` / `?v=1.1.4`, 2026-12-02), **and** owner confirmed the corrected build in Brave on Android ("phone check was fine", 2026-12-02) — satisfied
 - **Intent:** [`../../../INTENT.md`](../../../INTENT.md)
 
 ## Goal
@@ -93,7 +93,9 @@ Make Math Tool target tracking deterministic across `#question_text` and `#optio
   - `deployed/admin_questions.php`: `+2/−2` from base (fix round `+2/−2`; cumulative live-origin `+99/−88` = `+11` net ≤ `+20` cap vs `archive/live-sources/admin_questions-2026-10-31.php`) | final `1,057` L / `62,993` B | SHA-256 `94254664cd1c92857297022d5f004a32b345923afdaeab34b3dcb9bab325d5f5` | deploys to `admin_questions.php` | tested by `tests/math-tool.js`, `php -l` (8.5.12 & 8.3.32), Chromium staging
   - Excluded artifacts: `tests/math-tool.js` (`+405/−18` from base, fix round `+255/−3`, `1,282` L / `57,747` B, `48f017e4…`), `docs/DEPLOYMENT.md`, `docs/STATUS.md`, `docs/plan/README.md`, `docs/plan/live-fixes/lf-04-math-tool-targeting.md`; `src/bookmarklet.js` unchanged (`1` L / `200,721` B, `2bb7075f…`, `build.js --check` OK).
 - **Full baseline after final edits:** `tests/runner.js` 87/87 PASS, `tests/unit.js` 262/262 PASS, `tests/ocr-helper.js` 77/77 PASS, `tests/underline-toolbar.js` 10/10 PASS, `tests/question-preview.js` 9/9 PASS, `tests/math-tool.js` 37/37 PASS, `tests/render-markup.js` 70/70 PASS, `tests/single-source.js` 10/10 PASS, `tools/extract-bank.js --check` OK, `src/build/build.js --check` OK; PHP `8.5.12` `tests/php-render.php` 33/33 PASS, `tests/admin-question-store.php` 8/8 PASS, `tests/cbt-question-order.php` 14/14 PASS; `php -l deployed/*.php` 7/7 clean on both PHP `8.5.12` and `8.3.32`; `git diff --check` clean; 20/20 deployment manifest audit OK.
-- **Next actions before/at re-review:** Explicitly authorize commit and push on `scratch/lf04-math-tool-targeting`, confirm the updated build (`?v=1.1.6` / `?v=1.1.4`) in Brave on Android, and run independent re-review.
-- **Commit:** deferred (uncommitted on `scratch/lf04-math-tool-targeting`).
+- **Next actions before/at re-review:** `bcf4417` was committed and pushed on `scratch/lf04-math-tool-targeting`, [phase-4 re-review](../reviews/live-fixes-2026-12-phase-4-re-review.md) was published at `b3f5458`, and the owner confirmed the Brave/Android phone check ("phone check was fine", 2026-12-02).
+- **Commit:** committed (`bcf4417`, re-review published at `b3f5458`) and fast-forward integrated into `scratch/live-fixes-cycle`.
 
-NEXT COMMAND: @docs/plan/prompts/review-session.md re-review phase 4
+**Settlement & integration (2026-12-02).** [Phase-4 re-review](../reviews/live-fixes-2026-12-phase-4-re-review.md) of `bcf4417` (published at `b3f5458` on `scratch/lf04-math-tool-targeting`) closed `BLOCK-1`, `BLOCK-3`, and `BLOCK-4` on their frozen contracts, confirmed `BLOCK-2` geometry (`38px` mobile pills) and asset tokens (`?v=1.1.6` / `?v=1.1.4`) with no new `BLOCK` or `FIX`, and held solely on the owner Brave/Android recheck. On 2026-12-02 the owner confirmed the phone check was fine, clearing the standing UI/UX browser gate. `LF04` is `done` and fast-forward integrated into `scratch/live-fixes-cycle` at `b3f5458`. All four mapped cycle phases (`LF01`–`LF04`) are now `done` and integrated on `scratch/live-fixes-cycle`, ready for the cycle-wide rigorous review.
+
+NEXT COMMAND: @docs/plan/prompts/review-session.md review cycle
