@@ -4,11 +4,13 @@ Last updated: 2026-12-02.
 
 ## Active cycle
 
-- Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
-  `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`;
-  condensed 2026-11-30 from 4 phases to 3 after `LF01` settled, then extended
-  with `LF04` on 2026-12-02).
-- Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
+- Cycle: none active. `live-fixes-2026-12` (`LF01`–`LF04`, started 2026-11-29
+  from `owner-tool-integration` `5e39d69`) was archived on 2026-12-02 after
+  cycle close (`0e99670`) settled on `scratch/live-fixes-cycle`; its immutable
+  map is preserved at
+  [`plan/prompts/cycles/live-fixes-2026-12.md`](plan/prompts/cycles/live-fixes-2026-12.md).
+- Active map: none. [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md)
+  declares no cycle until the owner confirms a new scope. (`LF01`
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
   returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, integrated at `fe23734`
   after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
@@ -19,7 +21,8 @@ Last updated: 2026-12-02.
   of `bcf4417` closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4`, passed `BLOCK-2`
   geometry/assets, and the owner confirmed the Brave/Android phone check
   (`?v=1.1.6`/`?v=1.1.4`); [cycle-wide re-review 2](plan/reviews/live-fixes-2026-12-cycle-re-review-2.md)
-  of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS`).
+  of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS` and was committed with
+  cycle close at `0e99670`).
 - The [cycle-wide review](plan/reviews/live-fixes-2026-12-cycle-review.md) is
   complete at `000a638` (`144e296` published the record and D-117 scope).
   [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
@@ -44,9 +47,11 @@ Last updated: 2026-12-02.
   `extract-bank`, `build --check`; PHP `8.5.12`/`8.3.32` `33/8/14` and `7/7`
   lint; `cbt-staging` `7/7`; `20/20` manifest; Chromium staging + owner
   Brave/Android confirmation; unchanged SQL from `5e39d69`). Updates only
-  final status, coordinator checkpoint, and history (`Commit: deferred` alongside
-  uncommitted `live-fixes-2026-12-cycle-re-review-2.md`); the cycle remains
-  active, with no push, merge, package, deploy, or live action performed.
+  [`live-fixes-2026-12-cycle-re-review-2.md`](plan/reviews/live-fixes-2026-12-cycle-re-review-2.md)
+  and cycle close docs were committed at `0e99670` on `scratch/live-fixes-cycle`,
+  and the cycle map was archived on 2026-12-02 to
+  [`plan/prompts/cycles/live-fixes-2026-12.md`](plan/prompts/cycles/live-fixes-2026-12.md).
+  No push, real-branch merge, package, deploy, or live action was performed.
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-18` closed; phase settlement `2.5.26`/`2.4.28` at `fe23734`, cycle `BLOCK-18` fix `2.5.27`/`2.4.30` at `1009533`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.

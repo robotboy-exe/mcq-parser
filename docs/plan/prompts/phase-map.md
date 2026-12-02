@@ -1,18 +1,16 @@
-# Current Phase Map
+# Active Phase Map
 
-Current cycle: `live-fixes-2026-12`
-Updated: `2026-12-02`
+Current cycle: none.
 
-`phase N` means phase N of this cycle. Status lives in
-`docs/plan/README.md`; this file only maps phase numbers to packages.
+`live-fixes-2026-12` was archived on 2026-12-02 after its phases (`LF01`–`LF04`),
+cycle-wide re-review 2 ([`live-fixes-2026-12-cycle-re-review-2.md`](../reviews/live-fixes-2026-12-cycle-re-review-2.md)),
+and cycle close (`0e99670`) settled on `scratch/live-fixes-cycle`. Its map is
+preserved unchanged at
+[`cycles/live-fixes-2026-12.md`](cycles/live-fixes-2026-12.md); status history
+lives in [`../README.md`](../README.md) and [`../history.md`](../history.md).
 
-| Phase | Package |
-|---|---|
-| 1 | `LF01` — `live-fixes/lf-01-parser-robustness.md` |
-| 2 | `LF02` — `live-fixes/lf-02-constant-text-and-helper.md` ([shared-text ownership handoff](../live-fixes/lf02-shared-ownership.md)) |
-| 3 | `LF03` — `live-fixes/lf-03-option-math-previews.md` |
-| 4 | `LF04` — `live-fixes/lf-04-math-tool-targeting.md` |
-
-## Starting a new cycle
-
-See `cycles/README.md`.
+Do not reuse archived phase numbers. Do not edit the archived map. Start a new
+cycle only after the owner confirms its scope, following
+[`cycles/README.md`](cycles/README.md): that step creates the new package docs
+and replaces this map. `phase-session.md` reads this file, so no phase can run
+until a new map exists.

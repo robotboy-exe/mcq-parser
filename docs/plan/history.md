@@ -65,11 +65,15 @@ The Gate 1 close evidence covered the full Node (`87`/`262`/`77`/`10`/`9`/`37`/
 deployment manifest, all live-origin caps, cross-phase disposable Chromium
 staging across `1280×800`, `651×844`, `650×844`, and `390×844`, the owner's
 Brave/Android confirmation, and unchanged migration/rollback SQL from `5e39d69`.
-The cycle-wide re-review 2 record and close documentation updates are local and
-uncommitted on `scratch/live-fixes-cycle` (`Commit: deferred`); the cycle
-remains active. Committing and publishing the scratch cycle line, real-branch
-integration, `release-workspace` packaging, deployment, live actions, and
-archiving are separate owner decisions.
+The cycle-wide re-review 2 record and close documentation were committed at
+`0e99670` on `scratch/live-fixes-cycle`.
+
+Archived 2026-12-02: the phase map is preserved unchanged at
+`docs/plan/prompts/cycles/live-fixes-2026-12.md` and must not be edited. No
+cycle is active (`docs/plan/prompts/phase-map.md` declares `Current cycle: none`).
+Publishing the scratch cycle line, real-branch integration
+(`owner-tool-integration` / `main`), `release-workspace` packaging, deployment,
+and live actions remain separate owner decisions.
 
 ## Parser Evidence Cycle — P01-P09
 
