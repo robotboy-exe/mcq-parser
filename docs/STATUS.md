@@ -5,8 +5,9 @@ Last updated: 2026-12-02.
 ## Active cycle
 
 - Cycle: `live-fixes-2026-12` (started 2026-11-29 from `owner-tool-integration`
-  `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`,
-  condensed 2026-11-30 from 4 phases to 3 after `LF01` settled).
+  `5e39d69`; cycle scratch integration branch `scratch/live-fixes-cycle`;
+  condensed 2026-11-30 from 4 phases to 3 after `LF01` settled, then extended
+  with `LF04` on 2026-12-02).
 - Active map: [`plan/prompts/phase-map.md`](plan/prompts/phase-map.md) (`LF01`
   `done`, integrated at `f4613b0` after [re-review 4](plan/reviews/live-fixes-2026-12-phase-1-re-review-4.md)
   returned `PASS WITH ACCEPTED FINDINGS`; `LF02` `done`, integrated at `fe23734`
@@ -14,11 +15,11 @@ Last updated: 2026-12-02.
   returned `PASS`; `LF03` `done`, integrated at `8b94c76` after
   [phase-3 re-review](plan/reviews/live-fixes-2026-12-phase-3-re-review.md)
   returned `PASS WITH ACCEPTED FINDINGS`; `LF04` `done`, integrated at `b3f5458`
-  after [phase-4 re-review](plan/reviews/live-fixes-2026-12-phase-4-re-review.md)
+  and `8dddf34` after [phase-4 re-review](plan/reviews/live-fixes-2026-12-phase-4-re-review.md)
   of `bcf4417` closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4`, passed `BLOCK-2`
   geometry/assets, and the owner confirmed the Brave/Android phone check
-  (`?v=1.1.6`/`?v=1.1.4`); cycle-wide rigorous review on
-  `scratch/live-fixes-cycle` is next).
+  (`?v=1.1.6`/`?v=1.1.4`); [cycle-wide re-review 2](plan/reviews/live-fixes-2026-12-cycle-re-review-2.md)
+  of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS`).
 - The [cycle-wide review](plan/reviews/live-fixes-2026-12-cycle-review.md) is
   complete at `000a638` (`144e296` published the record and D-117 scope).
   [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
@@ -31,11 +32,21 @@ Last updated: 2026-12-02.
   `BLOCK-18` with no new `BLOCK` or `FIX`. The fix and record are integrated
   on `scratch/live-fixes-cycle` at `1009533`. Non-blocking cycle `NOTE-6` and
   LF03 `NOTE-1` remain carried; neither gates close.
-- Cycle reopened (2026-12-02): prior local close commit `902f3c3` on
-  `scratch/live-fixes-cycle` (not pushed, cycle not archived) is superseded by
-  adding Phase 4 (`LF04`) to fix mobile Math Tool target drift (`touchstart`),
-  scroll-jumping on option inserts, and clickable `Question | A | B | C | D`
-  target pills, subject to the standing owner in-browser gate.
+- Cycle close (2026-12-02): prior local close commit `902f3c3` (not pushed, cycle
+  not archived) was superseded by adding and settling `LF04` (`b3f5458`,
+  integrated at `8dddf34` with owner Brave/Android confirmation).
+  [Cycle-wide re-review 2](plan/reviews/live-fixes-2026-12-cycle-re-review-2.md)
+  of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS` (zero new `BLOCK`/`FIX`;
+  `BLOCK-17` rejected under `D-117`; `BLOCK-18` closed; non-blocking
+  `Cycle NOTE-6` and `LF03 NOTE-1` carried). Cycle Close Gate 1 and Gate 2 (`go`)
+  passed against `8dddf34` (`87` Node fixtures, `262` unit, `77` helper, `10`
+  underline, `9` preview, `37` math-tool, `70` render-markup, `10` single-source,
+  `extract-bank`, `build --check`; PHP `8.5.12`/`8.3.32` `33/8/14` and `7/7`
+  lint; `cbt-staging` `7/7`; `20/20` manifest; Chromium staging + owner
+  Brave/Android confirmation; unchanged SQL from `5e39d69`). Updates only
+  final status, coordinator checkpoint, and history (`Commit: deferred` alongside
+  uncommitted `live-fixes-2026-12-cycle-re-review-2.md`); the cycle remains
+  active, with no push, merge, package, deploy, or live action performed.
 - Scope:
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-18` closed; phase settlement `2.5.26`/`2.4.28` at `fe23734`, cycle `BLOCK-18` fix `2.5.27`/`2.4.30` at `1009533`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.

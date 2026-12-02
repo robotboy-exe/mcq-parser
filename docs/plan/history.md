@@ -46,22 +46,30 @@ No cycle is active; new product scope starts a new cycle under
 
 ## Live Fixes Cycle — close handoff 2026-12-02
 
-The `live-fixes-2026-12` cycle (base `5e39d69`) completed its cycle close on
-`scratch/live-fixes-cycle` at `1009533`. LF01, LF02, and LF03 are `done` and
-integrated at `f4613b0`, `fe23734`, and `8b94c76`. The original cycle-wide
-review (`000a638`) returned `BLOCK`; under D-117 the owner rejected `BLOCK-17`
-and authorized one fix attempt for `BLOCK-18`. The fix `f7e605f` and its
-independent cycle re-review were published at `1009533`; the re-review returned
-`PASS WITH ACCEPTED FINDINGS` and closed `BLOCK-18` with no new `BLOCK` or
-`FIX`. Non-blocking cycle `NOTE-6` and LF03 `NOTE-1` remain carried.
+The `live-fixes-2026-12` cycle (base `5e39d69`) completed its updated cycle
+close on `scratch/live-fixes-cycle` at `8dddf34` (superseding prior unpushed
+close commit `902f3c3` after `LF04` was added and settled). `LF01`–`LF04` are
+`done` and integrated at `f4613b0`, `fe23734`, `8b94c76`, `1009533` (`BLOCK-18`
+fix), `b3f5458`, and `8dddf34`. The original cycle-wide review (`000a638`)
+returned `BLOCK`; under `D-117` the owner rejected `BLOCK-17` and authorized one
+fix attempt for `BLOCK-18`, which closed at `1009533` (`PASS WITH ACCEPTED
+FINDINGS`). `LF04` closed `BLOCK-1`–`BLOCK-4` on `bcf4417` (`b3f5458`), and the
+owner confirmed the Brave/Android phone check on 2026-12-02 (`?v=1.1.6` /
+`?v=1.1.4`). The cycle-wide re-review 2 (`live-fixes-2026-12-cycle-re-review-2.md`)
+of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS` with zero new `BLOCK` or
+`FIX`; non-blocking cycle `NOTE-6` and LF03 `NOTE-1` remain carried.
 
-The Gate 1 close evidence covered the full Node and PHP baselines, the `20/20`
-deployment manifest, the recorded 36-walk Chromium staging matrix, and
-unchanged migration/rollback SQL from the cycle base. The close documentation
-commit is local on `scratch/live-fixes-cycle`; the cycle remains active.
-Publishing the scratch close commit, real-branch integration,
-`release-workspace` packaging, deployment, live actions, and archiving are
-separate owner decisions.
+The Gate 1 close evidence covered the full Node (`87`/`262`/`77`/`10`/`9`/`37`/
+`70`/`10` + `extract-bank`/`build.js --check`) and PHP `8.5.12`/`8.3.32`
+(`33`/`8`/`14` + `7/7` lint + `7/7` `cbt-staging`) baselines, the `20/20`
+deployment manifest, all live-origin caps, cross-phase disposable Chromium
+staging across `1280×800`, `651×844`, `650×844`, and `390×844`, the owner's
+Brave/Android confirmation, and unchanged migration/rollback SQL from `5e39d69`.
+The cycle-wide re-review 2 record and close documentation updates are local and
+uncommitted on `scratch/live-fixes-cycle` (`Commit: deferred`); the cycle
+remains active. Committing and publishing the scratch cycle line, real-branch
+integration, `release-workspace` packaging, deployment, live actions, and
+archiving are separate owner decisions.
 
 ## Parser Evidence Cycle — P01-P09
 

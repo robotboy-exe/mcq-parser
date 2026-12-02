@@ -19,9 +19,11 @@ Last updated: 2026-12-02.
   at `8b94c76`; the settled `BLOCK-18` fix and its cycle re-review were
   fast-forward integrated at `1009533`; prior unpushed close commit `902f3c3`
   was superseded by adding `LF04`; `LF04` fast-forward integrated at `b3f5458`
-  after owner Brave/Android confirmation of `bcf4417`). All four mapped phases
-  (`LF01`–`LF04`) are now `done` and integrated on `scratch/live-fixes-cycle`,
-  ready for the cycle-wide rigorous review.
+  and marked `done` at `8dddf34` after owner Brave/Android confirmation of
+  `bcf4417`). All four mapped phases (`LF01`–`LF04`) are `done` and
+  cycle-settled on `scratch/live-fixes-cycle`
+  ([`live-fixes-2026-12-cycle-re-review-2.md`](reviews/live-fixes-2026-12-cycle-re-review-2.md)
+  returned `PASS WITH ACCEPTED FINDINGS`).
 - The owner's
   [D-117 scope decision](../DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
   rejects the synthetic stacked layouts (`BLOCK-17` and the combined case) with
@@ -37,11 +39,16 @@ Last updated: 2026-12-02.
   record are fast-forward integrated on `scratch/live-fixes-cycle` at
   `1009533`; see the
   [LF02 disposition & fix note](live-fixes/lf-02-constant-text-and-helper.md#cycle-review-block-18-fix-note).
-- Cycle close (2026-12-02): Gate 1 passed on `1009533`, and this close commit
-  updates only the final status, review checkpoint, handoff, and history fields
-  on `scratch/live-fixes-cycle`. The cycle remains active. Publishing this
-  scratch close commit, real-branch integration, `release-workspace` packaging,
-  deployment, and live actions are separate owner decisions.
+- Cycle close (2026-12-02): Gate 1 and Gate 2 (`go`) passed on `8dddf34`
+  (superseding prior unpushed close commit `902f3c3`) after
+  [cycle-wide re-review 2](reviews/live-fixes-2026-12-cycle-re-review-2.md)
+  returned `PASS WITH ACCEPTED FINDINGS` across `LF01`–`LF04`. This close update
+  modifies only final status, review checkpoint, handoff, and history fields on
+  `scratch/live-fixes-cycle` (`Commit: deferred`, pending explicit commit
+  authorization alongside `live-fixes-2026-12-cycle-re-review-2.md`). The cycle
+  remains active; publishing to `origin/scratch/live-fixes-cycle`, real-branch
+  integration, `release-workspace` packaging, deployment, live actions, and
+  archiving remain separate owner decisions.
 - `main` (`94a7593`), `owner-tool-integration` (`5e39d69`), `experiments`, and
   `experiments-alt` remain read-only during phases; any `release-workspace`
   packaging or `main` merge waits for a separate explicit owner authorization
@@ -836,8 +843,8 @@ verifies the detail path with the rest of Release A.
 | phase 2 | LF02 passage/cloze `constant_text` & deployed `ocr_helper.js` answer key + `constant_text` | rigorous | done — 2026-12-01 re-review 8 of `67d212b` returned `PASS` (`BLOCK-15`/`BLOCK-16` closed; all LF02 blockers closed); integrated at `fe23734` |
 | phase 3 | LF03 option Math Tool targeting, empty-hidden previews & `cbt.php` option CSS | rigorous | done — 2026-12-01 re-review of `79cb48a` (published `8b94c76`) returned `PASS WITH ACCEPTED FINDINGS` (`BLOCK-1`, `BLOCK-2`, `FIX-1` closed; non-blocking `NOTE-1` carried); integrated at `8b94c76` |
 | phase 4 | LF04 Math Tool target stability, non-scrolling insert & interactive target pills | rigorous + owner browser gate | done — 2026-12-02 re-review of `bcf4417` (`b3f5458`) closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4` and passed `BLOCK-2` geometry/assets; owner confirmed Brave/Android phone check (`?v=1.1.6`/`?v=1.1.4`); integrated at `b3f5458` |
-| cycle | LF01–LF04 on `scratch/live-fixes-cycle` | rigorous cycle-wide + owner browser gate | ready — `LF01`–`LF04` are `done` and integrated on `scratch/live-fixes-cycle` (prior `LF01`–`LF03` cycle re-review at `1009533`) |
-| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | reopened — prior unpushed close commit `902f3c3` superseded by `LF04`; pending updated cycle-wide rigorous review & Gate 1 |
+| cycle | LF01–LF04 on `scratch/live-fixes-cycle` | rigorous cycle-wide + owner browser gate | done — 2026-12-02 [cycle-wide re-review 2](reviews/live-fixes-2026-12-cycle-re-review-2.md) of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS` (zero new `BLOCK`/`FIX`; `BLOCK-17` rejected under `D-117`; `BLOCK-18` closed; `LF01`–`LF04` `done` + owner Brave/Android gate confirmed; `Cycle NOTE-6` and `LF03 NOTE-1` carried) |
+| cycle close | Scratch handoff, residual disposition & archive readiness | Gate 1 and owner `go` | done (uncommitted; cycle remains active) — Gate 1 and Gate 2 `go` completed against `8dddf34` and [cycle-wide re-review 2](reviews/live-fixes-2026-12-cycle-re-review-2.md); awaiting explicit commit/push authorization and archive/integration decisions |
 
 ## Current path to cycle close
 
@@ -860,35 +867,43 @@ verifies the detail path with the rest of Release A.
    layer (`2.5.26` / `2.4.28`).
 3. **LF03** — `done` (2026-12-01 re-review `PASS WITH ACCEPTED FINDINGS` on `79cb48a`, published `8b94c76`; integrated onto `scratch/live-fixes-cycle` at `8b94c76`; `BLOCK-1`, `BLOCK-2`, `FIX-1` all closed; non-blocking `NOTE-1` carried): extended `src/math-tool.{js,css}` (`lastFocused` + `syncActiveFromDocument` across `question_text` and `option_a`–`option_d` only, compact `#math_tool_target` pill, `reset`/load selection sync, 500 UTF-8 byte guard on options), added inline Option A–D previews and unilateral empty-hidden hiding across all 6 previews + `#owner_tool_preview_panel` in `src/question-preview.{js,css}`, dispatched `input` on `fillForm`/`clearItemFields` (`ocr_helper.js`, `src/ui/ui.js`, rebuilt `src/bookmarklet.js`), fixed `.option > span` in `deployed/cbt.php`, rotated `?v=` tokens (`math-tool.js?v=1.1.4`) in `deployed/admin_questions.php`, and added the `BLOCK-2` regression in `tests/render-markup.js` plus `BLOCK-1`/`FIX-1` regressions in `tests/math-tool.js`.
 4. **LF04** — `done` (2026-12-02 re-review of `bcf4417`, published `b3f5458`, closed `BLOCK-1`/`BLOCK-3`/`BLOCK-4` and passed `BLOCK-2` geometry/assets; owner confirmed Brave/Android phone check on `bcf4417`, `?v=1.1.6` / `?v=1.1.4`; integrated onto `scratch/live-fixes-cycle` at `b3f5458`): focus-only target stability (removing `touchstart`/`mousedown`), `preventScroll: true` insertion/pill focus, preserved `selectionDirection` across pill switches, `≥38px` mobile pill targets (`@media (max-width: 650px)`), interactive `Question | A | B | C | D` target pills (`?v=1.1.6` / `?v=1.1.4`, `D1`), reconciled `docs/DEPLOYMENT.md`, and 37 `tests/math-tool.js` vectors.
-5. **Cycle-wide rigorous review** — `ready` (`LF01`–`LF04` integrated on `scratch/live-fixes-cycle`; prior `LF01`–`LF03` checkpoint was `1009533`, [original review `000a638`](reviews/live-fixes-2026-12-cycle-review.md) + [re-review `1009533`](reviews/live-fixes-2026-12-cycle-re-review.md) closing `BLOCK-18` with `D-117`).
-6. **Cycle close** — reopened (2026-12-02). Prior unpushed local close commit `902f3c3` on `scratch/live-fixes-cycle` is superseded by `LF04`; pending updated cycle-wide rigorous review and Gate 1 (`go`).
+5. **Cycle-wide rigorous review** — `done` (2026-12-02 [cycle-wide re-review 2](reviews/live-fixes-2026-12-cycle-re-review-2.md) of `8dddf34` returned `PASS WITH ACCEPTED FINDINGS` across `LF01`–`LF04` with zero new `BLOCK`/`FIX`; prior `LF01`–`LF03` reviews: [original `000a638`](reviews/live-fixes-2026-12-cycle-review.md) + [re-review `1009533`](reviews/live-fixes-2026-12-cycle-re-review.md) closing `BLOCK-18` under `D-117`).
+6. **Cycle close** — `done` (2026-12-02, `Commit: deferred`; cycle remains active). Gate 1 and Gate 2 (`go`) completed against `8dddf34` and `live-fixes-2026-12-cycle-re-review-2.md`, superseding prior unpushed close commit `902f3c3`.
 
 ## Cycle-close handoff
 
-**2026-12-02 · `live-fixes-2026-12` · close commit on `scratch/live-fixes-cycle`
-(not pushed; cycle remains active).** The cycle started from
-`owner-tool-integration` `5e39d69`; LF01–LF03 are `done` and integrated at
-`f4613b0`, `fe23734`, and `8b94c76`. The original cycle-wide review at
-`000a638` returned `BLOCK`; D-117 rejected `BLOCK-17` and authorized one
-`BLOCK-18` attempt. That fix `f7e605f` plus its [independent cycle
-re-review](reviews/live-fixes-2026-12-cycle-re-review.md) were published at
-`1009533`; the re-review returned `PASS WITH ACCEPTED FINDINGS`, closed
-`BLOCK-18` on all four authorized examples, and opened no new `BLOCK`/`FIX`.
+**2026-12-02 · `live-fixes-2026-12` · close handoff on `scratch/live-fixes-cycle`
+(`Commit: deferred`; cycle remains active).** The cycle started from
+`owner-tool-integration` `5e39d69`; `LF01`–`LF04` are `done` and integrated at
+`f4613b0`, `fe23734`, `8b94c76`, `1009533` (`BLOCK-18` fix), `b3f5458`, and
+`8dddf34` (superseding prior unpushed close commit `902f3c3`). The original
+cycle-wide review at `000a638` returned `BLOCK`; D-117 rejected `BLOCK-17` and
+authorized one `BLOCK-18` attempt, closed at `1009533`. After `LF04` closed
+`BLOCK-1`–`BLOCK-4` on `bcf4417` (`b3f5458`) and received the owner's 2026-12-02
+Brave/Android confirmation (`?v=1.1.6`/`?v=1.1.4`),
+[cycle-wide re-review 2](reviews/live-fixes-2026-12-cycle-re-review-2.md) of
+`8dddf34` returned `PASS WITH ACCEPTED FINDINGS` with no new `BLOCK`/`FIX`.
 Non-blocking cycle `NOTE-6` (LF02 draft refill) and LF03 `NOTE-1`
-(developer-guide lag) are carried; neither gates close.
+(developer-guide lag) remain carried; neither gates close.
 
-Gate 1 on `1009533` passed: 87 Node fixtures, 262 unit, 77 helper, the other
-Node suites and build/bank checks; PHP `8.5.12`/`8.3.32` 33 renderer, 8 store,
-14 ordering, 7/7 lint, and `cbt-staging` 7/7; deployment manifest `20/20`; the
-review's 36 disposable Chromium walks across both products at `1280×800` and
-`390×844` with zero question POSTs; migration/rollback SQL unchanged from the
-cycle base. The close commit updates `docs/STATUS.md`, this coordinator, the
-LF02 handoff, and `docs/plan/history.md` only. No push, real-branch merge,
-package, deploy, or live action was performed.
+Gate 1 on `8dddf34` passed: `87` Node fixtures, `262` unit, `77` helper, `10`
+underline, `9` preview, `37` math-tool, `70` render-markup, `10` single-source,
+and `extract-bank`/`build.js --check`; PHP `8.5.12` and `8.3.32` `33` renderer,
+`8` store, `14` ordering, `7/7` lint, and `cbt-staging` `7/7`; deployment
+manifest `20/20`; live-origin caps (`+11 ≤ +20` admin, `+41 ≤ +60` CBT,
+`+18 ≤ +30` details, `ocr_helper.js` D-116 exempt); cross-phase disposable
+Chromium staging across `1280×800`, `651×844`, `650×844`, and `390×844` plus
+the owner's 2026-12-02 Brave/Android confirmation; and migration/rollback SQL
+unchanged from `5e39d69`. This close update edits only `docs/STATUS.md`, this
+coordinator, and `docs/plan/history.md` alongside uncommitted
+[`live-fixes-2026-12-cycle-re-review-2.md`](reviews/live-fixes-2026-12-cycle-re-review-2.md).
+No commit, push, real-branch merge, package, deploy, or live action was
+performed.
 
-The next owner decisions are publishing this close commit, real-branch
-integration, `release-workspace` packaging, and archiving after a separate
-explicit request.
+The next owner decisions are committing these cycle-close docs and review
+record onto `scratch/live-fixes-cycle`, publishing `scratch/live-fixes-cycle`,
+real-branch integration, `release-workspace` packaging, and archiving after
+separate explicit requests.
 
 **2026-11-28 · `parser-convergence-2026-11` · committed `a17e767` (archived).**
 The reviewed `scratch/parser-convergence-cycle` tip `161e774` and close commit
