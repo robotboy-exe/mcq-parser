@@ -33,6 +33,7 @@ function makeElement(tagName, document) {
     attributes: {},
     selectionStart: 0,
     selectionEnd: 0,
+    selectionDirection: 'none',
     appendChild(child) {
       child.parentNode = this;
       this.children.push(child);
@@ -68,15 +69,17 @@ function makeElement(tagName, document) {
     focus() {
       this.ownerDocument.activeElement = this;
     },
-    setSelectionRange(start, end) {
+    setSelectionRange(start, end, direction) {
       this.selectionStart = start;
       this.selectionEnd = end;
+      this.selectionDirection = typeof direction === 'string' && direction ? direction : 'none';
     },
     setRangeText(text, start, end) {
       this.value = this.value.slice(0, start) + text + this.value.slice(end);
       const caret = start + text.length;
       this.selectionStart = caret;
       this.selectionEnd = caret;
+      this.selectionDirection = 'none';
     }
   };
   Object.defineProperty(element, 'nextSibling', {
@@ -625,8 +628,8 @@ test('module source keeps its stated boundaries', () => {
 
 test('admin page loads the palette after the preview and the stylesheet beside it', () => {
   const admin = fs.readFileSync(path.join(__dirname, '..', 'deployed', 'admin_questions.php'), 'utf8');
-  const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.3">');
-  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.5"></script>');
+  const css = admin.indexOf('<link rel="stylesheet" href="src/math-tool.css?v=1.1.4">');
+  const script = admin.indexOf('<script src="src/math-tool.js?v=1.1.6"></script>');
   const previewScript = admin.indexOf('<script src="src/question-preview.js?v=1.1.1"></script>');
   const previewCss = admin.indexOf('<link rel="stylesheet" href="src/question-preview.css?v=1.1.4">');
   const renderScript = admin.indexOf('<script src="src/owner-tool/render.js?v=2.3.4"></script>');
@@ -650,9 +653,11 @@ test('admin page loads the palette after the preview and the stylesheet beside i
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.2'), false, 'the option-targeting palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.3'), false, 'the reset/byte-limit palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.4'), false, 'the LF04 target-fix palette script needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.js?v=1.1.5'), false, 'the LF04 round-1 fixed palette script needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.0'), false, 'the changed palette stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.1'), false, 'the target-indicator palette stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.2'), false, 'the target-pill stylesheet needs a fresh token');
+  assert.strictEqual(admin.includes('src/math-tool.css?v=1.1.3'), false, 'the LF04 mobile pill-height stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.0'), false, 'the changed preview stylesheet needs its MS01 token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.1'), false, 'the changed preview stylesheet needs a fresh token');
   assert.strictEqual(admin.includes('src/question-preview.css?v=1.1.2'), false, 'the full-width fraction rule needs a fresh token');
@@ -670,6 +675,11 @@ test('admin page loads the palette after the preview and the stylesheet beside i
   assert.ok(stylesheet.includes('focus-visible'));
   assert.ok(stylesheet.includes('min-width: 38px'));
   assert.ok(stylesheet.includes('@media (max-width: 650px)'));
+  assert.match(
+    stylesheet,
+    /@media\s*\(max-width:\s*650px\)\s*\{[\s\S]*\.math-tool-target-btn\s*\{(?=[^}]*min-width:\s*38px)(?=[^}]*height:\s*38px)[^}]*\}/,
+    'mobile target pills must be at least 38px tall'
+  );
   assert.ok(stylesheet.includes('grid-template-columns: repeat(2, 56px)'), 'matrix cells need a 2x2 grid');
 
   const preview = fs.readFileSync(path.join(__dirname, '..', 'src', 'question-preview.css'), 'utf8');
@@ -1025,6 +1035,248 @@ test('LF04: interactive target pills switch target with preventScroll focus, pre
   for (const call of focusCalls) {
     assert.deepStrictEqual(call.opts, { preventScroll: true });
   }
+});
+
+test('LF04 BLOCK-1: target pill round trip preserves backward selectionDirection and forward/collapsed controls', () => {
+  const environment = makeEnvironment({ value: 'Q:', start: 2, withOptions: true });
+  const mounted = tool.init(environment.root);
+  const optA = environment.optionInputs.a;
+  const optB = environment.optionInputs.b;
+  const optC = environment.optionInputs.c;
+  const targetGroup = environment.document.getElementById('math_tool_target');
+  const pillA = byLabel(targetGroup, 'Target Option A')[0];
+  const pillB = byLabel(targetGroup, 'Target Option B')[0];
+  const pillC = byLabel(targetGroup, 'Target Option C')[0];
+  const pillQ = byLabel(targetGroup, 'Target Question')[0];
+
+  // Simulate browser resetting selection to (0,0,'none') on focus so pill must restore direction.
+  for (const field of [optA, optB, optC]) {
+    const baseFocus = field.focus.bind(field);
+    field.focus = function (opts) {
+      baseFocus(opts);
+      field.selectionStart = 0;
+      field.selectionEnd = 0;
+      field.selectionDirection = 'none';
+      field.dispatch('focus');
+    };
+  }
+
+  // Backward selection round trip: A -> B -> A must retain (4, 8, 'backward').
+  optA.value = 'leftDROPright';
+  optA.setSelectionRange(4, 8, 'backward');
+  optA.dispatch('focus');
+  pillB.dispatch('click');
+  pillA.dispatch('click');
+  assert.strictEqual(optA.selectionStart, 4);
+  assert.strictEqual(optA.selectionEnd, 8);
+  assert.strictEqual(optA.selectionDirection, 'backward');
+
+  // Continuing Shift+Right from backward end shrinks from the left -> (5, 8, 'backward'), then × yields leftD×right.
+  optA.setSelectionRange(5, 8, 'backward');
+  optA.dispatch('keyup');
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optA.value, 'leftD\u00d7right');
+  assert.strictEqual(optA.selectionStart, 6);
+  assert.strictEqual(optA.selectionEnd, 6);
+  assert.strictEqual(optA.selectionDirection, 'none');
+
+  // Forward control: B -> Q -> B retains (4, 8, 'forward'), Shift+Right -> (4, 9, 'forward'), × -> left×ight.
+  optB.value = 'leftDROPright';
+  optB.setSelectionRange(4, 8, 'forward');
+  optB.dispatch('focus');
+  pillQ.dispatch('click');
+  pillB.dispatch('click');
+  assert.strictEqual(optB.selectionStart, 4);
+  assert.strictEqual(optB.selectionEnd, 8);
+  assert.strictEqual(optB.selectionDirection, 'forward');
+  optB.setSelectionRange(4, 9, 'forward');
+  optB.dispatch('keyup');
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optB.value, 'left\u00d7ight');
+  assert.strictEqual(optB.selectionStart, 5);
+  assert.strictEqual(optB.selectionEnd, 5);
+
+  // Collapsed caret control: C -> A -> C retains (3, 3, 'none'), × -> A::×x.
+  optC.value = 'A::x';
+  optC.setSelectionRange(3, 3, 'none');
+  optC.dispatch('focus');
+  pillA.dispatch('click');
+  pillC.dispatch('click');
+  assert.strictEqual(optC.selectionStart, 3);
+  assert.strictEqual(optC.selectionEnd, 3);
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optC.value, 'A::\u00d7x');
+  assert.strictEqual(optC.selectionStart, 4);
+});
+
+test('LF04 BLOCK-4a: all five visual editors stay locked on selected option across typing, stray touchstart, and two inserts', () => {
+  const cases = [
+    {
+      optionKey: 'd',
+      pillLabel: 'Target Option D',
+      targetId: 'option_d',
+      shapeId: 'fraction',
+      shapeLabel: 'Fraction',
+      inputs: { 'Fraction numerator': '3', 'Fraction denominator': '7' },
+      expected: '<frac>3/7</frac>'
+    },
+    {
+      optionKey: 'b',
+      pillLabel: 'Target Option B',
+      targetId: 'option_b',
+      shapeId: 'exponent',
+      shapeLabel: 'Exponent',
+      inputs: { 'Exponent base': 'x', 'Exponent value': '2' },
+      expected: 'x<sup>2</sup>'
+    },
+    {
+      optionKey: 'c',
+      pillLabel: 'Target Option C',
+      targetId: 'option_c',
+      shapeId: 'subscript',
+      shapeLabel: 'Subscript',
+      inputs: { 'Subscript base': 'y', 'Subscript value': 'i' },
+      expected: 'y<sub>i</sub>'
+    },
+    {
+      optionKey: 'a',
+      pillLabel: 'Target Option A',
+      targetId: 'option_a',
+      shapeId: 'root',
+      shapeLabel: 'Root',
+      inputs: { 'Root radicand': '2x+1' },
+      expected: '<sqrt>2x+1</sqrt>'
+    },
+    {
+      optionKey: 'd',
+      pillLabel: 'Target Option D',
+      targetId: 'option_d',
+      shapeId: 'matrix',
+      shapeLabel: '2x2 matrix',
+      inputs: { 'Matrix cell 1': '1', 'Matrix cell 2': '2', 'Matrix cell 3': '3', 'Matrix cell 4': '4' },
+      expected: '<matrix>1|2|3|4</matrix>'
+    }
+  ];
+
+  for (const spec of cases) {
+    const environment = makeEnvironment({ value: 'Q:', start: 2, withOptions: true });
+    const mounted = tool.init(environment.root);
+    const targetGroup = environment.document.getElementById('math_tool_target');
+    const option = environment.optionInputs[spec.optionKey];
+    const otherOption = environment.optionInputs[spec.optionKey === 'a' ? 'b' : 'a'];
+
+    option.value = 'val=';
+    option.setSelectionRange(4, 4);
+    option.focus();
+    option.dispatch('focus');
+
+    byLabel(mounted.toolbar, 'Insert ' + spec.shapeLabel)[0].dispatch('click');
+    const panel = panelFor(mounted, spec.shapeId);
+    assert.strictEqual(panel.hidden, false, spec.shapeId + ' panel must open');
+    for (const [label, value] of Object.entries(spec.inputs)) {
+      const input = byLabel(panel, label)[0];
+      input.focus();
+      input.value = value;
+      input.dispatch('input');
+    }
+
+    // Stray touchstart on question_text and another option must not alter target.
+    environment.textarea.dispatch('touchstart');
+    otherOption.dispatch('touchstart');
+    assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), spec.targetId);
+
+    const insertBtn = byLabel(panel, 'Insert ' + spec.shapeLabel)[0];
+    insertBtn.dispatch('click');
+    insertBtn.dispatch('click');
+
+    assert.strictEqual(option.value, 'val=' + spec.expected + spec.expected, spec.shapeId + ' must insert twice on option');
+    assert.strictEqual(environment.textarea.value, 'Q:');
+    assert.strictEqual(otherOption.value, '');
+    assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), spec.targetId);
+    assert.strictEqual(byLabel(targetGroup, spec.pillLabel)[0].getAttribute('aria-pressed'), 'true');
+    assert.strictEqual(panel.hidden, false, spec.shapeId + ' panel must stay open');
+    for (const [label, value] of Object.entries(spec.inputs)) {
+      assert.strictEqual(byLabel(panel, label)[0].value, value, spec.shapeId + ' input must stay populated');
+    }
+  }
+});
+
+test('LF04 BLOCK-4b: clicking every target pill switches active target, sole pressed state, and writes at remembered range', () => {
+  const environment = makeEnvironment({ value: 'Q01', start: 2, withOptions: true });
+  const mounted = tool.init(environment.root);
+  const targetGroup = environment.document.getElementById('math_tool_target');
+  const targetStatus = environment.document.getElementById('math_tool_target_status');
+
+  const specs = [
+    { id: 'question_text', field: environment.textarea, pill: 'Target Question', status: 'Target: Question', initial: 'Q01', start: 2, end: 2, op: 'pi', symbol: '\u03c0', expected: 'Q0\u03c01', caret: 3 },
+    { id: 'option_a', field: environment.optionInputs.a, pill: 'Target Option A', status: 'Target: Option A', initial: 'A[xy]Z', start: 2, end: 4, op: 'multiplication', symbol: '\u00d7', expected: 'A[\u00d7]Z', caret: 3 },
+    { id: 'option_b', field: environment.optionInputs.b, pill: 'Target Option B', status: 'Target: Option B', initial: 'B12', start: 1, end: 1, op: 'plus minus', symbol: '\u00b1', expected: 'B\u00b112', caret: 2 },
+    { id: 'option_c', field: environment.optionInputs.c, pill: 'Target Option C', status: 'Target: Option C', initial: 'C999', start: 3, end: 3, op: 'division', symbol: '\u00f7', expected: 'C99\u00f79', caret: 4 },
+    { id: 'option_d', field: environment.optionInputs.d, pill: 'Target Option D', status: 'Target: Option D', initial: 'D-OLD-!', start: 2, end: 5, op: 'not equal', symbol: '\u2260', expected: 'D-\u2260-!', caret: 3 }
+  ];
+
+  for (const spec of specs) {
+    spec.field.value = spec.initial;
+    spec.field.setSelectionRange(spec.start, spec.end, 'forward');
+    spec.field.dispatch('focus');
+  }
+  // Start with focus away on Question so Option D pill must activate via click, then cycle through all five.
+  environment.textarea.dispatch('focus');
+
+  const order = [specs[4], specs[2], specs[1], specs[3], specs[0]];
+  for (const spec of order) {
+    byLabel(targetGroup, spec.pill)[0].dispatch('click');
+    assert.strictEqual(mounted.toolbar.getAttribute('data-math-target'), spec.id);
+    assert.strictEqual(targetStatus.textContent, spec.status);
+    for (const candidate of specs) {
+      const btn = byLabel(targetGroup, candidate.pill)[0];
+      assert.strictEqual(btn.getAttribute('aria-pressed'), candidate.id === spec.id ? 'true' : 'false');
+    }
+    byLabel(mounted.toolbar, spec.op)[0].dispatch('click');
+    assert.strictEqual(spec.field.value, spec.expected);
+    assert.strictEqual(spec.field.selectionStart, spec.caret);
+  }
+});
+
+test('LF04 BLOCK-4c: option caret follows new native caret across simulated ocr_load and ocr_skip replacements', () => {
+  const timers = [];
+  const environment = makeEnvironment({ value: 'Q:', start: 2, withOptions: true });
+  environment.root.setTimeout = (fn) => {
+    timers.push(fn);
+    return timers.length;
+  };
+  const mounted = tool.init(environment.root);
+  const optD = environment.optionInputs.d;
+  const targetStatus = environment.document.getElementById('math_tool_target_status');
+
+  // Move caret inside a longer old value on Option D, then simulate ocr_load replacing the value.
+  optD.value = 'LongerInitialOptionValue';
+  optD.setSelectionRange(4, 4);
+  optD.dispatch('focus');
+  assert.strictEqual(targetStatus.textContent, 'Target: Option D');
+
+  optD.value = 'LoadedShort';
+  optD.setSelectionRange(11, 11);
+  optD.dispatch('input');
+  environment.load.dispatch('click');
+  while (timers.length) timers.shift()();
+
+  byLabel(mounted.toolbar, 'multiplication')[0].dispatch('click');
+  assert.strictEqual(optD.value, 'LoadedShort\u00d7');
+  assert.strictEqual(optD.selectionStart, 12);
+
+  // Move caret in LoadedShort× back to 3, then simulate ocr_skip replacing with a different value/caret.
+  optD.setSelectionRange(3, 3);
+  optD.dispatch('keyup');
+  optD.value = 'SkippedAlphaBeta';
+  optD.setSelectionRange(16, 16);
+  optD.dispatch('input');
+  environment.skip.dispatch('click');
+  while (timers.length) timers.shift()();
+
+  byLabel(mounted.toolbar, 'plus minus')[0].dispatch('click');
+  assert.strictEqual(optD.value, 'SkippedAlphaBeta\u00b1');
+  assert.strictEqual(optD.selectionStart, 17);
 });
 
 console.log('PASS: ' + passed + ' math-tool vectors');

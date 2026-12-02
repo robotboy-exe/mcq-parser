@@ -310,7 +310,10 @@
     var pendingResetEvent = null;
     var selection = {
       start: typeof textarea.selectionStart === 'number' ? textarea.selectionStart : 0,
-      end: typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : 0
+      end: typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : 0,
+      direction: typeof textarea.selectionDirection === 'string' && textarea.selectionDirection
+        ? textarea.selectionDirection
+        : 'none'
     };
     var selections = {};
     selections.question_text = selection;
@@ -342,12 +345,30 @@
       }
     }
 
+    function readDirection(field) {
+      return field && typeof field.selectionDirection === 'string' && field.selectionDirection
+        ? field.selectionDirection
+        : 'none';
+    }
+
+    function applySelectionRange(field, start, end, direction) {
+      if (!field || typeof field.setSelectionRange !== 'function') {
+        return;
+      }
+      if (typeof direction === 'string' && direction) {
+        field.setSelectionRange(start, end, direction);
+      } else {
+        field.setSelectionRange(start, end);
+      }
+    }
+
     function selectionFor(field) {
       var id = field && field.id ? field.id : 'question_text';
       if (!Object.prototype.hasOwnProperty.call(selections, id)) {
         selections[id] = {
           start: field && typeof field.selectionStart === 'number' ? field.selectionStart : 0,
-          end: field && typeof field.selectionEnd === 'number' ? field.selectionEnd : 0
+          end: field && typeof field.selectionEnd === 'number' ? field.selectionEnd : 0,
+          direction: readDirection(field)
         };
       }
       return selections[id];
@@ -358,6 +379,7 @@
       var range = selectionFor(target);
       range.start = typeof target.selectionStart === 'number' ? target.selectionStart : 0;
       range.end = typeof target.selectionEnd === 'number' ? target.selectionEnd : 0;
+      range.direction = readDirection(target);
     }
 
     function rememberAllSelections() {
@@ -446,9 +468,7 @@
         focusWithoutScroll(target);
         lastKnownDocActive = document.activeElement || lastKnownDocActive;
       }
-      if (typeof target.setSelectionRange === 'function') {
-        target.setSelectionRange(result.start, result.end);
-      }
+      applySelectionRange(target, result.start, result.end);
       if (typeof document.execCommand === 'function') {
         try {
           inserted = document.execCommand('insertText', false, character);
@@ -468,11 +488,10 @@
         }
         dispatchInput(target);
       }
-      if (typeof target.setSelectionRange === 'function') {
-        target.setSelectionRange(result.caret, result.caret);
-      }
+      applySelectionRange(target, result.caret, result.caret, 'none');
       range.start = result.caret;
       range.end = result.caret;
+      range.direction = 'none';
       updateCounter();
       return result.changed;
     }
@@ -762,14 +781,14 @@
           var range = selectionFor(field);
           var savedStart = range.start;
           var savedEnd = range.end;
+          var savedDirection = range.direction;
           setActiveTarget(field, entry.label);
           if (typeof field.focus === 'function') {
             focusWithoutScroll(field);
-            if (typeof field.setSelectionRange === 'function') {
-              field.setSelectionRange(savedStart, savedEnd);
-            }
+            applySelectionRange(field, savedStart, savedEnd, savedDirection);
             range.start = savedStart;
             range.end = savedEnd;
+            range.direction = savedDirection;
           }
           lastKnownDocActive = document.activeElement || lastKnownDocActive;
         });

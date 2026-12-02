@@ -13,9 +13,10 @@ Last updated: 2026-12-02.
   after [re-review 8](plan/reviews/live-fixes-2026-12-phase-2-re-review-8.md)
   returned `PASS`; `LF03` `done`, integrated at `8b94c76` after
   [phase-3 re-review](plan/reviews/live-fixes-2026-12-phase-3-re-review.md)
-  returned `PASS WITH ACCEPTED FINDINGS`; `LF04` `in progress`, implemented on
-  `scratch/lf04-math-tool-targeting` with owner Brave/Android check passed on
-  2026-12-02, awaiting commit/push and rigorous review before `done`).
+  returned `PASS WITH ACCEPTED FINDINGS`; `LF04` `in progress`, `BLOCK-1`–`BLOCK-4`
+  fixed locally on `scratch/lf04-math-tool-targeting` over `1e77a76` (`D1`
+  approved, uncommitted), awaiting commit/push, owner Brave/Android recheck
+  (`?v=1.1.6`/`?v=1.1.4`), and re-review before `done`).
 - The [cycle-wide review](plan/reviews/live-fixes-2026-12-cycle-review.md) is
   complete at `000a638` (`144e296` published the record and D-117 scope).
   [D-117](DECISIONS.md#d-117--shared-context-paste-order-and-synthetic-cases)
@@ -37,7 +38,7 @@ Last updated: 2026-12-02.
   1. `LF01` (`done`) — Parser robustness (`regressedBug.txt` Q8–11 `I. HIV/AIDS` routing & PC03 `(see C.)` parenthetical option references).
   2. `LF02` (`done`, `BLOCK-1`–`BLOCK-18` closed; phase settlement `2.5.26`/`2.4.28` at `fe23734`, cycle `BLOCK-18` fix `2.5.27`/`2.4.30` at `1009533`) — Passage & cloze `constant_text` convergence (passage body only) across bookmarklet and deployed `ocr_helper.js`, plus manual helper Answer Key support.
   3. `LF03` (`done`, `BLOCK-1`/`BLOCK-2`/`FIX-1` closed; non-blocking `NOTE-1` carried; `math-tool.js?v=1.1.4`, integrated at `8b94c76`) — Option Math Tool targeting (`question_text` and `option_a`–`option_d` only), empty-hidden previews across all fields, and `deployed/cbt.php` option CSS fix.
-  4. `LF04` (`in progress`, branch `scratch/lf04-math-tool-targeting` from `902f3c3`, uncommitted; owner Brave/Android check passed 2026-12-02; awaiting commit/push and rigorous review) — Focus-only target stability (removing `touchstart`/`mousedown`), `preventScroll: true` insertion/pill focus, and interactive `Question | A | B | C | D` target pills in `#math_tool_toolbar` (`math-tool.js?v=1.1.5` / `math-tool.css?v=1.1.3`).
+  4. `LF04` (`in progress`, branch `scratch/lf04-math-tool-targeting` over `1e77a76`, uncommitted; `BLOCK-1`–`BLOCK-4` fixed locally under `D1`, awaiting commit/push, owner Brave/Android recheck of `?v=1.1.6`/`?v=1.1.4`, and independent re-review) — Focus-only target stability (removing `touchstart`/`mousedown`), `preventScroll: true` insertion/pill focus, preserved `selectionDirection` on pill switches, `≥38px` mobile target pills, interactive `Question | A | B | C | D` target pills (`math-tool.js?v=1.1.6` / `math-tool.css?v=1.1.4`), reconciled `docs/DEPLOYMENT.md`, and complete `tests/math-tool.js` regressions (`37` vectors).
 - `LF01` implementation (2026-11-29, branch `scratch/lf01-parser-robustness`, package
   base `e7fe12b`, owner `go` at Gate 2): the two items the previous cycle
   deferred are fixed at their root causes. A governed enumerator list (`I.
