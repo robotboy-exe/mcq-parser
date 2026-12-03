@@ -1,0 +1,295 @@
+[
+ {
+  "id": "X01",
+  "file": "src/parser/core.js",
+  "rule": "PLACEHOLDER never matches",
+  "exits": {
+   "runner": 0,
+   "unit": 0,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [],
+  "survived": true,
+  "firstFail": {
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X02",
+  "file": "src/parser/core.js",
+  "rule": "MISSING_TEXT_RE never matches",
+  "exits": {
+   "runner": 1,
+   "unit": 1,
+   "ocr-helper": 1,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "unit",
+   "ocr-helper"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] leading-caption-missing-text (questions) | [FAIL] leading-passage-spaced-initials (questions) |   FAIL:     2",
+   "unit": "[PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous | [FAIL] PC04 BLOCK-1 to BLOCK-11: exact frozen vectors and controls",
+   "ocr-helper": "[PASS] fails loudly when the browser parser global is missing | AssertionError [ERR_ASSERTION]: BLOCK-16 manual in-stem advisory flag |   code: 'ERR_ASSERTION',",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X03",
+  "file": "src/parser/core.js",
+  "rule": "MISSING_TEXT_FLAG wording changed",
+  "exits": {
+   "runner": 1,
+   "unit": 1,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "unit"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] leading-caption-missing-text (questions) | [FAIL] leading-passage-spaced-initials (questions) |   FAIL:     2",
+   "unit": "[PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous | [FAIL] PC05 and PC07 parser additions: constantText, [diagram], leading stimuli, gap recovery, [missing text], and wrap safety",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X04",
+  "file": "src/parser/core.js",
+  "rule": "\"option X missing\" wording changed",
+  "exits": {
+   "runner": 1,
+   "unit": 1,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "unit"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] claude-s1-joseph-blank-c (questions) | [FAIL] sample-comprehension-ambiguous (questions) | [FAIL] sample-comprehension-incomplete (questions)",
+   "unit": "[FAIL] parseQuestion still refuses an incomplete lowercase parenthesized set | [PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X05",
+  "file": "src/parser/core.js",
+  "rule": "\"question number missing\" wording changed (parseQuestion only)",
+  "exits": {
+   "runner": 1,
+   "unit": 0,
+   "ocr-helper": 1,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "ocr-helper"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] anomaly-block1 (questions) | [FAIL] region-orphan-number (questions) |   FAIL:     2",
+   "ocr-helper": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value: |   assert(questions[0].flags.includes('question number missing')) |   code: 'ERR_ASSERTION',",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X06",
+  "file": "src/parser/core.js",
+  "rule": "numbering-gap wording changed",
+  "exits": {
+   "runner": 1,
+   "unit": 0,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] gap-q10-missing (questions) | [FAIL] sample-underline-stems (questions) |   FAIL:     2",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X07",
+  "file": "src/parser/core.js",
+  "rule": "stimulus.missing never filled",
+  "exits": {
+   "runner": 0,
+   "unit": 1,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [
+   "unit"
+  ],
+  "survived": false,
+  "firstFail": {
+   "unit": "[FAIL] applyStimulusFlags orders stimuli and records missing targets | [PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X08",
+  "file": "src/parser/core.js",
+  "rule": "stimulus [missing text] no longer flags its target questions",
+  "exits": {
+   "runner": 1,
+   "unit": 1,
+   "ocr-helper": 1,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "unit",
+   "ocr-helper"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] leading-caption-missing-text (questions) | [FAIL] leading-passage-spaced-initials (questions) |   FAIL:     2",
+   "unit": "[PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous | [PASS] UI history storage failure does not change a successful save",
+   "ocr-helper": "[PASS] fails loudly when the browser parser global is missing | AssertionError [ERR_ASSERTION]: book number 20 flags |   code: 'ERR_ASSERTION',",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X09",
+  "file": "src/parser/core.js",
+  "rule": "in-question [missing text] no longer flagged",
+  "exits": {
+   "runner": 0,
+   "unit": 1,
+   "ocr-helper": 1,
+   "single-source": 1
+  },
+  "killedBy": [
+   "unit",
+   "ocr-helper"
+  ],
+  "survived": false,
+  "firstFail": {
+   "unit": "[PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous | [FAIL] PC05 and PC07 parser additions: constantText, [diagram], leading stimuli, gap recovery, [missing text], and wrap safety",
+   "ocr-helper": "[PASS] fails loudly when the browser parser global is missing | AssertionError [ERR_ASSERTION]: BLOCK-16 manual in-stem advisory flag |   code: 'ERR_ASSERTION',",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X10",
+  "file": "src/parser/core.js",
+  "rule": "cloze \"is missing the X option\" wording changed",
+  "exits": {
+   "runner": 1,
+   "unit": 1,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "unit"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] sample-cloze-missing-column (questions) |   FAIL:     1",
+   "unit": "[FAIL] detect refuses a table with a missing option column | [PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X11",
+  "file": "src/parser/core.js",
+  "rule": "\"no answer-key entry\" warning removed",
+  "exits": {
+   "runner": 0,
+   "unit": 1,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [
+   "unit"
+  ],
+  "survived": false,
+  "firstFail": {
+   "unit": "[FAIL] parsePaste warns about a key conflict and a missing key entry | [PASS] classifySaveResponse classifies a non-redirected validation error | [PASS] classifySaveResponse treats error plus success text as ambiguous",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X12",
+  "file": "src/parser/core.js",
+  "rule": "\"question text missing or very short\" wording changed",
+  "exits": {
+   "runner": 1,
+   "unit": 0,
+   "ocr-helper": 1,
+   "single-source": 1
+  },
+  "killedBy": [
+   "runner",
+   "ocr-helper"
+  ],
+  "survived": false,
+  "firstFail": {
+   "runner": "[FAIL] region-orphan-number (questions) |   FAIL:     1",
+   "ocr-helper": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value: |   assert(questions[0].flags.includes('question text missing or very short')) |   code: 'ERR_ASSERTION',",
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X13",
+  "file": "src/parser/core.js",
+  "rule": "a stimulus body made only of [missing] lines is accepted",
+  "exits": {
+   "runner": 0,
+   "unit": 0,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [],
+  "survived": true,
+  "firstFail": {
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X14",
+  "file": "src/parser/core.js",
+  "rule": "inferMissingGapNums keeps the \"question number missing\" flag",
+  "exits": {
+   "runner": 0,
+   "unit": 0,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [],
+  "survived": true,
+  "firstFail": {
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ },
+ {
+  "id": "X15",
+  "file": "src/parser/core.js",
+  "rule": "comprehension split keeps \"option X missing\" flags",
+  "exits": {
+   "runner": 0,
+   "unit": 0,
+   "ocr-helper": 0,
+   "single-source": 1
+  },
+  "killedBy": [],
+  "survived": true,
+  "firstFail": {
+   "single-source": "node:internal/assert/utils:77 | AssertionError [ERR_ASSERTION]: stimulus artifact must inline core.js |   code: 'ERR_ASSERTION',"
+  }
+ }
+]

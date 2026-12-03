@@ -1,0 +1,96 @@
+anomaly-block1.json	questions.0.flags.0	question number missing
+anomaly-block1.json	questions.3.flags.0	question number missing
+anomaly-block1.json	required_flags.0	question number missing
+anomaly-block1.json	forbidden_flags.1	question text missing or very short
+anomaly-block2.json	forbidden_flags.0	question text missing or very short
+bank-2025.json	provenance	Verbatim 2025 slice from the bank. The key has 39 entries because Q26 is marked missing in
+bank-pre-2026.json	forbidden_flags.0	option A missing
+bank-pre-2026.json	forbidden_flags.1	question number missing
+claude-s1-joseph-blank-c.json	questions.0.flags.0	option C missing
+claude-s1-joseph-blank-c.json	forbidden_flags.0	option D missing
+claude-s1-joseph-blank-c.json	notes.1	claude §6 says the parser result was A 'stop the famine', B 'preserve life', C '', D 'seek
+claude-s2-father-of-faith-e-dotted.json	notes.2	The sample has no printed question number. A null-num parse would add 'question number mis
+claude-s3-father-of-faith-e-dotless.json	notes.2	The sample has no printed question number. A null-num parse would add 'question number mis
+claude-s4-father-of-faith-four-options.json	notes.1	The sample has no printed question number. A null-num parse would add 'question number mis
+claude-s5-option-text-next-line.json	must_not.0	A is reported as missing
+claude-s5-option-text-next-line.json	must_not.1	The empty 'A.' label line is treated as a missing option
+claude-s5-option-text-next-line.json	notes.1	The sample has no printed question number. A null-num parse would add 'question number mis
+gap-q10-missing.json	id	gap-q10-missing
+gap-q10-missing.json	input_file	fixtures/inputs/gap-q10-missing.txt
+gap-q10-missing.json	questions.1.flags.0	question 10 missing (numbering gap)
+image-ref-decimal-amount.json	forbidden_flags.0	question number missing
+image-ref-decimal-amount.json	forbidden_flags.1	option A missing
+image-ref-slash-date.json	forbidden_flags.0	question number missing
+image-ref-slash-date.json	forbidden_flags.1	option A missing
+leading-caption-missing-text.json	id	leading-caption-missing-text
+leading-caption-missing-text.json	source.1	docs/SPEC.md 442-444, 761-763: a placeholder on an extracted stimulus body adds MISSING_TE
+leading-caption-missing-text.json	provenance	Leading diagram caption with a [missing text] placeholder, transcribed from the named revi
+leading-caption-missing-text.json	input_file	fixtures/inputs/leading-caption-missing-text.txt
+leading-caption-missing-text.json	questions.0.flags.0	[missing text] placeholder
+leading-caption-missing-text.json	questions.1.flags.0	[missing text] placeholder
+leading-caption-missing-text.json	stimuli.0.text_contains.1	The caption ends at [missing text].
+leading-caption-missing-text.json	forbidden_flags.0	question number missing
+leading-caption-missing-text.json	forbidden_flags.1	option D missing
+leading-caption-missing-text.json	must_not.1	Q20 or Q21 is left without the [missing text] placeholder flag
+leading-passage-spaced-initials.json	questions.0.flags.0	[missing text] placeholder
+leading-passage-spaced-initials.json	questions.1.flags.0	[missing text] placeholder
+leading-passage-spaced-initials.json	stimuli.0.text_contains.0	The cost was C. I. F. at the port. [missing text]
+leading-passage-spaced-initials.json	forbidden_flags.0	question number missing
+new-edge-anchored-option-wrap.json	forbidden_flags.0	option D missing
+new-edge-anchored-option-wrap.json	forbidden_flags.1	question text missing or very short
+new-edge-dotless-c.json	forbidden_flags.0	option C missing
+new-edge-dotless-c.json	notes.0	The missing dot is on C, not A, in an otherwise dotted A/B/D question.
+new-edge-image-intro-marker.json	forbidden_flags.0	option D missing
+new-edge-image-intro-marker.json	forbidden_flags.2	question text missing or very short
+new-edge-initials-q46.json	forbidden_flags.2	option A missing
+new-edge-initials-q46.json	forbidden_flags.3	option B missing
+new-edge-initials-q46.json	forbidden_flags.4	option C missing
+new-edge-initials-q46.json	forbidden_flags.5	option D missing
+new-edge-inter-question-diagram.json	forbidden_flags.1	option D missing
+new-edge-inter-question-diagram.json	forbidden_flags.2	question text missing or very short
+new-edge-inter-question-text.json	forbidden_flags.1	option D missing
+new-edge-inter-question-text.json	forbidden_flags.2	question text missing or very short
+new-edge-shared-stimulus.json	forbidden_flags.0	option D missing
+new-edge-slash-all-options.json	forbidden_flags.0	option A missing
+new-edge-slash-all-options.json	forbidden_flags.1	option B missing
+new-edge-slash-all-options.json	forbidden_flags.2	option C missing
+new-edge-slash-all-options.json	forbidden_flags.3	option D missing
+new-edge-slash-option-a.json	forbidden_flags.0	option A missing
+new-edge-year-abbreviation-ad.json	forbidden_flags.1	option A missing
+qwen1-sample2-crk-header.json	notes.0	The raw sample is incomplete: options B-D are replaced by a literal '...' line, so flags f
+qwen1-sample4-dotless-option-a.json	must_not.1	Option A is missing
+qwen2-s2-article-vs-option.json	forbidden_flags.1	option A missing
+qwen2-s2-article-vs-option.json	forbidden_flags.2	option B missing
+qwen2-s2-article-vs-option.json	forbidden_flags.3	option C missing
+qwen2-s2-article-vs-option.json	forbidden_flags.4	option D missing
+qwen2-s4-dotted-newline-b.json	must_not.0	Option B is missing
+qwen2-s4-dotted-start.json	must_not.0	Option A is missing
+qwen2-s5-answer-key.json	ui_notes.1	Missing numbers leave the radio untouched and produce a 'pick it yourself' message.
+region-orphan-number.json	questions.0.flags.0	question number missing
+region-orphan-number.json	questions.0.flags.1	question text missing or very short
+region-preamble-paragraphs.json	forbidden_flags.0	option A missing
+region-preamble-paragraphs.json	forbidden_flags.1	option B missing
+region-preamble-paragraphs.json	forbidden_flags.2	option C missing
+region-preamble-paragraphs.json	forbidden_flags.3	option D missing
+sample-cloze-left-drift.json	must_not.0	Reject gap 75 as missing option D
+sample-cloze-missing-column.json	id	sample-cloze-missing-column
+sample-cloze-missing-column.json	input_file	fixtures/inputs/sample-cloze-missing-column.txt
+sample-cloze-missing-column.json	warnings.0	is missing the D option for gap 32
+sample-comprehension-ambiguous.json	questions.0.flags.0	option A missing
+sample-comprehension-ambiguous.json	questions.0.flags.1	option B missing
+sample-comprehension-ambiguous.json	questions.0.flags.2	option C missing
+sample-comprehension-ambiguous.json	questions.0.flags.3	option D missing
+sample-comprehension-incomplete.json	questions.0.flags.0	option A missing
+sample-comprehension-incomplete.json	questions.0.flags.1	option B missing
+sample-comprehension-incomplete.json	questions.0.flags.2	option C missing
+sample-comprehension-incomplete.json	questions.0.flags.3	option D missing
+sample-underline-stems.json	questions.1.flags.0	question 3 missing (numbering gap)
+sample-uppercase-paren-q51.json	must_not.1	Flags report missing options
+spaced-initialism-ad-stem.json	forbidden_flags.1	option A missing
+spaced-initialism-bc-stem.json	forbidden_flags.1	option B missing
+stimulus-marker-placements.json	forbidden_flags.0	option D missing
+stimulus-marker-placements.json	forbidden_flags.1	question text missing or very short
+tandem-image-blocks.json	forbidden_flags.0	option D missing
+wrapped-option-c-mention.json	forbidden_flags.0	option D missing
+wrapped-option-d-body-mention.json	forbidden_flags.0	option D missing
+wrapped-option-d-repeat.json	forbidden_flags.0	option D missing
