@@ -1,8 +1,8 @@
 // Pure canonical OCR parsing engine for both browser and Node.js.
-// Version: 2.5.27
+// Version: 2.5.28
 // Contract: Pure parsing and diagnostics only; zero DOM, storage, or network dependencies.
 
-const PARSER_VERSION = "2.5.27";
+const PARSER_VERSION = "2.5.28";
 // Pure parsing and auto-save helpers. Browser DOM code lives in ui.js.
 const FIXES = [
   [/govemment/gi, 'government'],
@@ -130,7 +130,6 @@ const REGION_OPTION = /^[^\S\n]*(?:\(\s*[A-Fa-f]\s*\)|[A-Fa-f]\s*[.)]|[A-F]\/[^\
 const REGION_SECTION_WORD = /^(?:section|part|paper)\b/i;
 const REGION_INSTRUCTION = /\b(?:lettered\s+A\s+to\s+D|from\s+the\s+words|choose\s+(?:the|a|an|one)|select\s+the|pick\s+the|answer\s+(?:all|the|questions?)|read\s+the|study\s+the|use\s+the|refer\s+to|complete\s+each|fill\s+(?:each|in\s+the)|the\s+following\s+(?:passage|words|sentences?|questions?)|questions?\s+\d{1,3}\s*(?:to|and|[-–—])\s*\d{1,3})\b/i;
 const REGION_PAREN = /(^|[^A-Za-z])\(\s*([A-Fa-f])\s*\)\s*[.)]*[^\S\n]*/g;
-const IGNORED_PASSAGE_HEADING = /^(?:PASSAGE|COMPREHENSION|EXTRACT)\b/i;
 const REGION_LABEL = /(?:^|\n)[^\S\n]*([A-Fa-f])[^\S\n]*(?:\n[^\S\n]*)?[.)][^\S\n]*/g;
 
 const STIMULUS_LIST_ENTRY = /^(?:[IVXLC]{1,7}|[ivxlc]{1,7})[^\S\n]*[.)][^\S\n]+\S/;
@@ -169,13 +168,13 @@ function structuralOptionText(text) {
     || /\bquestions?\s+\d{1,3}\s*(?:to|and|[-–—])\s*\d{1,3}\b/i.test(t);
 }
 
-const INLINE_OPTION_SET = /(?:^|[^A-Za-z])([A-Fa-f])\s*[.)]/g;
+const INLINE_OPTION_SET = /(?:^|[^A-Za-z])([A-Fa-f])\s*(?:[.)]|\/(?=\s))/g;
 
-function inlineOptionSet(text) {
+function inlineOptionSet(text, required = REQUIRED_OPTION_LETTERS.length) {
   let next = 0;
   for (const match of String(text == null ? '' : text).matchAll(INLINE_OPTION_SET)) {
     if (match[1].toUpperCase() === REQUIRED_OPTION_LETTERS[next]) next++;
-    if (next === REQUIRED_OPTION_LETTERS.length) return true;
+    if (next === required) return true;
   }
   return false;
 }
@@ -292,12 +291,14 @@ function splitRegions(text) {
         continue;
       }
       finish();
-      current = { num: n, lines: [REGION_STEM.exec(line)[2]], structural: pending };
+      const stemBody = REGION_STEM.exec(line)[2];
+      current = { num: n, lines: [stemBody], structural: pending };
       pending = [];
       last = n;
-      // A complete inline A-D set owns a following heading/instruction the same
-      // way whole-line options do (BLOCK-4 inline layout).
-      sawOption = inlineOptionSet(REGION_STEM.exec(line)[2]);
+      // An inline option set (or 3+ non-initialism inline options) owns a
+      // following heading/instruction the same way whole-line options do.
+      sawOption = inlineOptionSet(stemBody)
+        || (countedOptionMatches(stemBody).length >= 3 && inlineOptionSet(stemBody, 3));
       bareOption = false;
       inStimulusBlock = false;
       continue;
@@ -347,7 +348,7 @@ function splitRegions(text) {
       inStimulusBlock = false;
       continue;
     }
-    if (kind === 'text' && current && sawOption && !bareOption && !inStimulusBlock) {
+    if (kind === 'text' && current && sawOption && !bareOption && !inStimulusBlock && !isBareOptionLabel(line)) {
       if (optionLinesAhead(lines, i)) {
         finish();
         current = { num: null, lines: [line], structural: [] };
@@ -360,6 +361,7 @@ function splitRegions(text) {
       inStimulusBlock = 'body';
     }
     bareOption = Boolean(current && isBareOptionLabel(line));
+    if (bareOption) sawOption = true;
     append(line, kind);
   }
   finish();
@@ -409,11 +411,6 @@ function splitRegions(text) {
       index >= region.fromIndex && index <= region.toIndex &&
       (region.kind === 'heading' || region.kind === 'instruction'));
     if (governing.length) chunk.sectionInstruction = governing.map(region => region.text).join('\n');
-    if (all.some(region =>
-      region.kind === 'heading' && IGNORED_PASSAGE_HEADING.test(region.text) &&
-      index >= region.fromIndex && index <= region.toIndex)) {
-      chunk.unlinkedPassage = true;
-    }
   });
 
   const regions = all.map(region => ({
@@ -1753,15 +1750,17 @@ function parseQuestion(chunk) {
     matches = matches.filter(match => match.parenLower === undefined || allParenSet.includes(match));
   } else if (upperParenSet.length && orderedABCD(upperParenSet)) {
     // A complete uppercase set keeps its own boundaries when an out-of-order
-    // lowercase label appears elsewhere (EC-97/INV-102).
+    // lowercase label appears elsewhere.
+    matches = matches.filter(match => !match.parenLower);
+  } else if (lowerParenSet.length && hasCompleteOptionSet(matches.filter(match => !match.parenLower))) {
+    // A complete non-lowercase option set keeps its own boundaries over an
+    // incidental lowercase parenthetical in the stem or option text.
     matches = matches.filter(match => !match.parenLower);
   } else if (lowerParenSet.length) {
-    // EC-97/INV-102: lowercase (a)-(d) labels are options only as one complete ordered set.
-    matches = matches.filter(match => !match.parenLower);
-  }
-  if (chunk && chunk.unlinkedPassage) {
-    // EC-98: a PASSAGE heading with fewer than two linked questions is read as ordinary text.
-    matches = matches.filter(match => !match.parenLower);
+    // Field contract (SPEC §3.5, D-109): option labels—including partial or
+    // unlinked-passage lowercase (a)-(d) sets—never stay inside question_text;
+    // keep the first occurrence of each letter so repeats stay in option text.
+    matches = matches.filter(match => match.parenLower === undefined || allParenSet.includes(match));
   }
   const initialismSpans = spacedInitialismSpans(raw, matches);
   if (initialismSpans.length) {
@@ -2325,7 +2324,7 @@ function scan(lines, occupied = new Uint8Array(lines.length)) {
       }
     }
     if (start < 0) {
-      warnings.push(title + ' has fewer than two linked questions; read as ordinary text.');
+      warnings.push(title + ' has no linked questions; read as ordinary text.');
       continue;
     }
     const bodyLines = lines.slice(i + 1, start);
@@ -2361,8 +2360,8 @@ function scan(lines, occupied = new Uint8Array(lines.length)) {
       }
       if (num > 0 && targets.indexOf(num) === -1) targets.push(num);
     }
-    if (targets.length < 2) {
-      warnings.push(title + ' links fewer than two questions; read as ordinary text.');
+    if (!targets.length || (targets.length < 2 && !body.text)) {
+      warnings.push(title + (targets.length ? ' has no passage text; left unlinked.' : ' has no linked questions; read as ordinary text.'));
       continue;
     }
     if (!body.text) {

@@ -70,12 +70,12 @@ must produce Question `Which is correct?`, Option A `The notation A ) stays in
 option A`, and Options B-D `Two`, `Three`, and `Four`, with no duplicate-letter
 warning solely for the internal `A )`.
 
-The parenthesized lowercase `(a)`-`(d)` form is options only as one complete
-ordered set (EC-97, INV-102), and a `PASSAGE`/`COMPREHENSION`/`EXTRACT` heading
-that does not link a comprehension context keeps its parenthesized labels in the
-stem with the missing-option flags (EC-98). Both were restored on 2026-11-22 after
-RM01 temporarily parsed them globally; the complete-set spacing matrix above is
-unchanged.
+The parenthesized lowercase `(a)`-`(d)` form follows the §3.5 field contract
+strictly: option labels parse into their option fields even on an unlinked
+`PASSAGE`/`COMPREHENSION`/`EXTRACT` heading (EC-98) or an incomplete `(a)`-`(c)`
+set (EC-97, D-118), so option text never remains inside `question_text`. When a
+complete non-lowercase-parenthesized option set (`A.`–`D.`, `(A)`–`(D)`, etc.)
+is already present, an incidental lowercase `(a)` in the stem remains stem text.
 
 The pre-fix `84be892` state resplit the sample above through both Node and the
 production browser path. The review-settled phase-1 implementation passes 11
@@ -503,10 +503,12 @@ and removes only recognized passage blocks from the text handed to `splitSection
   `COMPREHENSION PASSAGE`, or `EXTRACT` followed by a Roman label or 1–3 digits,
   optionally with `:`/`.`/`-` and a title. A headline containing `?` is not a
   heading.
-- **Link evidence:** at least two question-start lines between the heading and
-  the block boundary (next heading, divider-only `===`, key heading, or two
-  consecutive key lines). Fewer candidates, or an empty prose block, produces a
-  warning and no context; the paste stays on the legacy path.
+- **Link evidence:** at least one question-start line with non-empty passage prose
+  (or at least two question-start lines when checking an empty wrapper) between
+  the heading and the block boundary (next heading, divider-only `===`, key
+  heading, or two consecutive key lines). Zero linked stems, or an empty prose
+  block, produces a warning and no context; the paste stays on the legacy path
+  (with empty `COMPREHENSION <year>` exam headers preserved for year inference).
 - **Prose:** the body between the heading and the first stem is trimmed per
   line, with runs of blank lines collapsed to one. At the front, the parser
   consumes verified rubrics and section headings. A `SECTION`, `PART`, or

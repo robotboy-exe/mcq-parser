@@ -1654,6 +1654,33 @@ test('LF02 BLOCK-8: legacy attachment ignores another batch key on Skip', () => 
   assert.strictEqual(JSON.parse(tabA.storage.get('ansKeyBatch')), 'helper-replacement-batch', 'replacement binding preserved');
 });
 
+test('field contract: Load keeps (a)-(d) and (a)-(c) options out of question_text and populates passage constantText', () => {
+  const ambiguous = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/sample-comprehension-ambiguous.txt'), 'utf8');
+  const loadedAmb = loadThroughForm(ambiguous);
+  assert.strictEqual(loadedAmb.field('constant_text').value, 'This note has a heading but only one following question.');
+  assert.strictEqual(loadedAmb.field('question_text').value, 'Which statement is true?');
+  assert.deepStrictEqual(
+    ['option_a', 'option_b', 'option_c', 'option_d'].map(id => loadedAmb.field(id).value),
+    ['one', 'two', 'three', 'four']
+  );
+
+  const incomplete = fs.readFileSync(path.join(__dirname, '../fixtures/inputs/sample-comprehension-incomplete.txt'), 'utf8');
+  const loadedInc = loadThroughForm(incomplete);
+  assert.strictEqual(loadedInc.field('constant_text').value, 'Earlier officials such as J. A. Adeyemi served from 1960 A.D. and kept records.');
+  assert.strictEqual(loadedInc.field('question_text').value, 'The passage is mainly about');
+  assert.deepStrictEqual(
+    ['option_a', 'option_b', 'option_c', 'option_d'].map(id => loadedInc.field(id).value),
+    ['one record', 'two records', 'three records', '']
+  );
+
+  const bareInstr = loadThroughForm('1. Stem here?\n(a)\none\n(b)\ntwo\n(c)\nthree\n(d)\nfour\nAccording to Matthew, choose the correct answer.\n2. Next question?\nA. 1 B. 2 C. 3 D. 4');
+  assert.strictEqual(bareInstr.field('option_d').value, 'four');
+
+  const partialInstr = loadThroughForm('1. Stem here? (a) One (b) Two (c) Three\nAccording to Matthew, choose the correct answer.\n2. Next question?\nA. 1 B. 2 C. 3 D. 4');
+  assert.strictEqual(partialInstr.field('option_c').value, 'Three');
+  assert.strictEqual(partialInstr.field('option_d').value, '');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     await fn();

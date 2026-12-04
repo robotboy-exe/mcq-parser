@@ -647,6 +647,22 @@ function checkHeader(expectedHeader, header, checks) {
   }
 }
 
+function checkFieldContract(items, checks) {
+  for (let i = 0; i < items.length; i++) {
+    const q = items[i];
+    if (!q || q.a || q.b) continue;
+    const stem = String(q.question || '');
+    const hasUnsplitOptions = /(?:^|[^A-Za-z])\(\s*a\s*\)\s*\S[\s\S]*\(\s*b\s*\)\s*\S/i.test(stem)
+      || /(?:^|\s)A\s*[.)]\s*\S[\s\S]*(?:^|\s)B\s*[.)]\s*\S/.test(stem);
+    checks.push(makeCheck(
+      `SPEC 3.5 field contract [${i}] (no unsplit options in question_text)`,
+      !hasUnsplitOptions,
+      'no unsplit options in question_text',
+      hasUnsplitOptions ? stem : 'clean'
+    ));
+  }
+}
+
 function checkForbiddenFlags(items, flags, checks) {
   if (!Array.isArray(flags)) return;
   for (const flag of flags) {
@@ -762,10 +778,12 @@ function runFixture(spec, inputText) {
 
     checkForbiddenFlags(actual.items, expected.forbidden_flags, checks);
     checkRequiredFlags(actual.items, expected.required_flags, checks);
+    if (spec.status === 'CONFIRMED') checkFieldContract(actual.items, checks);
   } else if (spec.kind === 'question') {
     const actual = parseFixture(spec, inputText);
     checkQuestion(actual.items[0], expected, 'Q', checks);
     checkForbiddenFlags(actual.items, expected.forbidden_flags, checks);
+    if (spec.status === 'CONFIRMED') checkFieldContract(actual.items, checks);
   } else if (spec.kind === 'key') {
     const actual = parseFixture(spec, inputText);
     if (Object.prototype.hasOwnProperty.call(expected, 'key')) {

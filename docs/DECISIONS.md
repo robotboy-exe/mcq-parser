@@ -2099,3 +2099,32 @@ and must have its own source evidence; D-116 still governs body preservation on
 those inputs. The original observations remain historical evidence. This
 decision does not claim a parser fix or require runtime rejection of an
 unsupported paste.
+
+## D-118 — Field ownership contract (§3.5) strictly supersedes EC-97/EC-98 stem retention
+
+**Choice.** Owner directive (2026-12-04): `docs/SPEC.md` §3.5 (`D-109`) is the
+topmost ground-truth field contract and admits no exceptions that leave option
+text inside `question_text`. Therefore:
+
+1. A `PASSAGE`/`COMPREHENSION`/`EXTRACT` heading with non-empty passage prose
+   and at least **1** following question (`EC-98`) creates a comprehension
+   context, strips the heading/prose before question splitting, populates
+   `constantText` on the linked question(s) with the passage body, and parses
+   `(a)`–`(d)` options into `a`–`d`. Zero linked questions still warn and create
+   no context; empty exam headers such as `COMPREHENSION 1994` before a single
+   question stay intact for year inference.
+2. An incomplete lowercase `(a)`–`(c)` set (`EC-97`) parses options `a`–`c`
+   into their option fields with `option D missing` (matching `(A)`–`(C)` and
+   `A.`–`C.`), while `bindComprehension` still warns when a linked item lacks a
+   complete four-option set.
+3. Only when a complete non-lowercase-parenthesized A–D option set is already
+   present are incidental lowercase `(a)`–`(d)` tokens left as stem/option text.
+
+**Why.** After `D-91` enabled lowercase parenthesized option parsing globally and
+`D-109` established §3.5 ("`question_text` never accepts option text"), keeping
+the legacy `EC-97`/`EC-98` suppressions directly violated §3.5 by leaving real
+option labels and text inside `question_text`.
+
+**Risk.** Incidental `(a)` prose without any other complete option set can be
+treated as an option label; complete A–D sets continue to shield stem `(a)`
+references.

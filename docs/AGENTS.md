@@ -242,9 +242,10 @@ Keep ownership on source spans across competing scanners. Only the final body
 projection writes `constantText`; do not let each detector fill or overwrite it.
 
 `docs/SPEC.md` §3.5 is authoritative for what each native form field accepts.
-`question_text` and options A–D never receive section headings, instruction
-lines, dividers, shared stimulus/table text, E/F options, the answer key, or
-question numbers. Out-of-scope lines are dropped, never reassigned to the
+`question_text` never receives option text (including partial `(a)`–`(c)` or
+unlinked-passage `(a)`–`(d)` sets, D-118), and `question_text` and options A–D
+never receive section headings, instruction lines, dividers, shared
+stimulus/table text, E/F options, the answer key, or question numbers. Out-of-scope lines are dropped, never reassigned to the
 nearest field. A heading or instruction after an option block must not become
 Option D text. `sectionInstruction` and `regions` are internal metadata; the root
 helper never surfaces them (D-109; INV-154, INV-155).

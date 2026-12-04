@@ -42,8 +42,8 @@ Status definitions:
 | EC-23 | Continuation instruction before number | `According to Matthew...` before `12.` | Carried to the next chunk as `sectionInstruction` once an option block has started; never inside an option | CONFIRMED | qwen-2-reconciled E30; RM01 `region-footer-instruction` |
 | EC-95 | Comprehension prose before the first stem | `PASSAGE III` plus paragraphs, then `11.` | Prose becomes the context text and never an option or pseudo-question | CONFIRMED | OT08; `sample-comprehension-passage3` |
 | EC-96 | Dotted initials and A.D. in passage prose | `J. A. Adeyemi`, `1960 A.D.` | Remain context text; no letter option, no extra item | CONFIRMED | OT08; `sample-comprehension-incomplete` |
-| EC-97 | Incomplete parenthesized option set | `(a) one (b) two (c) three` | Stays in the stem with a warning; `(a)`-`(d)` parsed only as a complete ordered set | CONFIRMED | OT08; `sample-comprehension-incomplete`; `tests/unit.js`; restored after RM01 on 2026-11-22 |
-| EC-98 | Heading with one linked candidate | `PASSAGE IV` + one question | Warning, no context, legacy parse unchanged | CONFIRMED | OT08; `sample-comprehension-ambiguous`; restored after RM01 on 2026-11-22 |
+| EC-97 | Incomplete parenthesized option set | `(a) one (b) two (c) three` | Parsed into options `a`–`c` with `option D missing` and the missing-set warning (D-118 / §3.5 supersede prior stem retention) | CONFIRMED | OT08; updated for D-118 / §3.5; `sample-comprehension-incomplete`; `tests/unit.js`; `tests/ocr-helper.js` |
+| EC-98 | Heading with one linked candidate and prose | `PASSAGE IV` + prose + one question | Creates a single-question comprehension context, populates `constantText` with the passage body, and parses `(a)`–`(d)` options into `a`–`d` (D-118) | CONFIRMED | OT08; updated for D-118 / §3.5; `sample-comprehension-ambiguous`; `tests/unit.js`; `tests/ocr-helper.js` |
 | EC-99 | Several passages plus standalone items | Two headings with items before and between | One context per heading with its own targets; standalone items keep no reference | CONFIRMED | OT08; `sample-comprehension-multi` |
 
 ## B. Answer-key section

@@ -741,10 +741,56 @@ test('parseQuestion accepts all 16 case combinations of one unspaced parenthesiz
   }
 });
 
-test('parseQuestion still refuses an incomplete lowercase parenthesized set', () => {
+test('parseQuestion parses an incomplete lowercase parenthesized set into options per SPEC 3.5', () => {
   const q = core.parseQuestion({ num: 1, text: 'Which is correct? (a) Alpha (b) Bravo (c) Charlie' });
-  eq([q.a, q.b, q.c, q.d], ['', '', '', '']);
-  eq(q.flags.includes('option A missing'), true, 'lowercase (a)-(c) is not one option set');
+  eq([q.question, q.a, q.b, q.c, q.d], ['Which is correct?', 'Alpha', 'Bravo', 'Charlie', '']);
+  eq(q.flags, ['option D missing'], 'only missing option D is flagged');
+
+  const repeated = core.parseQuestion({ num: 2, text: 'Which is correct? (a) Alpha (a) repeat (b) Bravo (c) Charlie' });
+  eq([repeated.question, repeated.a, repeated.b, repeated.c, repeated.d],
+    ['Which is correct?', 'Alpha (a) repeat', 'Bravo', 'Charlie', '']);
+  eq(repeated.flags, ['option D missing'], 'repeat stays in option A');
+
+  const stemLower = core.parseQuestion({ num: 3, text: 'What is (a) in the diagram?\nA. 1\nB. 2\nC. 3\nD. 4' });
+  eq([stemLower.question, stemLower.a, stemLower.b, stemLower.c, stemLower.d],
+    ['What is (a) in the diagram?', '1', '2', '3', '4']);
+  eq(stemLower.flags, [], 'complete A-D keeps incidental (a) in stem');
+});
+
+test('parsePaste parses (a)-(d) options and constantText on single-question PASSAGE IV', () => {
+  const parsed = parser.parsePaste(fs.readFileSync(
+    path.join(INPUT_DIR, 'sample-comprehension-ambiguous.txt'), 'utf8'));
+  eq(parsed.contexts.length, 1, 'one context');
+  eq(parsed.contexts[0].title, 'PASSAGE IV', 'context title');
+  eq(parsed.contexts[0].text, 'This note has a heading but only one following question.', 'context body');
+  eq(parsed.warnings, [], 'no warnings');
+  eq(parsed.items.length, 1, 'one item');
+  eq([parsed.items[0].question, parsed.items[0].a, parsed.items[0].b, parsed.items[0].c, parsed.items[0].d],
+    ['Which statement is true?', 'one', 'two', 'three', 'four']);
+  eq(parsed.items[0].constantText, 'This note has a heading but only one following question.', 'constantText populated');
+  eq(parsed.items[0].contextRef, 'ctx-1', 'contextRef');
+  eq(parsed.items[0].flags, [], 'no missing-option flags');
+});
+
+test('splitRegions keeps bare mid-question labels intact and strips trailing instructions across inline/bare option forms', () => {
+  const midBare = parser.parsePaste('1. First question?\nA. one\nB.\ntwo\nC. three\nD. four');
+  eq(midBare.items.length, 1, 'mid-question bare B. does not split into orphan');
+  eq([midBare.items[0].question, midBare.items[0].a, midBare.items[0].b, midBare.items[0].c, midBare.items[0].d],
+    ['First question?', 'one', 'two', 'three', 'four']);
+  eq(midBare.items[0].flags, [], 'no missing-option flags');
+
+  const cases = [
+    ['bare lowercase paren', '1. Stem here?\n(a)\none\n(b)\ntwo\n(c)\nthree\n(d)\nfour\nAccording to Matthew, choose the correct answer.\n2. Next question?\nA. 1 B. 2 C. 3 D. 4', ['one', 'two', 'three', 'four'], []],
+    ['inline partial paren', '1. Stem here? (a) One (b) Two (c) Three\nAccording to Matthew, choose the correct answer.\n2. Next question?\nA. 1 B. 2 C. 3 D. 4', ['One', 'Two', 'Three', ''], ['option D missing']],
+    ['inline slash labels', '1. Stem here? A/ One B/ Two C/ Three D/ Four\nAccording to Matthew, choose the correct answer.\n2. Next question?\nA. 1 B. 2 C. 3 D. 4', ['One', 'Two', 'Three', 'Four'], []]
+  ];
+  for (const [label, text, opts, flags] of cases) {
+    const parsed = parser.parsePaste(text);
+    eq(parsed.items.length, 2, label + ' count');
+    eq([parsed.items[0].a, parsed.items[0].b, parsed.items[0].c, parsed.items[0].d], opts, label + ' options');
+    eq(parsed.items[0].flags, flags, label + ' flags');
+    eq(parsed.items[1].sectionInstruction, 'According to Matthew, choose the correct answer.', label + ' instruction moved');
+  }
 });
 
 test('parseQuestion suppresses the duplicate warning after an inline number', () => {
@@ -1773,8 +1819,8 @@ test('splitOptions accepts only one complete ordered parenthesized set', () => {
   eq(comprehension.splitOptions('Stem (a) one (a) two (c) three (d) four'), null, 'duplicate label');
 });
 
-test('detect warns instead of inventing a context for one candidate', () => {
-  const detected = comprehension.detect([
+test('detect links one candidate with prose and warns only when no question follows', () => {
+  const oneCandidate = comprehension.detect([
     'PASSAGE IV',
     'This note has one question.',
     '',
@@ -1784,10 +1830,20 @@ test('detect warns instead of inventing a context for one candidate', () => {
     '(c) three',
     '(d) four'
   ].join('\n'));
-  eq(detected.contexts.length, 0, 'no context');
-  eq(detected.warnings.length, 1, 'one warning');
-  assert(detected.warnings[0].includes('fewer than two'), 'warning text');
-  assert(detected.text.includes('PASSAGE IV'), 'fallback text is unchanged');
+  eq(oneCandidate.contexts.length, 1, 'one context');
+  eq(oneCandidate.contexts[0].text, 'This note has one question.', 'context text');
+  eq(oneCandidate.contexts[0].targets, [6], 'target');
+  eq(oneCandidate.warnings.length, 0, 'no warning');
+  eq(oneCandidate.text.includes('PASSAGE IV'), false, 'heading removed');
+
+  const noCandidate = comprehension.detect([
+    'PASSAGE IV',
+    'This note has no questions.'
+  ].join('\n'));
+  eq(noCandidate.contexts.length, 0, 'no context when zero questions');
+  eq(noCandidate.warnings.length, 1, 'one warning');
+  assert(noCandidate.warnings[0].includes('no linked questions'), 'warning text');
+  assert(noCandidate.text.includes('PASSAGE IV'), 'fallback text is unchanged');
 });
 
 test('year inference accepts 1900 and 2099 and rejects 1899 and 2100', () => {

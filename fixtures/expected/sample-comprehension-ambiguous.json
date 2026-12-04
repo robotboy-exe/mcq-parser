@@ -12,30 +12,33 @@
   "expected": {
     "queue_count": 1,
     "nums": [6],
-    "contexts": [],
+    "contexts": [
+      {
+        "order": 1,
+        "type": "comprehension",
+        "title": "PASSAGE IV",
+        "text": "This note has a heading but only one following question.",
+        "targets": [6],
+        "expected_count": 1
+      }
+    ],
     "questions": [
       {
         "num": 6,
-        "question": "Which statement is true? (a) one (b) two (c) three (d) four",
-        "a": "",
-        "b": "",
-        "c": "",
-        "d": "",
-        "flags": [
-          "option A missing",
-          "option B missing",
-          "option C missing",
-          "option D missing"
-        ],
-        "context_ref": ""
+        "question": "Which statement is true?",
+        "a": "one",
+        "b": "two",
+        "c": "three",
+        "d": "four",
+        "flags": [],
+        "context_ref": "ctx-1",
+        "context_position": "1"
       }
     ],
-    "warnings": [
-      "PASSAGE IV links fewer than two questions"
-    ]
+    "warnings": []
   },
   "must_not": [
-    "An invented context for PASSAGE IV",
-    "Options parsed from a single-candidate passage"
+    "Passage heading in constant_text",
+    "Options left in the question stem"
   ]
 }
